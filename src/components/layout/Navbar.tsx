@@ -252,21 +252,26 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
 
   return (
     <>
+      {/* Desktop top-left brand identity (non-button, aligned with page container) */}
+      <div className="pointer-events-none absolute inset-x-0 top-5 z-30 hidden md:block">
+        <div className="mx-auto flex h-12 max-w-[1320px] items-center px-4 sm:px-6 lg:px-8">
+          <Link
+            href={homeHref}
+            aria-label={dict.meta.siteName}
+            className="pointer-events-auto inline-flex items-center gap-2.5 text-[var(--ink)] transition-opacity hover:opacity-80"
+          >
+            <BrandMark size={20} />
+            <span className="font-display text-[15px] font-bold tracking-tight">
+              Tastefile
+            </span>
+          </Link>
+        </div>
+      </div>
+
       {/* Desktop centered floating frosted-glass pill navbar + anchored popover */}
       <header className="pointer-events-none fixed inset-x-0 top-5 z-40 hidden justify-center px-4 md:flex">
         <div ref={desktopPopoverWrapRef} className="pointer-events-auto relative">
           <div className="glass-pill-nav flex items-center gap-1 rounded-full p-1.5">
-            <Link
-              href={homeHref}
-              aria-label={dict.meta.siteName}
-              className="inline-flex h-9 items-center gap-2 rounded-full pl-3 pr-2.5 text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
-            >
-              <BrandMark size={18} />
-              <span className="font-display text-sm font-bold tracking-tight">
-                Tastefile
-              </span>
-            </Link>
-
             <nav className="flex items-center gap-0.5" aria-label="Main navigation">
               {navItems.map((item) => {
                 const active = isActive(item.href, item.exact);

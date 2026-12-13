@@ -20,39 +20,6 @@ export default async function HomePage({
   const dict = getDictionary(locale);
   const designs = getAllDesigns();
 
-  const categoryCounts = designs.reduce<Record<string, number>>((acc, item) => {
-    const key = item.meta.category;
-    acc[key] = (acc[key] ?? 0) + 1;
-    return acc;
-  }, {});
-
-  const categoryRailTiles = [
-    ...Object.entries(categoryCounts).map(([key, count]) => ({
-      id: key,
-      label: dict.catalog.categories[key] ?? key,
-      meta: `${count}`,
-      href: localeHref(locale, `/templates?category=${encodeURIComponent(key)}`),
-    })),
-    {
-      id: "design-md",
-      label: "DESIGN.md",
-      meta: "SPEC",
-      href: localeHref(locale, "/design-md"),
-    },
-    {
-      id: "claude-md",
-      label: "CLAUDE.md",
-      meta: "AGENT",
-      href: localeHref(locale, "/design-md"),
-    },
-    {
-      id: "cursor-mdc",
-      label: "Cursor .mdc",
-      meta: "RULES",
-      href: localeHref(locale, "/design-md"),
-    },
-  ];
-
   // Featured rail prioritizes featured designs first; All Open Templates shows full catalog rotated for variety
   const featuredDesigns = [
     ...designs.filter((d) => d.meta.featured),
@@ -102,29 +69,6 @@ export default async function HomePage({
 
   return (
     <div className="pt-4 md:pt-24">
-      {/* Section 1A: Top Frosted Glass Category & Agent Tile Rail (screenshot signature) */}
-      <section
-        aria-label={dict.home.railCategoriesHeading}
-        className="mx-auto max-w-[1320px] px-4 pt-2 pb-2 sm:px-6 lg:px-8"
-      >
-        <div className="glass-surface overflow-x-auto rounded-[18px] p-2 no-scrollbar">
-          <div className="flex min-w-max items-center gap-2">
-            {categoryRailTiles.map((tile) => (
-              <Link
-                key={tile.id}
-                href={tile.href}
-                className="glass-tile inline-flex min-h-[48px] min-w-[144px] items-center justify-between gap-3 rounded-[13px] px-4 text-xs font-semibold tracking-tight text-[var(--ink)]"
-              >
-                <span>{tile.label}</span>
-                <span className="font-spec text-[10.5px] font-medium text-[var(--ink-muted)]">
-                  {tile.meta}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Section 1B: Compact Frosted Glass Showcase Hero */}
       <HeroPlayground designs={designs} locale={locale} dict={dict} />
 
