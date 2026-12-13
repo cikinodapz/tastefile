@@ -224,15 +224,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       : dict.catalog.lightMode;
 
   return (
-    <div className="relative space-y-7">
-      {/* Subtle atmospheric top accent wash tinted by live remixed accent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-14 left-1/2 -z-10 h-[340px] w-full max-w-[1200px] -translate-x-1/2 opacity-[0.14] transition-[background] duration-300"
-        style={{
-          background: `radial-gradient(ellipse 68% 60% at 50% 0%, ${resolved.colors.accent} 0%, transparent 72%)`,
-        }}
-      />
+    <div className="space-y-7">
 
       {/* Focused Header Bar */}
       <header className="space-y-4 border-b border-[var(--hairline)] pb-6">
