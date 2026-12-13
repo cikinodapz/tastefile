@@ -9,11 +9,35 @@ interface AntiSlopSliderProps {
 
 export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
   const [split, setSplit] = useState(50);
+  const [dragging, setDragging] = useState(false);
+
+  const updateSplitFromClientX = (
+    el: HTMLDivElement,
+    clientX: number
+  ) => {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.round(((clientX - rect.left) / rect.width) * 100);
+    setSplit(Math.max(5, Math.min(95, pct)));
+  };
 
   return (
     <div className="space-y-4">
       <div className="glass-surface overflow-hidden rounded-[20px]">
-        <div className="relative min-h-[340px] sm:min-h-[370px]">
+        <div
+          className="relative min-h-[340px] cursor-ew-resize select-none touch-none sm:min-h-[370px]"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setDragging(true);
+            updateSplitFromClientX(e.currentTarget, e.clientX);
+          }}
+          onPointerMove={(e) => {
+            if (!dragging) return;
+            updateSplitFromClientX(e.currentTarget, e.clientX);
+          }}
+          onPointerUp={() => setDragging(false)}
+          onPointerCancel={() => setDragging(false)}
+        >
           {/* AFTER: Tastefile DESIGN.md Guided Output (full underneath) */}
           <div className="grid h-full min-h-[340px] content-between bg-[#f5f2eb] p-6 text-[#141413] sm:min-h-[370px] sm:p-8">
             <div className="flex items-center justify-between border-b border-[#dcd6c8] pb-3">
@@ -103,7 +127,11 @@ export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
             style={{ left: `${split}%` }}
             aria-hidden="true"
           >
-            <div className="font-spec absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent-btn)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-btn-ink)]">
+            <div
+              className={`font-spec absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent-btn)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-btn-ink)] shadow-lg transition-transform duration-150 ${
+                dragging ? "scale-110" : "scale-100"
+              }`}
+            >
               {split}%
             </div>
           </div>

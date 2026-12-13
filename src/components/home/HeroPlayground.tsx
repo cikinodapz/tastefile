@@ -66,132 +66,120 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   };
 
   return (
-    <section className="relative mx-auto max-w-[1320px] px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8">
-      {/* Subtle specimen-tinted radial aura layered over the misty slate-teal canvas */}
+    <section className="relative mx-auto max-w-[1320px] px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12 lg:px-8">
+      {/* Subtle specimen-tinted radial aura centered behind the hero */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-8 -top-12 bottom-0 -z-10 transition-[background] duration-500"
+        className="animate-tf-aura pointer-events-none absolute -inset-x-8 -top-12 bottom-0 -z-10 transition-[background] duration-700"
         style={{
-          background: `radial-gradient(52% 52% at 78% 36%, rgba(${r}, ${g}, ${b}, 0.16) 0%, transparent 72%)`,
+          background: `radial-gradient(56% 52% at 50% 30%, rgba(${r}, ${g}, ${b}, 0.18) 0%, transparent 72%)`,
         }}
       />
 
-      <div className="grid gap-8 lg:grid-cols-[1.06fr_1.08fr] lg:items-center lg:gap-10">
-        {/* Left: Compact editorial showcase lead */}
-        <div className="space-y-5">
-          <div className="font-spec flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
-            <span className="font-medium text-[var(--ink)]">{active.meta.title}</span>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
-            <span>{categoryLabel}</span>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
-            <span>{active.meta.vibe}</span>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
-            <span className="uppercase">{active.meta.themeMode}</span>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
-            <span>{ratio}:1 WCAG</span>
-          </div>
+      {/* Centered editorial hero lead */}
+      <div className="mx-auto max-w-[780px] space-y-5 text-center">
+        <h1 className="font-display text-[clamp(2.2rem,4.6vw,3.85rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[var(--ink)]">
+          {dict.home.heroTitleLead}{" "}
+          <span className="font-editorial font-normal italic text-[var(--accent)]">
+            {dict.home.heroTitleAccent}
+          </span>
+        </h1>
 
-          <h1 className="font-display text-[clamp(2.1rem,4.4vw,3.65rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[var(--ink)]">
-            {dict.home.heroTitleLead}{" "}
-            <span className="font-editorial font-normal italic text-[var(--accent)]">
-              {dict.home.heroTitleAccent}
+        <p className="mx-auto max-w-[580px] text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-base">
+          {dict.home.heroSubtitle}
+        </p>
+
+        {/* Iconic crisp white pill primary CTA + frosted glass secondary controls */}
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <Link
+            href={localeHref(locale, `/templates/${active.meta.slug}`)}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-7 text-sm font-semibold text-[var(--primary-pill-ink)] transition-all duration-200 hover:-translate-y-[1px] hover:bg-[var(--primary-pill-bg-hover)] active:scale-[0.97]"
+          >
+            {dict.home.heroPrimaryCta}
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleCopyDesignMd}
+            className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
+              isCopied
+                ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+                : "glass-tile text-[var(--ink)]"
+            }`}
+          >
+            {isCopied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
+            <span>
+              {isCopied ? dict.catalog.copied : dict.home.heroSecondaryCta}
             </span>
-          </h1>
+          </button>
 
-          <p className="max-w-[540px] text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-base">
-            {dict.home.heroSubtitle}
-          </p>
-
-          {/* Iconic crisp white pill primary CTA + frosted glass secondary controls */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Link
-              href={localeHref(locale, `/templates/${active.meta.slug}`)}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-7 text-sm font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
-            >
-              {dict.home.heroPrimaryCta}
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleCopyDesignMd}
-              className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
-                isCopied
-                  ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                  : "glass-tile text-[var(--ink)]"
-              }`}
-            >
-              {isCopied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-              <span>
-                {isCopied ? dict.catalog.copied : dict.home.heroSecondaryCta}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadDesignMd}
-              aria-label={`${dict.catalog.downloadMd}: ${active.meta.title}`}
-              className="glass-tile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-[var(--ink)]"
-            >
-              <DownloadIcon size={15} />
-              <span>{dict.catalog.downloadMd}</span>
-            </button>
-          </div>
-
-          {/* Frosted glass featured specimen switcher */}
-          <div className="space-y-2 pt-2">
-            <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-subtle)]">
-              {dict.home.heroFeaturedLabel}
-            </div>
-            <div
-              className="flex flex-wrap gap-2"
-              role="tablist"
-              aria-label={dict.home.heroPlaygroundLabel}
-            >
-              {specimens.map((item, idx) => {
-                const selected = idx === activeIndex;
-                return (
-                  <button
-                    key={item.meta.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                        : "glass-tile text-[var(--ink)]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
-                      style={{ backgroundColor: item.tokens.colors.accent }}
-                    />
-                    <span>{item.meta.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={handleDownloadDesignMd}
+            aria-label={`${dict.catalog.downloadMd}: ${active.meta.title}`}
+            className="glass-tile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-[var(--ink)]"
+          >
+            <DownloadIcon size={15} />
+            <span>{dict.catalog.downloadMd}</span>
+          </button>
         </div>
 
-        {/* Right: Frosted glass framed specimen preview + synchronized DESIGN.md pane */}
-        <div className="glass-surface overflow-hidden rounded-[20px]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
-            <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {dict.home.heroPlaygroundLabel} · {active.meta.slug}
-            </span>
-            <Link
-              href={localeHref(locale, `/templates/${active.meta.slug}`)}
-              className="font-spec text-xs font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)]"
-            >
-              {dict.home.heroInspectLink}
-            </Link>
+        {/* Frosted glass featured specimen switcher */}
+        <div className="space-y-2.5 pt-2">
+          <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-subtle)]">
+            {dict.home.heroFeaturedLabel}
           </div>
+          <div
+            className="flex flex-wrap items-center justify-center gap-2"
+            role="tablist"
+            aria-label={dict.home.heroPlaygroundLabel}
+          >
+            {specimens.map((item, idx) => {
+              const selected = idx === activeIndex;
+              return (
+                <button
+                  key={item.meta.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-all duration-200 active:scale-[0.97] ${
+                    selected
+                      ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] shadow-sm"
+                      : "glass-tile text-[var(--ink)]"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
+                    style={{ backgroundColor: item.tokens.colors.accent }}
+                  />
+                  <span>{item.meta.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
+      {/* Centered frosted glass framed specimen preview + synchronized DESIGN.md pane */}
+      <div className="glass-surface mx-auto mt-10 max-w-[980px] overflow-hidden rounded-[20px] transition-shadow duration-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5 sm:px-5">
+          <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+            {dict.home.heroPlaygroundLabel} · {active.meta.slug}
+          </span>
+          <Link
+            href={localeHref(locale, `/templates/${active.meta.slug}`)}
+            className="font-spec text-xs font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)]"
+          >
+            {dict.home.heroInspectLink}
+          </Link>
+        </div>
+
+        <div key={active.meta.slug} className="animate-tf-specimen grid md:grid-cols-[1.08fr_0.92fr]">
           {/* Live specimen miniature rendered with exact tokens */}
           <div
-            className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] p-5 transition-colors duration-300 sm:p-6"
+            className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] p-5 transition-colors duration-300 sm:p-6 md:border-r md:border-b-0"
             style={{
               backgroundColor: colors.bg,
               color: colors.ink,
@@ -303,24 +291,26 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
           </div>
 
           {/* Synchronized frosted DESIGN.md token pane */}
-          <div className="p-4 sm:p-5">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="font-spec text-xs font-medium text-[var(--ink)]">
-                DESIGN.md
-              </span>
-              <span className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2.5 py-0.5 text-[10px] uppercase text-[var(--ink-muted)]">
-                {active.meta.themeMode} · {ratio}:1
-              </span>
-            </div>
+          <div className="flex flex-col justify-between gap-3 p-5 sm:p-6">
+            <div>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <span className="font-spec text-xs font-medium text-[var(--ink)]">
+                  DESIGN.md
+                </span>
+                <span className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2.5 py-0.5 text-[10px] uppercase text-[var(--ink-muted)]">
+                  {active.meta.themeMode} · {ratio}:1
+                </span>
+              </div>
 
-            <pre className="font-spec overflow-x-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--glass-tile-bg)] p-3 text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+              <pre className="font-spec overflow-x-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--glass-tile-bg)] p-3 text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
 {`# ${active.meta.title}
 --tf-bg: ${colors.bg}   --tf-surface: ${colors.surface}
 --tf-ink: ${colors.ink}  --tf-accent: ${colors.accent}
 --tf-radius: ${geometry.radius}  --tf-font: ${typography.displayFont.split(",")[0]}`}
-            </pre>
+              </pre>
+            </div>
 
-            <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
               {dict.home.heroPlaygroundHint}
             </p>
           </div>

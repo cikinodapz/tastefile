@@ -79,12 +79,6 @@ export default async function LicensePage({
           >
             {dict.home.closingPrimaryCta}
           </Link>
-          <Link
-            href={localeHref(locale, "/design-md")}
-            className="glass-tile inline-flex min-h-[44px] items-center rounded-full px-5 text-xs font-medium text-[var(--ink)]"
-          >
-            {dict.home.closingSecondaryCta}
-          </Link>
         </div>
       </section>
     </div>

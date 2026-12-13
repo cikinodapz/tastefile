@@ -80,6 +80,8 @@ export default async function HomePage({
         dict={dict}
         viewAllHref={localeHref(locale, "/templates")}
         viewAllLabel={`${dict.home.catalogViewAll} (${designs.length})`}
+        direction="left"
+        speed={34}
       />
 
       {/* Section 3: Horizontal Poster Showcase Rail: All Open Templates */}
@@ -89,8 +91,10 @@ export default async function HomePage({
         designs={allDesignsRotated}
         locale={locale}
         dict={dict}
-        viewAllHref={localeHref(locale, "/design-md")}
-        viewAllLabel={dict.home.heroLibraryCta}
+        viewAllHref={localeHref(locale, "/templates")}
+        viewAllLabel={dict.home.catalogViewAll}
+        direction="right"
+        speed={28}
       />
 
       {/* Section 4A: Glassmorphic Anti-AI-Slop Before / After Split Comparison */}
@@ -134,7 +138,7 @@ export default async function HomePage({
               {agentFormats.map((fmt) => (
                 <span
                   key={fmt}
-                  className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-3 py-1 text-[11px] text-[var(--ink-muted)]"
+                  className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-3 py-1 text-[11px] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                 >
                   {fmt}
                 </span>
@@ -146,7 +150,7 @@ export default async function HomePage({
             {workflowSteps.map((step) => (
               <div
                 key={step.num}
-                className="grid gap-3 border-b border-[var(--hairline)] py-5 last:border-b-0 md:grid-cols-[56px_1fr_1.35fr_auto] md:items-baseline md:gap-6"
+                className="grid gap-3 rounded-[10px] border-b border-[var(--hairline)] px-2 py-5 transition-colors duration-200 last:border-b-0 hover:bg-white/[0.025] md:grid-cols-[56px_1fr_1.35fr_auto] md:items-baseline md:gap-6"
               >
                 <span className="font-spec text-xs font-medium text-[var(--accent)]">
                   {step.num}
@@ -201,15 +205,9 @@ export default async function HomePage({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={localeHref(locale, "/templates")}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-6 text-sm font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-6 text-sm font-semibold text-[var(--primary-pill-ink)] transition-all duration-200 hover:-translate-y-[1px] hover:bg-[var(--primary-pill-bg-hover)] active:scale-[0.97]"
             >
               {dict.home.closingPrimaryCta}
-            </Link>
-            <Link
-              href={localeHref(locale, "/design-md")}
-              className="glass-tile inline-flex min-h-[48px] items-center justify-center rounded-full px-5 text-sm font-medium text-[var(--ink)]"
-            >
-              {dict.home.closingSecondaryCta}
             </Link>
           </div>
         </div>

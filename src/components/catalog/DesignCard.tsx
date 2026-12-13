@@ -501,19 +501,19 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
         </button>
       </div>
 
-      {/* Centered frosted Play/Inspect glass trigger + metadata pill on hover/focus (screenshot signature) */}
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 pb-20 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-        <Link
-          href={href}
-          aria-label={`${dict.home.heroPrimaryCta}: ${design.meta.title}`}
-          className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/35 bg-white/18 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-transform duration-200 hover:scale-105 hover:bg-white/28"
-        >
+      {/* Full-poster clickable inspect overlay with frosted Play trigger on hover/focus */}
+      <Link
+        href={href}
+        aria-label={`${dict.home.heroPrimaryCta}: ${design.meta.title}`}
+        className="group/inspect absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 pb-20 opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/35 bg-white/18 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-transform duration-200 group-hover/inspect:scale-105 group-hover/inspect:bg-white/28">
           <PlayInspectIcon />
-        </Link>
+        </span>
         <span className="font-spec rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8] backdrop-blur-md">
           {ratio}:1 WCAG · {design.sections.length} {dict.designMd.sectionsLabel}
         </span>
-      </div>
+      </Link>
 
       {/* Bottom dark frosted scrim with title, palette swatches & always-accessible 1-click actions */}
       <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#081012]/96 via-[#081012]/86 to-transparent px-3.5 pt-10 pb-3.5 text-[#f5f7f8]">
@@ -576,9 +576,9 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
 
           <Link
             href={href}
-            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white sm:min-h-[34px]"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3.5 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white sm:min-h-[34px]"
           >
-            {dict.home.heroInspectLink.split(" ")[0]}
+            Remix
           </Link>
         </div>
       </div>

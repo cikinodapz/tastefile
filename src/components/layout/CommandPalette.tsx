@@ -60,7 +60,6 @@ export function CommandPalette({
     () => [
       { label: dict.nav.home, href: localeHref(locale, "/") },
       { label: dict.nav.templates, href: localeHref(locale, "/templates") },
-      { label: dict.nav.designMd, href: localeHref(locale, "/design-md") },
       { label: dict.nav.license, href: localeHref(locale, "/license") },
     ],
     [dict, locale]
@@ -81,14 +80,14 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-sm"
+      className="animate-tf-fade-in fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={dict.nav.search}
       onClick={onClose}
     >
       <div
-        className="glass-popover w-full max-w-xl overflow-hidden rounded-[20px]"
+        className="glass-popover animate-tf-pop-in w-full max-w-xl overflow-hidden rounded-[20px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-4 py-3.5">

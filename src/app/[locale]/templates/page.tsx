@@ -22,23 +22,17 @@ export default async function TemplatesPage({
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl space-y-2.5">
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-            {dict.catalog.title}
-          </h1>
-          <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-            {dict.catalog.subtitle}
-          </p>
-        </div>
-
-        <div className="glass-tile font-spec inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-[var(--ink-muted)] tabular-nums">
-          <span className="font-semibold text-[var(--ink)]">{designs.length}</span>
-          <span>{dict.catalog.designsUnit}</span>
-        </div>
+      <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+          {dict.catalog.title}
+        </h1>
+        <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+          {dict.catalog.subtitle}
+        </p>
       </header>
 
       <CatalogExplorer
+        key={`${sp.category ?? ""}|${sp.mode ?? ""}|${initialSaved}`}
         designs={designs}
         locale={locale}
         dict={dict}

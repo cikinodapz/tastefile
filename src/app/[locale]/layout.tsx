@@ -78,7 +78,14 @@ export default async function LocaleLayout({
 
   const typedLocale: Locale = locale;
   const dict = getDictionary(typedLocale);
-  const designs = getAllDesigns().map((d) => d.meta);
+  const allDesigns = getAllDesigns();
+  const designs = allDesigns.map((d) => d.meta);
+  const footerDesigns = allDesigns.map((d) => ({
+    slug: d.meta.slug,
+    title: d.meta.title,
+    featured: d.meta.featured,
+    accent: d.tokens.colors.accent,
+  }));
 
   return (
     <html
@@ -102,7 +109,7 @@ export default async function LocaleLayout({
         <ThemeProvider>
           <Navbar locale={typedLocale} dict={dict} designs={designs} />
           <main className="relative z-10 flex-1">{children}</main>
-          <Footer locale={typedLocale} dict={dict} />
+          <Footer locale={typedLocale} dict={dict} designs={footerDesigns} />
         </ThemeProvider>
       </body>
     </html>

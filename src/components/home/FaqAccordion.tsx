@@ -25,16 +25,24 @@ export function FaqAccordion({ items }: { items: readonly FaqItem[] }) {
               <span>{item.q}</span>
               <span
                 aria-hidden="true"
-                className="font-spec glass-tile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm text-[var(--ink-muted)]"
+                className={`font-spec glass-tile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm text-[var(--ink-muted)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isOpen ? "rotate-45 text-[var(--ink)]" : "rotate-0"
+                }`}
               >
-                {isOpen ? "-" : "+"}
+                +
               </span>
             </button>
-            {isOpen && (
-              <div className="px-5 pb-5 pr-10 text-sm leading-relaxed text-[var(--ink-muted)]">
-                {item.a}
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="px-5 pb-5 pr-10 text-sm leading-relaxed text-[var(--ink-muted)]">
+                  {item.a}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         );
       })}

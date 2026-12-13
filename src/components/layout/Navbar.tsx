@@ -12,7 +12,6 @@ import {
   BookmarkIcon,
   BrandMark,
   CloseIcon,
-  CopyIcon,
   MenuIcon,
   SearchIcon,
   SunMoonIcon,
@@ -114,7 +113,6 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
   const navItems = [
     { label: dict.nav.home, href: homeHref, exact: true },
     { label: dict.nav.templates, href: localeHref(locale, "/templates"), exact: false },
-    { label: dict.nav.designMd, href: localeHref(locale, "/design-md"), exact: false },
     { label: dict.nav.license, href: localeHref(locale, "/license"), exact: false },
   ];
 
@@ -134,7 +132,7 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
     <div
       role="dialog"
       aria-label={dict.nav.menuLabel}
-      className={`glass-popover rounded-[20px] p-2.5 text-[var(--ink)] ${extraClass}`}
+      className={`glass-popover animate-tf-pop-in rounded-[20px] p-2.5 text-[var(--ink)] ${extraClass}`}
     >
       {/* Top highlight row: Live Workbench shortcut */}
       <Link
@@ -173,20 +171,6 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
           </span>
           <span className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2 py-0.5 text-[11px] text-[var(--ink-muted)]">
             {bookmarks.length}
-          </span>
-        </Link>
-
-        <Link
-          href={localeHref(locale, "/design-md")}
-          onClick={() => setPopoverOpen(false)}
-          className="flex min-h-[42px] items-center justify-between gap-3 rounded-[12px] px-3 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
-        >
-          <span className="inline-flex items-center gap-2.5">
-            <CopyIcon size={15} />
-            <span>{dict.nav.designMd}</span>
-          </span>
-          <span className="font-spec text-[11px] text-[var(--ink-muted)]">
-            {designs.length}
           </span>
         </Link>
 
@@ -230,21 +214,14 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
 
       <div className="my-2.5 h-px bg-[var(--hairline)]" aria-hidden="true" />
 
-      {/* Bottom 2 side-by-side pill CTAs */}
-      <div className="grid grid-cols-2 gap-2 pt-0.5">
+      {/* Bottom primary pill CTA */}
+      <div className="pt-0.5">
         <Link
           href={localeHref(locale, "/templates")}
           onClick={() => setPopoverOpen(false)}
-          className="glass-tile inline-flex min-h-[42px] items-center justify-center rounded-full px-3 text-xs font-semibold text-[var(--ink)]"
+          className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-3 text-xs font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
         >
-          {dict.nav.browseAllPill}
-        </Link>
-        <Link
-          href={localeHref(locale, "/design-md")}
-          onClick={() => setPopoverOpen(false)}
-          className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-3 text-xs font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
-        >
-          {dict.nav.mdPackPill}
+          {dict.nav.openCatalog}
         </Link>
       </div>
     </div>
@@ -280,9 +257,9 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors ${
+                    className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-all duration-200 active:scale-[0.97] ${
                       active
-                        ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-ink)]"
+                        ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-ink)] shadow-sm"
                         : "font-medium text-[var(--nav-glass-ink)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                     }`}
                   >

@@ -95,19 +95,19 @@ export function CatalogExplorer({
     if (category !== "all") {
       parts.push(dict.catalog.categories[category] ?? category);
     }
-    return parts.join(" / ");
+    return parts.join(" · ");
   }, [savedOnly, query, mode, category, dict.catalog, dict.nav.savedLists]);
 
   return (
     <div className="space-y-6">
-      {/* Frosted Glass Filter Bar */}
+      {/* Compact Frosted Glass Filter Toolbar */}
       <section
         aria-label="Template filters"
-        className="glass-surface space-y-4 rounded-[18px] p-4 sm:p-5"
+        className="glass-surface space-y-3.5 rounded-[20px] p-3.5 sm:p-4"
       >
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.25fr)_auto_auto]">
-          {/* Search Input */}
-          <div className="relative flex items-center">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+          {/* Search Input (static surface, no tile lift) */}
+          <div className="relative flex flex-1 items-center">
             <SearchIcon
               size={15}
               className="pointer-events-none absolute left-3.5 z-10 text-[var(--ink-muted)]"
@@ -118,72 +118,90 @@ export function CatalogExplorer({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={dict.catalog.searchPlaceholder}
               aria-label={dict.catalog.searchPlaceholder}
-              className="glass-tile min-h-[44px] w-full rounded-[12px] pl-10 pr-11 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors"
+              className="h-10 w-full rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] pl-10 pr-10 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--border-strong)] focus:outline-none"
             />
             {query.trim() !== "" && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label={dict.catalog.clearFilters}
-                className="absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                className="absolute right-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
               >
                 <CloseIcon size={14} />
               </button>
             )}
           </div>
 
-          {/* Theme Polarity Segmented Pill */}
-          <div
-            className="glass-tile inline-flex flex-wrap items-center gap-1 rounded-full p-1"
-            role="group"
-            aria-label={dict.catalog.allModes}
-          >
-            {(["all", "dark", "light"] as const).map((polarity) => {
-              const active = mode === polarity;
-              const label =
-                polarity === "all"
-                  ? dict.catalog.allModes
-                  : polarity === "dark"
-                    ? dict.catalog.darkMode
-                    : dict.catalog.lightMode;
-              return (
-                <button
-                  key={polarity}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setMode(polarity)}
-                  className={`min-h-[44px] flex-1 rounded-full px-4 text-xs font-medium transition-colors sm:flex-none ${
-                    active
-                      ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
-                      : "text-[var(--ink-muted)] hover:bg-white/[0.08] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Theme Polarity Segmented Pill */}
+            <div
+              className="inline-flex h-10 flex-1 items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-[var(--glass-tile-bg)] p-1 sm:flex-none"
+              role="group"
+              aria-label={dict.catalog.allModes}
+            >
+              {(["all", "dark", "light"] as const).map((polarity) => {
+                const active = mode === polarity;
+                const label =
+                  polarity === "all"
+                    ? dict.catalog.allModes
+                    : polarity === "dark"
+                      ? dict.catalog.darkMode
+                      : dict.catalog.lightMode;
+                return (
+                  <button
+                    key={polarity}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMode(polarity)}
+                    className={`h-8 flex-1 rounded-full px-3.5 text-xs font-medium transition-all duration-150 sm:flex-none ${
+                      active
+                        ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Sort Select */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "newest" | "name")}
-            aria-label={`${dict.catalog.sortNewest} / ${dict.catalog.sortName}`}
-            className="glass-tile min-h-[44px] rounded-[12px] px-4 text-xs font-medium text-[var(--ink)] transition-colors"
-          >
-            <option value="newest" className="bg-[var(--surface)] text-[var(--ink)]">
-              {dict.catalog.sortNewest}
-            </option>
-            <option value="name" className="bg-[var(--surface)] text-[var(--ink)]">
-              {dict.catalog.sortName}
-            </option>
-          </select>
+            {/* Sort Segmented Pill */}
+            <div
+              className="inline-flex h-10 items-center gap-0.5 rounded-full border border-[var(--hairline)] bg-[var(--glass-tile-bg)] p-1"
+              role="group"
+              aria-label={`${dict.catalog.sortNewest} / ${dict.catalog.sortName}`}
+            >
+              {(
+                [
+                  { id: "newest", label: dict.catalog.sortNewest },
+                  { id: "name", label: dict.catalog.sortName },
+                ] as const
+              ).map((option) => {
+                const active = sortBy === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSortBy(option.id)}
+                    className={`h-8 rounded-full px-3.5 text-xs font-medium transition-all duration-150 ${
+                      active
+                        ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Category Pills + Saved Filter + Reset */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline,var(--border))] pt-4">
+        {/* Category Pills + Saved Filter + Inline Count & Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3">
           <div
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5"
             role="group"
             aria-label={dict.catalog.allCategories}
           >
@@ -191,9 +209,9 @@ export function CatalogExplorer({
               type="button"
               aria-pressed={category === "all"}
               onClick={() => setCategory("all")}
-              className={`min-h-[44px] rounded-full px-4 text-xs font-medium transition-colors ${
+              className={`h-9 rounded-full px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                 category === "all"
-                  ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                  ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                   : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
               }`}
             >
@@ -208,9 +226,9 @@ export function CatalogExplorer({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[44px] rounded-full px-4 text-xs font-medium transition-colors ${
+                  className={`h-9 rounded-full px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                     active
-                      ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                      ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                       : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >
@@ -224,9 +242,9 @@ export function CatalogExplorer({
                 type="button"
                 aria-pressed={savedOnly}
                 onClick={() => setSavedOnly((prev) => !prev)}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                   savedOnly
-                    ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                    ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                     : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >
@@ -239,34 +257,31 @@ export function CatalogExplorer({
             )}
           </div>
 
-          {hasActiveFilter && (
-            <button
-              type="button"
-              onClick={resetAll}
-              className="glass-tile min-h-[44px] rounded-full px-4 text-xs font-medium text-[var(--ink)] transition-colors"
-            >
-              {dict.catalog.clearFilters}
-            </button>
-          )}
+          <div className="flex items-center gap-2.5">
+            <span className="font-spec text-xs text-[var(--ink-muted)] tabular-nums">
+              {filtered.length}/{designs.length} {dict.catalog.designsUnit}
+            </span>
+
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={resetAll}
+                className="glass-tile h-9 rounded-full px-3.5 text-xs font-medium text-[var(--ink)]"
+              >
+                {dict.catalog.clearFilters}
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* Active Result Count */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--ink-muted)]">
-        <span className="font-spec tabular-nums">
-          {dict.catalog.showingCount} {filtered.length} {dict.catalog.ofTotal}{" "}
-          {designs.length} {dict.catalog.designsUnit}
-          {activeFilterSummary ? ` (${activeFilterSummary})` : ""}
-        </span>
-      </div>
-
-      {/* Empty State or Poster Showcase Grid */}
+      {/* Empty State or 3-Column Poster Showcase Grid */}
       {filtered.length === 0 ? (
         <div
           role="status"
-          className="glass-surface rounded-[16px] px-6 py-16 text-center"
+          className="glass-surface rounded-[20px] px-6 py-16 text-center"
         >
-          <h2 className="text-lg font-semibold text-[var(--ink)]">
+          <h2 className="font-display text-lg font-bold text-[var(--ink)]">
             {dict.catalog.emptyTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
@@ -280,13 +295,13 @@ export function CatalogExplorer({
           <button
             type="button"
             onClick={resetAll}
-            className="mt-6 inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-6 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
+            className="mt-6 inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary-pill-bg)] px-6 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90"
           >
             {dict.catalog.clearFilters}
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((design) => (
             <DesignCard
               key={design.meta.slug}
