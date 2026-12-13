@@ -2,12 +2,16 @@
   "name": "tastefile",
   "version": "0.1.0",
   "private": true,
+  "bin": {
+    "tastefile": "./scripts/tastefile.mjs"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "validate:designs": "tsx scripts/validate-designs.ts"
+    "validate:designs": "tsx scripts/validate-designs.ts",
+    "tastefile": "node scripts/tastefile.mjs"
   },
   "dependencies": {
     "next": "^15.3.0",

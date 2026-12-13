@@ -64,6 +64,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [cliOrigin, setCliOrigin] = useState("http://localhost:3000");
+
+  useEffect(() => {
+    setCliOrigin(window.location.origin);
+  }, []);
 
   const { bookmarks, toggleBookmark } = useTastefileUi();
   const isSaved = bookmarks.includes(design.meta.slug);
@@ -77,6 +82,23 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     () => compileDesignExport(design, format, stack, remix),
     [design, format, stack, remix]
   );
+
+  const cliCommand = useMemo(() => {
+    const agentArg = format === "css-tokens" ? "agents-md" : format;
+    const flags = [
+      `--url ${cliOrigin}`,
+      `--agent ${agentArg}`,
+      `--stack ${stack}`,
+    ];
+    if (remix.brandName.trim()) {
+      flags.push(`--brand "${remix.brandName.trim().replaceAll('"', '\\"')}"`);
+    }
+    if (remix.accentHex) flags.push(`--accent "${remix.accentHex}"`);
+    if (remix.fontPairingId !== "original") flags.push(`--font ${remix.fontPairingId}`);
+    if (remix.radiusPreset !== "original") flags.push(`--radius ${remix.radiusPreset}`);
+    if (remix.polarity !== "default") flags.push(`--mode ${remix.polarity}`);
+    return `node -e "fetch('${cliOrigin}/api/cli').then(r=>r.text()).then(c=>require('fs').writeFileSync('tastefile.mjs',c))"; node tastefile.mjs add ${design.meta.slug} ${flags.join(" ")} -y`;
+  }, [cliOrigin, design.meta.slug, format, remix, stack]);
 
   const activeFormatMeta = useMemo(
     () => AGENT_FORMATS.find((f) => f.id === format) ?? AGENT_FORMATS[0],
@@ -810,6 +832,26 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 </button>
               </div>
             )}
+
+            {/* CLI Quick Install One-Liner */}
+            <div className="flex flex-col gap-2 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  CLI Quick Install ({dict.detail.cliLabel})
+                </div>
+                <code className="font-spec block truncate text-xs text-[var(--ink)]">
+                  {cliCommand}
+                </code>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyText("cli-cmd", cliCommand)}
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+              >
+                {copiedId === "cli-cmd" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                <span>{copiedId === "cli-cmd" ? dict.catalog.copied : "Copy CLI"}</span>
+              </button>
+            </div>
 
             {/* Full Compiled Output */}
             <pre className="font-spec max-h-[440px] overflow-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/70 p-4 text-xs leading-relaxed text-[var(--ink)]">
