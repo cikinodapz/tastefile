@@ -12,41 +12,42 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   toggleTheme: () => {},
   bookmarks: [],
   toggleBookmark: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
   const [bookmarks, setBookmarks] = useState<string[]>([]);
 
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem("tf_theme");
-      if (savedTheme === "dark" || savedTheme === "light") {
-        setTheme(savedTheme);
-        document.documentElement.dataset.theme = savedTheme;
-      }
+      const resolvedTheme: Theme =
+        savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      setTheme(resolvedTheme);
+      document.documentElement.dataset.theme = resolvedTheme;
+
       const savedBookmarks = localStorage.getItem("tf_bookmarks");
       if (savedBookmarks) {
         const parsed = JSON.parse(savedBookmarks);
         if (Array.isArray(parsed)) setBookmarks(parsed);
       }
     } catch {
-      // Ignore storage restrictions
+      document.documentElement.dataset.theme = "dark";
     }
   }, []);
 
   const toggleTheme = () => {
     setTheme((prev) => {
-      const next: Theme = prev === "light" ? "dark" : "light";
+      const next: Theme = prev === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
       try {
         localStorage.setItem("tf_theme", next);
       } catch {
-        // Ignore
+        // Ignore storage restrictions
       }
       return next;
     });
@@ -60,7 +61,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       try {
         localStorage.setItem("tf_bookmarks", JSON.stringify(next));
       } catch {
-        // Ignore
+        // Ignore storage restrictions
       }
       return next;
     });

@@ -2,8 +2,8 @@
   "slug": "prism-drift",
   "title": "Prism Drift",
   "tagline": {
-    "en": "Zero-dependency interactive canvas lightfield shader hero with kinetic typography and built-in motion controls.",
-    "id": "Hero interaktif dengan shader kanvas tanpa dependency berat, tipografi kinetik, dan kontrol jeda animasi bawaan."
+    "en": "Zero-dependency multi-layered canvas lightfield hero with shader instrument bar, live spec drawer, and motion controls.",
+    "id": "Hero interaktif dengan shader kanvas berlapis tanpa dependency berat, panel instrumen langsung, dan kontrol jeda animasi."
   },
   "niche": {
     "en": "Interactive Hero / Ambient Shader Background",
@@ -11,7 +11,6 @@
   },
   "category": "hero-shader",
   "vibe": "Kinetic Lightfield",
-  "tier": "free",
   "themeMode": "dark",
   "publishedAt": "2026-12-12",
   "tags": ["hero", "shader", "canvas", "interactive", "background"],

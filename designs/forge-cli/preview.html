@@ -6,210 +6,1252 @@
   <title>Forge CLI Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap" />
   <style>
     :root {
       --tf-bg: #101113;
       --tf-surface: #17191d;
+      --tf-well: #0c0d0f;
       --tf-ink: #f1f2f4;
       --tf-muted: #9fa4ae;
       --tf-accent: #e56b24;
       --tf-accent-ink: #101113;
       --tf-border: #2a2e36;
+      --tf-hover: rgba(241, 242, 244, 0.055);
+      --tf-accent-soft: rgba(229, 107, 36, 0.14);
+      --tf-cache-hit: #4ec48b;
+      --tf-backdrop: rgba(8, 9, 11, 0.72);
       --tf-radius: 4px;
+      --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --tf-dur: 160ms;
       --tf-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
       --tf-font-body: 'Public Sans', system-ui, sans-serif;
-      --tf-font-mono: 'IBM Plex Mono', monospace;
+      --tf-font-mono: 'Fira Code', monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--tf-bg); color: var(--tf-ink); font-family: var(--tf-font-body); line-height: 1.55; }
-    a, button { font: inherit; color: inherit; cursor: pointer; }
-    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
-    .wrap { max-width: 1140px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
-    .mono { font-family: var(--tf-font-mono); }
-    header { border-bottom: 1px solid var(--tf-border); }
-    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 66px; gap: 16px; }
-    .brand { font-family: var(--tf-font-display); font-weight: 700; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.02em; }
-    .nav-links { display: flex; gap: 22px; font-size: 0.88rem; color: var(--tf-muted); }
-    .nav-links a { text-decoration: none; }
-    .nav-links a:hover { color: var(--tf-ink); }
-    .btn-primary {
-      background: var(--tf-accent); color: var(--tf-accent-ink); border: 1px solid var(--tf-accent);
-      border-radius: var(--tf-radius); padding: 9px 16px; font-weight: 600; font-size: 0.86rem;
-      min-height: 42px; display: inline-flex; align-items: center; text-decoration: none;
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 0.96rem;
+      line-height: 1.56;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
+
+    a, button, input, select { font: inherit; color: inherit; }
+    a[href], button:not(:disabled), label[for] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+    .mono { font-family: var(--tf-font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Hardware detent motif */
+    .detent {
+      width: 10px;
+      height: 4px;
+      border-radius: 1px;
+      background: var(--tf-border);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .is-active .detent,
+    [aria-selected="true"] .detent,
+    [aria-pressed="true"] .detent {
+      background: var(--tf-accent);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+      gap: 16px;
+    }
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      min-height: 44px;
+    }
+    .brand {
+      font-family: var(--tf-font-display);
+      font-weight: 700;
+      font-size: 1.32rem;
+      letter-spacing: -0.02em;
+    }
+    .rev-stamp {
+      font-size: 0.7rem;
+      color: var(--tf-muted);
+      border: 1px solid var(--tf-border);
+      border-radius: 2px;
+      padding: 3px 7px;
+      background: var(--tf-surface);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.88rem;
+      color: var(--tf-muted);
+    }
+    .nav-links a {
+      text-decoration: none;
+      min-height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--tf-radius);
+      transition: color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .nav-links a:hover {
+      color: var(--tf-ink);
+      background: var(--tf-hover);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mobile-menu-btn {
+      display: none;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-size: 0.84rem;
+    }
+    .mobile-menu-btn:hover { border-color: var(--tf-accent); }
+    .mobile-menu-btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: filter var(--tf-dur) var(--tf-ease), transform 100ms var(--tf-ease);
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-machined {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease), transform 100ms var(--tf-ease);
+    }
+    .btn-machined:hover {
+      border-color: var(--tf-accent);
+      background: var(--tf-hover);
+    }
+    .btn-machined:active { transform: translateY(1px); }
+
+    /* Section 1: Asymmetric Hero + Machined Install Switcher */
     .hero {
-      padding: clamp(42px, 6vw, 76px) 0;
-      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-      gap: 32px; align-items: end; border-bottom: 1px solid var(--tf-border);
+      padding: clamp(44px, 6.5vw, 84px) 0 clamp(48px, 6.5vw, 80px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.96fr);
+      gap: clamp(28px, 4vw, 52px);
+      align-items: end;
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      margin-bottom: 16px;
+    }
+    .hero-meta .accent-bar {
+      width: 18px;
+      height: 2px;
+      background: var(--tf-accent);
     }
     .hero h1 {
-      font-family: var(--tf-font-display); font-size: clamp(2.3rem, 5vw, 3.9rem);
-      line-height: 1.02; letter-spacing: -0.03em; margin-bottom: 16px;
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.4rem, 5vw, 4.15rem);
+      font-weight: 700;
+      line-height: 1.01;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
     }
-    .hero p { color: var(--tf-muted); font-size: 0.98rem; max-width: 500px; }
+    .hero p {
+      color: var(--tf-muted);
+      font-size: 1rem;
+      max-width: 500px;
+      margin-bottom: 24px;
+    }
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     .install-box {
-      background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); overflow: hidden;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
     }
-    .install-tabs { display: flex; border-bottom: 1px solid var(--tf-border); }
+    .machined-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--tf-border);
+      background: var(--tf-well);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+    }
+    .machined-bar strong {
+      color: var(--tf-ink);
+      font-weight: 500;
+    }
+    .install-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--tf-border);
+    }
     .it-btn {
-      flex: 1; background: transparent; border: none; border-right: 1px solid var(--tf-border);
-      padding: 10px 8px; font-family: var(--tf-font-mono); font-size: 0.78rem; color: var(--tf-muted);
-      min-height: 42px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--tf-border);
+      padding: 10px 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.8rem;
+      color: var(--tf-muted);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background var(--tf-dur) var(--tf-ease), color var(--tf-dur) var(--tf-ease);
     }
     .it-btn:last-child { border-right: none; }
-    .it-btn.is-active { color: var(--tf-ink); background: rgba(128,128,128,0.1); box-shadow: inset 0 -2px 0 var(--tf-accent); }
+    .it-btn:hover { color: var(--tf-ink); background: var(--tf-hover); }
+    .it-btn[aria-selected="true"] {
+      color: var(--tf-ink);
+      background: var(--tf-accent-soft);
+      box-shadow: inset 0 -2px 0 var(--tf-accent);
+      font-weight: 500;
+    }
     .install-body {
-      padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .cmd-text { font-family: var(--tf-font-mono); font-size: 0.86rem; word-break: break-all; }
-    .copy-btn {
-      background: transparent; border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 7px 12px; font-family: var(--tf-font-mono); font-size: 0.76rem; min-height: 36px;
+    .cmd-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
-    .copy-btn:hover { border-color: var(--tf-accent); color: var(--tf-accent); }
-    .sec { padding: clamp(40px, 6vw, 68px) 0; border-bottom: 1px solid var(--tf-border); }
-    .sec h2 { font-family: var(--tf-font-display); font-size: clamp(1.6rem, 2.8vw, 2.2rem); margin-bottom: 22px; }
-    .pipeline { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
-    .stage-list { display: grid; gap: 8px; }
-    .stage-btn {
-      text-align: left; background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 14px; display: grid; gap: 3px;
+    .cmd-prompt {
+      color: var(--tf-accent);
+      user-select: none;
     }
-    .stage-btn.is-active { border-color: var(--tf-accent); }
-    .stage-btn span.num { font-family: var(--tf-font-mono); font-size: 0.72rem; color: var(--tf-accent); }
+    .cmd-text {
+      font-family: var(--tf-font-mono);
+      font-size: 0.86rem;
+      word-break: break-all;
+    }
+    .install-foot {
+      border-top: 1px solid var(--tf-border);
+      padding: 10px 16px;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Section 2: Full-Width Contrasting Interactive Flag Composer (RHYTHM 3 break) */
+    .composer-band {
+      background: var(--tf-surface);
+      border-top: 1px solid var(--tf-border);
+      border-bottom: 1px solid var(--tf-border);
+      padding: clamp(36px, 5vw, 56px) 0;
+    }
+    .composer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      margin-bottom: 20px;
+    }
+    .composer-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .composer-head p {
+      color: var(--tf-muted);
+      font-size: 0.88rem;
+    }
+    .composer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .conc-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-bg);
+      overflow: hidden;
+    }
+    .conc-label {
+      padding: 0 12px;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      border-right: 1px solid var(--tf-border);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .conc-btn {
+      min-width: 44px;
+      min-height: 44px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--tf-border);
+      font-family: var(--tf-font-mono);
+      font-size: 0.8rem;
+      color: var(--tf-muted);
+    }
+    .conc-btn:last-child { border-right: none; }
+    .conc-btn:hover { color: var(--tf-ink); background: var(--tf-hover); }
+    .conc-btn[aria-pressed="true"] {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      font-weight: 600;
+    }
+
+    .flag-toggle {
+      min-height: 44px;
+      padding: 0 14px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-family: var(--tf-font-mono);
+      font-size: 0.8rem;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color var(--tf-dur) var(--tf-ease), color var(--tf-dur) var(--tf-ease);
+    }
+    .flag-toggle:hover { border-color: var(--tf-accent); color: var(--tf-ink); }
+    .flag-toggle:active { transform: translateY(1px); }
+    .flag-toggle[aria-pressed="true"] {
+      border-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+      color: var(--tf-ink);
+    }
+
+    .composer-output {
+      background: var(--tf-well);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .composer-cmd {
+      font-family: var(--tf-font-mono);
+      font-size: 0.88rem;
+      word-break: break-word;
+      flex: 1;
+      min-width: 220px;
+    }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Section 3: Split Visual Task DAG + Pipeline Stage Inspector */
+    .pipeline-sec {
+      padding: clamp(48px, 6.5vw, 82px) 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .pipeline-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      margin-bottom: 24px;
+    }
+    .pipeline-top h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .pipeline-top p {
+      color: var(--tf-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .cache-switch {
+      display: inline-flex;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-surface);
+      padding: 3px;
+      gap: 4px;
+    }
+    .cache-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      background: transparent;
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cache-btn:hover { color: var(--tf-ink); }
+    .cache-btn[aria-pressed="true"] {
+      background: var(--tf-well);
+      border-color: var(--tf-accent);
+      color: var(--tf-ink);
+    }
+
+    /* Visual DAG Plate */
+    .dag-plate {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+    .dag-canvas-wrap {
+      padding: clamp(14px, 2.5vw, 22px);
+      overflow-x: auto;
+    }
+    .dag-svg {
+      width: 100%;
+      min-width: 620px;
+      height: auto;
+      display: block;
+    }
+    .dag-foot {
+      border-top: 1px solid var(--tf-border);
+      background: var(--tf-well);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 0.78rem;
+      color: var(--tf-muted);
+    }
+    .dag-foot strong { color: var(--tf-ink); font-weight: 500; }
+
+    /* Stage Inspector Split */
+    .pipeline {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .stage-list {
+      display: grid;
+      gap: 8px;
+    }
+    .stage-tab {
+      width: 100%;
+      min-height: 58px;
+      text-align: left;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px 14px;
+      display: grid;
+      gap: 4px;
+      transition: border-color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .stage-tab:hover {
+      border-color: var(--tf-accent);
+      background: var(--tf-hover);
+    }
+    .stage-tab:active { transform: translateY(1px); }
+    .stage-tab[aria-selected="true"] {
+      border-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+    }
+    .stage-tab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--tf-accent);
+    }
+    .stage-tab strong { font-size: 0.94rem; }
+
     .stage-panel {
-      background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 22px; display: grid; gap: 14px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
     }
-    .stage-panel p { color: var(--tf-muted); font-size: 0.92rem; }
+    .stage-panel-body {
+      padding: 22px;
+      display: grid;
+      gap: 14px;
+    }
+    .stage-panel h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .stage-panel p {
+      color: var(--tf-muted);
+      font-size: 0.92rem;
+    }
     pre {
-      background: var(--tf-bg); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 14px; font-family: var(--tf-font-mono); font-size: 0.79rem; overflow-x: auto; line-height: 1.55;
+      background: var(--tf-well);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 14px 16px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      line-height: 1.6;
     }
-    .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--tf-border); border-radius: var(--tf-radius); }
-    .spec-cell { padding: 18px 20px; border-bottom: 1px solid var(--tf-border); border-right: 1px solid var(--tf-border); }
-    .spec-cell:nth-child(2n) { border-right: none; }
-    .spec-cell:nth-last-child(-n+2) { border-bottom: none; }
-    .spec-cell span { display: block; font-family: var(--tf-font-mono); font-size: 0.74rem; color: var(--tf-muted); margin-bottom: 4px; }
-    footer { padding: 24px 0 36px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.84rem; color: var(--tf-muted); }
-    @media (max-width: 800px) {
-      .nav-links { display: none; }
-      .hero, .pipeline, .spec-grid { grid-template-columns: 1fr; }
-      .spec-cell { border-right: none; }
-      .spec-cell:nth-last-child(2) { border-bottom: 1px solid var(--tf-border); }
+
+    /* Section 4: Dense Asymmetric Technical Specification Table (Replaces 2x2 box grid) */
+    .spec-sec {
+      padding: clamp(48px, 6.5vw, 80px) 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .spec-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      gap: clamp(24px, 4vw, 52px);
+      align-items: start;
+    }
+    .spec-rail h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .spec-rail p {
+      color: var(--tf-muted);
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+    .checksum-box {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px 14px;
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+      display: grid;
+      gap: 4px;
+    }
+    .checksum-box strong { color: var(--tf-ink); font-weight: 500; }
+
+    .spec-table {
+      border-top: 1px solid var(--tf-border);
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 10px 20px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--tf-border);
+      align-items: baseline;
+    }
+    .spec-row dt {
+      font-family: var(--tf-font-mono);
+      font-size: 0.75rem;
+      color: var(--tf-muted);
+    }
+    .spec-row dd {
+      font-size: 0.92rem;
+      color: var(--tf-ink);
+    }
+    .spec-row dd span.sub {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    /* Footer */
+    footer {
+      padding: 28px 0 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      font-size: 0.84rem;
+      color: var(--tf-muted);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    footer a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      color: var(--tf-ink);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    footer a:hover { color: var(--tf-accent); }
+
+    /* Mobile Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--tf-backdrop);
+      z-index: 60;
+      display: none;
+    }
+    .drawer-backdrop.is-open { display: block; }
+    .mobile-drawer {
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(310px, 88vw);
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+      z-index: 70;
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .mobile-drawer.is-open { display: flex; }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 12px;
+    }
+    .drawer-nav {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .drawer-nav a {
+      min-height: 48px;
+      padding: 12px 14px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      text-decoration: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-nav a:hover { border-color: var(--tf-accent); }
+
+    @media (max-width: 900px) {
+      .hero,
+      .pipeline,
+      .spec-layout {
+        grid-template-columns: 1fr;
+      }
+      .spec-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .nav-links,
+      .rev-stamp,
+      .nav-desktop-cta {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#top" data-tf-brand>Forge CLI</a>
+      <a class="brand-group" href="#install">
+        <span class="brand" data-tf-brand>Forge CLI</span>
+        <span class="rev-stamp mono">SPEC REV 04.2</span>
+      </a>
+
       <nav class="nav-links" aria-label="Primary">
-        <a href="#top">Install</a>
-        <a href="#pipeline">Pipeline</a>
+        <a href="#install">Install</a>
+        <a href="#compose">Flag Composer</a>
+        <a href="#pipeline">Pipeline DAG</a>
         <a href="#spec">Spec</a>
       </nav>
-      <a href="#pipeline" class="btn-primary">Inspect Pipeline</a>
+
+      <div class="nav-right">
+        <a href="#pipeline" class="btn-primary nav-desktop-cta">Inspect Pipeline</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open navigation menu">
+          <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
+            <line x1="0" y1="1.5" x2="18" y2="1.5" stroke="currentColor" stroke-width="1.5" />
+            <line x1="0" y1="7" x2="18" y2="7" stroke="currentColor" stroke-width="1.5" />
+            <line x1="0" y1="12.5" x2="18" y2="12.5" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main id="top" class="wrap">
-    <section class="hero">
+  <main>
+    <section id="install" class="wrap hero">
       <div>
+        <div class="hero-meta mono">
+          <span class="accent-bar" aria-hidden="true"></span>
+          <span>POLYGLOT TASK RUNNER / NATIVE BINARY</span>
+        </div>
         <h1>Deterministic task graphs for polyglot repositories.</h1>
-        <p><span data-tf-brand>Forge CLI</span> hashes source inputs before spawning processes, skips unchanged targets locally, and prints structured diagnostics without wrapper noise.</p>
+        <p><span data-tf-brand>Forge CLI</span> hashes declared inputs before spawning child processes, restores unchanged targets from content-addressed storage, and emits structured failure diagnostics without wrapper noise.</p>
+        <div class="hero-links">
+          <a href="#compose" class="btn-primary">Compose Run Flags</a>
+          <a href="#spec" class="btn-machined">Read System Spec</a>
+        </div>
       </div>
+
       <div class="install-box">
+        <div class="machined-bar mono">
+          <strong>INSTALL TARGET</strong>
+          <span>BIN / X86_64 &amp; ARM64</span>
+        </div>
         <div class="install-tabs" role="tablist" aria-label="Package manager">
-          <button type="button" role="tab" aria-selected="true" class="it-btn is-active" data-pm="pnpm">pnpm</button>
-          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="npm">npm</button>
-          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="bun">bun</button>
-          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="brew">brew</button>
+          <button type="button" role="tab" aria-selected="true" class="it-btn" data-pm="pnpm"><span class="detent" aria-hidden="true"></span>pnpm</button>
+          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="npm"><span class="detent" aria-hidden="true"></span>npm</button>
+          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="bun"><span class="detent" aria-hidden="true"></span>bun</button>
+          <button type="button" role="tab" aria-selected="false" class="it-btn" data-pm="brew"><span class="detent" aria-hidden="true"></span>brew</button>
         </div>
         <div class="install-body">
-          <code class="cmd-text" id="cmd-text">pnpm add -D @forge/cli</code>
-          <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
+          <div class="cmd-line">
+            <span class="cmd-prompt mono" aria-hidden="true">$</span>
+            <code class="cmd-text" id="cmd-text">pnpm add -D @forge/cli</code>
+          </div>
+          <button type="button" class="btn-machined mono" id="copy-cmd">Copy</button>
+        </div>
+        <div class="install-foot mono">
+          <span id="pm-note">Installs local workspace binary into node_modules/.bin</span>
+          <span id="copy-live" aria-live="polite"></span>
         </div>
       </div>
     </section>
 
-    <section id="pipeline" class="sec">
-      <h2>Execution Pipeline</h2>
-      <div class="pipeline">
-        <div class="stage-list" id="stage-list"></div>
-        <div class="stage-panel" id="stage-panel"></div>
+    <section id="compose" class="composer-band">
+      <div class="wrap">
+        <div class="composer-head">
+          <div>
+            <h2>Interactive Flag Composer</h2>
+            <p>Toggle execution flags to assemble a deterministic CLI invocation for CI or local runs.</p>
+          </div>
+          <span class="mono" style="font-size:0.74rem;color:var(--tf-muted)">TARGET: build</span>
+        </div>
+
+        <div class="composer-controls">
+          <div class="conc-group" role="group" aria-label="Concurrency limit">
+            <span class="conc-label mono">--concurrency</span>
+            <button type="button" class="conc-btn" data-conc="2" aria-pressed="false">2</button>
+            <button type="button" class="conc-btn" data-conc="4" aria-pressed="true">4</button>
+            <button type="button" class="conc-btn" data-conc="8" aria-pressed="false">8</button>
+          </div>
+
+          <button type="button" class="flag-toggle" data-flag="--fail-fast" aria-pressed="true">
+            <span class="detent" aria-hidden="true"></span>
+            <span>--fail-fast</span>
+          </button>
+          <button type="button" class="flag-toggle" data-flag="--filter apps/web" aria-pressed="false">
+            <span class="detent" aria-hidden="true"></span>
+            <span>--filter apps/web</span>
+          </button>
+          <button type="button" class="flag-toggle" data-flag="--json" aria-pressed="false">
+            <span class="detent" aria-hidden="true"></span>
+            <span>--json</span>
+          </button>
+          <button type="button" class="flag-toggle" data-flag="--no-cache" aria-pressed="false">
+            <span class="detent" aria-hidden="true"></span>
+            <span>--no-cache</span>
+          </button>
+        </div>
+
+        <div class="composer-output">
+          <code class="composer-cmd" id="composed-cmd">forge run build --concurrency 4 --fail-fast</code>
+          <div class="composer-actions">
+            <button type="button" class="btn-primary mono" id="copy-composed">Copy Command</button>
+            <button type="button" class="btn-machined mono" id="reset-composed">Reset</button>
+          </div>
+        </div>
+        <div class="sr-only" id="composer-live" aria-live="polite"></div>
       </div>
     </section>
 
-    <section id="spec" class="sec">
-      <h2>Technical Specification</h2>
-      <div class="spec-grid">
-        <div class="spec-cell"><span>DISTRIBUTION</span><strong>Single native binary (macOS, Linux, Windows)</strong></div>
-        <div class="spec-cell"><span>CONFIGURATION</span><strong>Single declarative forge.toml at repo root</strong></div>
-        <div class="spec-cell"><span>CACHE BACKEND</span><strong>Content-addressed local disk or S3-compatible bucket</strong></div>
-        <div class="spec-cell"><span>EXIT DIAGNOSTICS</span><strong>Structured JSON or compact ANSI failure summary</strong></div>
+    <section id="pipeline" class="wrap pipeline-sec">
+      <div class="pipeline-top">
+        <div>
+          <h2>Visual Task DAG &amp; Stage Inspector</h2>
+          <p>Switch between Cold Cache and Warm Cache dry runs to inspect deterministic node resolution.</p>
+        </div>
+
+        <div class="cache-switch" role="group" aria-label="Cache dry-run mode">
+          <button type="button" class="cache-btn" data-cache-mode="cold" aria-pressed="true">
+            <span class="detent" aria-hidden="true"></span>
+            <span>Cold Cache</span>
+          </button>
+          <button type="button" class="cache-btn" data-cache-mode="warm" aria-pressed="false">
+            <span class="detent" aria-hidden="true"></span>
+            <span>Warm Cache</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dag-plate">
+        <div class="machined-bar mono">
+          <strong>TASK GRAPH DRY RUN (ILLUSTRATIVE WORKSPACE)</strong>
+          <span id="dag-mode-label">MODE: COLD CACHE / 5 TARGETS SCHEDULED</span>
+        </div>
+        <div class="dag-canvas-wrap">
+          <svg class="dag-svg" viewBox="0 0 820 194" width="820" height="194" role="img" aria-label="Workspace dependency graph showing task cache state">
+            <!-- Graph edges -->
+            <path d="M188 97 L246 97 L246 52 L286 52" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <path d="M188 97 L246 97 L246 142 L286 142" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <path d="M474 52 L532 52 L532 52 L572 52" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <path d="M474 52 L532 52 L532 142 L572 142" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <path d="M474 142 L532 142 L532 142 L572 142" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+
+            <!-- Node 1: packages/tokens -->
+            <g id="dag-tokens">
+              <rect x="12" y="64" width="176" height="66" rx="4" fill="var(--tf-well)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="26" y="88" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="12" font-weight="500">packages/tokens</text>
+              <text id="dag-tokens-status" x="26" y="112" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="11">MISS -&gt; BUILD</text>
+            </g>
+
+            <!-- Node 2: packages/ui -->
+            <g id="dag-ui">
+              <rect x="286" y="19" width="188" height="66" rx="4" fill="var(--tf-well)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="300" y="43" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="12" font-weight="500">packages/ui</text>
+              <text id="dag-ui-status" x="300" y="67" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="11">MISS -&gt; BUILD</text>
+            </g>
+
+            <!-- Node 3: packages/config -->
+            <g id="dag-config">
+              <rect x="286" y="109" width="188" height="66" rx="4" fill="var(--tf-well)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="300" y="133" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="12" font-weight="500">packages/config</text>
+              <text id="dag-config-status" x="300" y="157" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="11">MISS -&gt; BUILD</text>
+            </g>
+
+            <!-- Node 4: apps/web -->
+            <g id="dag-web">
+              <rect x="572" y="19" width="236" height="66" rx="4" fill="var(--tf-well)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="586" y="43" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="12" font-weight="500">apps/web (changed)</text>
+              <text id="dag-web-status" x="586" y="67" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="11">MISS -&gt; BUILD</text>
+            </g>
+
+            <!-- Node 5: apps/docs -->
+            <g id="dag-docs">
+              <rect x="572" y="109" width="236" height="66" rx="4" fill="var(--tf-well)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="586" y="133" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="12" font-weight="500">apps/docs</text>
+              <text id="dag-docs-status" x="586" y="157" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="11">MISS -&gt; BUILD</text>
+            </g>
+          </svg>
+        </div>
+        <div class="dag-foot mono" aria-live="polite">
+          <span id="dag-summary"><strong>Summary:</strong> 0 restored from cache, 5 executed locally</span>
+          <span>HASH: BLAKE3 / NO FABRICATED BENCHMARKS</span>
+        </div>
+      </div>
+
+      <div class="pipeline">
+        <div class="stage-list" id="stage-list" role="tablist" aria-label="Pipeline stages" aria-orientation="vertical"></div>
+        <div class="stage-panel" id="stage-panel" role="tabpanel" tabindex="0"></div>
+      </div>
+    </section>
+
+    <section id="spec" class="wrap spec-sec">
+      <div class="spec-layout">
+        <div class="spec-rail">
+          <h2>Technical Specification</h2>
+          <p>Single-file declarative configuration with zero background daemons and reproducible cache keys across developer machines and CI runners.</p>
+          <div class="checksum-box mono">
+            <strong>CONFIG CONTRACT</strong>
+            <span>forge.toml at repository root</span>
+            <span>Zero runtime telemetry</span>
+          </div>
+        </div>
+
+        <dl class="spec-table">
+          <div class="spec-row">
+            <dt>DISTRIBUTION</dt>
+            <dd>
+              Single native binary for macOS, Linux, and Windows
+              <span class="sub">No Node.js wrapper startup overhead required for non-JS targets.</span>
+            </dd>
+          </div>
+          <div class="spec-row">
+            <dt>CONFIGURATION</dt>
+            <dd>
+              Single declarative forge.toml at repository root
+              <span class="sub">Explicit input globs, output directories, and environment allowlists.</span>
+            </dd>
+          </div>
+          <div class="spec-row">
+            <dt>FINGERPRINTING</dt>
+            <dd>
+              Content-addressed BLAKE3 input hashing
+              <span class="sub">Deterministic hashes over source files, declared env vars, and upstream task keys.</span>
+            </dd>
+          </div>
+          <div class="spec-row">
+            <dt>CACHE BACKEND</dt>
+            <dd>
+              Local disk store or S3-compatible object bucket
+              <span class="sub">Read-only mode supported for untrusted pull request CI jobs.</span>
+            </dd>
+          </div>
+          <div class="spec-row">
+            <dt>EXIT DIAGNOSTICS</dt>
+            <dd>
+              Structured NDJSON or compact grouped ANSI logs
+              <span class="sub">Failed task output prints last so root causes stay visible at scroll bottom.</span>
+            </dd>
+          </div>
+          <div class="spec-row">
+            <dt>LICENSE</dt>
+            <dd>MIT Open Source License</dd>
+          </div>
+        </dl>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
-    <span><strong data-tf-brand>Forge CLI</strong> &middot; Industrial DevTool Preview</span>
-    <span class="mono">MIT License</span>
+    <div><strong data-tf-brand>Forge CLI</strong> &middot; Industrial DevTool Preview</div>
+    <div class="footer-links mono">
+      <a href="#install">Install</a>
+      <a href="#compose">Flags</a>
+      <a href="#pipeline">DAG</a>
+      <span>MIT License</span>
+    </div>
   </footer>
 
+  <!-- Mobile Navigation Drawer -->
+  <div class="drawer-backdrop" id="nav-backdrop" aria-hidden="true"></div>
+  <aside class="mobile-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true">
+    <div>
+      <div class="drawer-head">
+        <span class="brand" data-tf-brand>Forge CLI</span>
+        <button type="button" class="btn-machined mono" id="close-mobile-drawer" aria-label="Close navigation menu">Close</button>
+      </div>
+      <nav class="drawer-nav" aria-label="Mobile primary">
+        <a href="#install" data-drawer-link><span>Install Switcher</span><span class="mono">01</span></a>
+        <a href="#compose" data-drawer-link><span>Flag Composer</span><span class="mono">02</span></a>
+        <a href="#pipeline" data-drawer-link><span>Pipeline DAG</span><span class="mono">03</span></a>
+        <a href="#spec" data-drawer-link><span>Technical Spec</span><span class="mono">04</span></a>
+      </nav>
+    </div>
+    <a href="#pipeline" class="btn-primary" data-drawer-link>Inspect Pipeline</a>
+  </aside>
+
   <script>
-    const cmds = {
-      pnpm: 'pnpm add -D @forge/cli',
-      npm: 'npm install --save-dev @forge/cli',
-      bun: 'bun add -d @forge/cli',
-      brew: 'brew install forge-cli/tap/forge'
+    const pmData = {
+      pnpm: { cmd: 'pnpm add -D @forge/cli', note: 'Installs local workspace binary into node_modules/.bin' },
+      npm: { cmd: 'npm install --save-dev @forge/cli', note: 'Adds @forge/cli to devDependencies in package.json' },
+      bun: { cmd: 'bun add -d @forge/cli', note: 'Installs via Bun lockfile with native postinstall binary' },
+      brew: { cmd: 'brew install forge-cli/tap/forge', note: 'Installs global native binary via Homebrew tap' }
     };
     let currentPm = 'pnpm';
 
-    document.querySelectorAll('[data-pm]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentPm = btn.dataset.pm;
-        document.querySelectorAll('[data-pm]').forEach(b => {
-          b.classList.remove('is-active');
-          b.setAttribute('aria-selected', 'false');
-        });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-selected', 'true');
-        document.getElementById('cmd-text').textContent = cmds[currentPm];
-        document.getElementById('copy-cmd').textContent = 'Copy';
+    function selectPm(pm) {
+      currentPm = pm;
+      document.querySelectorAll('[data-pm]').forEach((b) => {
+        b.setAttribute('aria-selected', b.dataset.pm === pm ? 'true' : 'false');
       });
+      document.getElementById('cmd-text').textContent = pmData[pm].cmd;
+      document.getElementById('pm-note').textContent = pmData[pm].note;
+      document.getElementById('copy-cmd').textContent = 'Copy';
+    }
+
+    document.querySelectorAll('[data-pm]').forEach((btn) => {
+      btn.addEventListener('click', () => selectPm(btn.dataset.pm));
     });
 
     document.getElementById('copy-cmd').addEventListener('click', () => {
       const btn = document.getElementById('copy-cmd');
+      const live = document.getElementById('copy-live');
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cmds[currentPm]).catch(() => {});
+        navigator.clipboard.writeText(pmData[currentPm].cmd).catch(() => {});
       }
       btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+      live.textContent = 'Copied install command.';
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        live.textContent = '';
+      }, 1700);
     });
 
-    const stages = [
-      { id: 'graph', num: '01', title: 'Dependency Graph', desc: 'Resolves workspace package boundaries and builds an acyclic execution plan before starting any task.', code: '[tasks.build]\ndepends_on = ["^build", "typecheck"]\ninputs = ["src/**", "tsconfig.json"]' },
-      { id: 'hash', num: '02', title: 'Input Fingerprinting', desc: 'Computes BLAKE3 hashes over declared source globs, environment variables, and tool versions.', code: '[fingerprint]\nalgorithm = "blake3"\nenv = ["NODE_ENV", "NEXT_PUBLIC_API_URL"]' },
-      { id: 'cache', num: '03', title: 'Artifact Cache', desc: 'Restores build outputs directly from disk or remote object storage when fingerprints match.', code: '[cache]\ndir = ".forge/cache"\noutputs = ["dist/**", ".next/**"]' },
-      { id: 'run', num: '04', title: 'Bounded Fan-Out', desc: 'Schedules independent tasks across CPU cores with clean grouped logs on failure.', code: '$ forge run build --concurrency 4 --fail-fast\n[ok] packages/tokens (cached)\n[ok] apps/web (rebuilt)' }
-    ];
+    // Interactive Flag Composer
+    let concValue = '4';
+    const activeFlags = new Set(['--fail-fast']);
+
+    function renderComposedCommand() {
+      const parts = ['forge run build', '--concurrency ' + concValue];
+      ['--fail-fast', '--filter apps/web', '--json', '--no-cache'].forEach((flag) => {
+        if (activeFlags.has(flag)) parts.push(flag);
+      });
+      document.getElementById('composed-cmd').textContent = parts.join(' ');
+    }
+
+    document.querySelectorAll('[data-conc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        concValue = btn.dataset.conc;
+        document.querySelectorAll('[data-conc]').forEach((b) => {
+          b.setAttribute('aria-pressed', b.dataset.conc === concValue ? 'true' : 'false');
+        });
+        renderComposedCommand();
+      });
+    });
+
+    document.querySelectorAll('[data-flag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const flag = btn.dataset.flag;
+        if (activeFlags.has(flag)) {
+          activeFlags.delete(flag);
+          btn.setAttribute('aria-pressed', 'false');
+        } else {
+          activeFlags.add(flag);
+          btn.setAttribute('aria-pressed', 'true');
+        }
+        renderComposedCommand();
+      });
+    });
+
+    document.getElementById('copy-composed').addEventListener('click', () => {
+      const cmd = document.getElementById('composed-cmd').textContent;
+      const btn = document.getElementById('copy-composed');
+      const live = document.getElementById('composer-live');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).catch(() => {});
+      }
+      btn.textContent = 'Copied Command';
+      live.textContent = 'Copied composed command to clipboard.';
+      setTimeout(() => { btn.textContent = 'Copy Command'; }, 1700);
+    });
+
+    document.getElementById('reset-composed').addEventListener('click', () => {
+      concValue = '4';
+      activeFlags.clear();
+      activeFlags.add('--fail-fast');
+      document.querySelectorAll('[data-conc]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.conc === '4' ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-flag]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.dataset.flag === '--fail-fast' ? 'true' : 'false');
+      });
+      renderComposedCommand();
+    });
+
+    // Visual Task DAG + Pipeline Stage Inspector
+    let cacheMode = 'cold';
     let activeStage = 'graph';
 
+    const dagStates = {
+      cold: {
+        label: 'MODE: COLD CACHE / 5 TARGETS SCHEDULED',
+        summary: '<strong>Summary:</strong> 0 restored from cache, 5 executed locally',
+        nodes: {
+          tokens: { text: 'MISS -> BUILD', hit: false },
+          ui: { text: 'MISS -> BUILD', hit: false },
+          config: { text: 'MISS -> BUILD', hit: false },
+          web: { text: 'MISS -> BUILD', hit: false },
+          docs: { text: 'MISS -> BUILD', hit: false }
+        },
+        runLog: '$ forge run build --concurrency 4 --fail-fast\n[build] packages/tokens  hash=9a4f1c (cache miss)\n[build] packages/ui      hash=3d8e0b (cache miss)\n[build] packages/config  hash=7c12a4 (cache miss)\n[build] apps/web         hash=e2059f (cache miss)\n[build] apps/docs        hash=5b91d0 (cache miss)\nResult: 5 built, 0 cached.'
+      },
+      warm: {
+        label: 'MODE: WARM CACHE / 4 RESTORED, 1 REBUILT',
+        summary: '<strong>Summary:</strong> 4 restored from cache, 1 rebuilt (apps/web input changed)',
+        nodes: {
+          tokens: { text: 'HIT -> RESTORE', hit: true },
+          ui: { text: 'HIT -> RESTORE', hit: true },
+          config: { text: 'HIT -> RESTORE', hit: true },
+          web: { text: 'MISS -> BUILD', hit: false },
+          docs: { text: 'HIT -> RESTORE', hit: true }
+        },
+        runLog: '$ forge run build --concurrency 4 --fail-fast\n[cache] packages/tokens  hash=9a4f1c (restored)\n[cache] packages/ui      hash=3d8e0b (restored)\n[cache] packages/config  hash=7c12a4 (restored)\n[build] apps/web         hash=f81c3a (source modified)\n[cache] apps/docs        hash=5b91d0 (restored)\nResult: 1 built, 4 cached.'
+      }
+    };
+
+    const stages = [
+      {
+        id: 'graph',
+        num: '01',
+        title: 'Dependency Graph',
+        desc: 'Resolves workspace package boundaries and constructs a verified acyclic execution order before spawning any process.',
+        coldCode: '[tasks.build]\ndepends_on = ["^build", "typecheck"]\ninputs = ["src/**", "tsconfig.json"]',
+        warmCode: '[tasks.build]\ndepends_on = ["^build", "typecheck"]\n# Graph detects modified leaf: apps/web only\ninputs = ["src/**", "tsconfig.json"]'
+      },
+      {
+        id: 'hash',
+        num: '02',
+        title: 'Input Fingerprinting',
+        desc: 'Computes BLAKE3 content hashes over declared source globs, explicit environment variables, and upstream task keys.',
+        coldCode: '[fingerprint]\nalgorithm = "blake3"\nenv = ["NODE_ENV", "NEXT_PUBLIC_API_URL"]\n# All 5 workspace digests absent in local store',
+        warmCode: '[fingerprint]\nalgorithm = "blake3"\nenv = ["NODE_ENV", "NEXT_PUBLIC_API_URL"]\n# 4 digests unchanged, apps/web digest rotated -> f81c3a'
+      },
+      {
+        id: 'cache',
+        num: '03',
+        title: 'Artifact Cache',
+        desc: 'Restores declared build outputs directly from local disk or S3-compatible storage when input fingerprints match.',
+        coldCode: '[cache]\ndir = ".forge/cache"\noutputs = ["dist/**", ".next/**"]\n# Writing 5 newly built artifact archives to disk',
+        warmCode: '[cache]\ndir = ".forge/cache"\noutputs = ["dist/**", ".next/**"]\n# Restored 4 archives from .forge/cache, writing 1 new archive'
+      },
+      {
+        id: 'run',
+        num: '04',
+        title: 'Bounded Fan-Out',
+        desc: 'Schedules independent workspace targets up to your concurrency limit and prints grouped diagnostics on exit.',
+        coldCode: null,
+        warmCode: null
+      }
+    ];
+
+    function renderDag() {
+      const state = dagStates[cacheMode];
+      document.getElementById('dag-mode-label').textContent = state.label;
+      document.getElementById('dag-summary').innerHTML = state.summary;
+
+      Object.entries(state.nodes).forEach(([key, info]) => {
+        const g = document.getElementById('dag-' + key);
+        const txt = document.getElementById('dag-' + key + '-status');
+        if (!g || !txt) return;
+        const rect = g.querySelector('rect');
+        const strokeColor = info.hit ? 'var(--tf-cache-hit)' : 'var(--tf-accent)';
+        rect.setAttribute('stroke', strokeColor);
+        txt.textContent = info.text;
+        txt.setAttribute('fill', strokeColor);
+      });
+
+      document.querySelectorAll('[data-cache-mode]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.cacheMode === cacheMode ? 'true' : 'false');
+      });
+    }
+
     function renderStages() {
-      document.getElementById('stage-list').innerHTML = stages.map(s =>
-        '<button type="button" class="stage-btn ' + (s.id === activeStage ? 'is-active' : '') + '" data-stage="' + s.id + '">' +
-        '<span class="num">' + s.num + '</span><strong>' + s.title + '</strong></button>'
-      ).join('');
-      const st = stages.find(s => s.id === activeStage) || stages[0];
-      document.getElementById('stage-panel').innerHTML =
-        '<div class="mono" style="font-size:0.74rem;color:var(--tf-accent)">STAGE ' + st.num + '</div>' +
-        '<h3 style="font-family:var(--tf-font-display);font-size:1.35rem">' + st.title + '</h3>' +
-        '<p>' + st.desc + '</p><pre>' + st.code + '</pre>';
+      const list = document.getElementById('stage-list');
+      list.innerHTML = stages.map((s) => {
+        const selected = s.id === activeStage;
+        return '<button type="button" role="tab" id="tab-' + s.id + '" aria-selected="' + selected + '" aria-controls="stage-panel" class="stage-tab" data-stage="' + s.id + '">' +
+          '<span class="stage-tab-top mono"><span>STAGE ' + s.num + '</span><span class="detent" aria-hidden="true"></span></span>' +
+          '<strong>' + s.title + '</strong></button>';
+      }).join('');
+
+      const st = stages.find((s) => s.id === activeStage) || stages[0];
+      const code = st.id === 'run'
+        ? dagStates[cacheMode].runLog
+        : (cacheMode === 'warm' ? st.warmCode : st.coldCode);
+      const panel = document.getElementById('stage-panel');
+      panel.setAttribute('aria-labelledby', 'tab-' + st.id);
+      panel.innerHTML =
+        '<div class="machined-bar mono"><strong>STAGE ' + st.num + ' / ' + st.title.toUpperCase() + '</strong><span>' + (cacheMode === 'warm' ? 'WARM CACHE' : 'COLD CACHE') + '</span></div>' +
+        '<div class="stage-panel-body">' +
+          '<h3>' + st.title + '</h3>' +
+          '<p>' + st.desc + '</p>' +
+          '<pre>' + code + '</pre>' +
+        '</div>';
     }
 
     document.getElementById('stage-list').addEventListener('click', (e) => {
@@ -218,6 +1260,77 @@
       activeStage = btn.dataset.stage;
       renderStages();
     });
+
+    document.querySelectorAll('[data-cache-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cacheMode = btn.dataset.cacheMode;
+        renderDag();
+        renderStages();
+      });
+    });
+
+    // Mobile Navigation Drawer
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const navBackdrop = document.getElementById('nav-backdrop');
+    const closeMobileBtn = document.getElementById('close-mobile-drawer');
+
+    function setMobileDrawer(open) {
+      mobileDrawer.classList.toggle('is-open', open);
+      navBackdrop.classList.toggle('is-open', open);
+      mobileDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+      navBackdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+      mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        closeMobileBtn.focus();
+      } else if (document.activeElement && mobileDrawer.contains(document.activeElement)) {
+        mobileMenuBtn.focus();
+      }
+    }
+
+    mobileMenuBtn.addEventListener('click', () => setMobileDrawer(true));
+    closeMobileBtn.addEventListener('click', () => setMobileDrawer(false));
+    navBackdrop.addEventListener('click', () => setMobileDrawer(false));
+    document.querySelectorAll('[data-drawer-link]').forEach((link) => {
+      link.addEventListener('click', () => setMobileDrawer(false));
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setMobileDrawer(false);
+    });
+
+    // Luminance-aware remix helpers
+    function hexLum(hex) {
+      const h = (hex || '#101113').replace('#', '');
+      if (h.length !== 6) return 0.1;
+      const rgb = [0, 2, 4].map((i) => {
+        const c = parseInt(h.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function contrast(a, b) {
+      const l1 = hexLum(a);
+      const l2 = hexLum(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function applyAdaptiveTokens(bgHex, accentHex, providedAccentInk) {
+      const root = document.documentElement;
+      const isLight = hexLum(bgHex) > 0.35;
+      root.style.setProperty('--tf-well', isLight ? '#e7eaef' : '#0c0d0f');
+      root.style.setProperty('--tf-hover', isLight ? 'rgba(18, 20, 23, 0.05)' : 'rgba(241, 242, 244, 0.055)');
+      root.style.setProperty('--tf-accent-soft', isLight ? 'rgba(173, 65, 10, 0.10)' : 'rgba(229, 107, 36, 0.14)');
+      root.style.setProperty('--tf-cache-hit', isLight ? '#146c43' : '#4ec48b');
+      root.style.setProperty('--tf-backdrop', isLight ? 'rgba(18, 20, 23, 0.45)' : 'rgba(8, 9, 11, 0.72)');
+      if (accentHex) {
+        let ink = providedAccentInk;
+        if (!ink || contrast(ink, accentHex) < 4.5) {
+          ink = contrast('#101113', accentHex) >= contrast('#ffffff', accentHex) ? '#101113' : '#ffffff';
+        }
+        root.style.setProperty('--tf-accent-ink', ink);
+      }
+    }
 
     window.addEventListener('message', (event) => {
       const msg = event.data;
@@ -231,8 +1344,8 @@
           root.style.setProperty('--tf-ink', p.colors.ink);
           root.style.setProperty('--tf-muted', p.colors.muted);
           root.style.setProperty('--tf-accent', p.colors.accent);
-          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
           root.style.setProperty('--tf-border', p.colors.border);
+          applyAdaptiveTokens(p.colors.bg, p.colors.accent, p.colors.accentInk);
         }
         if (p.radius) root.style.setProperty('--tf-radius', p.radius);
         if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
@@ -243,15 +1356,20 @@
           if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
         }
         if (p.brandName) {
-          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
         }
       }
       if (msg.type === 'TASTEFILE_REPLAY') {
+        selectPm('pnpm');
+        cacheMode = 'cold';
         activeStage = 'graph';
+        renderDag();
         renderStages();
       }
     });
 
+    renderComposedCommand();
+    renderDag();
     renderStages();
   </script>
 </body>

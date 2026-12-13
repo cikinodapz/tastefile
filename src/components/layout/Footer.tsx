@@ -11,83 +11,53 @@ interface FooterProps {
 
 export function Footer({ locale, dict }: FooterProps) {
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-      <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr] lg:px-8">
-        <div className="space-y-3">
+    <footer className="border-t border-[var(--border)] bg-[var(--bg)]">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-4 py-8 text-[13px] text-[var(--ink-muted)] sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
             href={localeHref(locale, "/")}
-            className="inline-flex items-center gap-2.5 text-[var(--ink)]"
+            className="inline-flex min-h-[36px] items-center gap-2 text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
           >
-            <BrandMark size={20} />
-            <span className="text-base font-semibold tracking-tight">Tastefile</span>
+            <BrandMark size={17} />
+            <span className="font-display text-sm font-bold tracking-tight">
+              Tastefile
+            </span>
           </Link>
-          <p className="max-w-sm text-sm leading-relaxed text-[var(--ink-muted)]">
-            {dict.footer.tagline}
-          </p>
+          <span className="hidden h-3.5 w-px bg-[var(--border)] sm:inline-block" aria-hidden="true" />
+          <span className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            {dict.footer.rights}
+          </span>
         </div>
 
-        <div className="space-y-3">
-          <div className="font-spec text-xs uppercase tracking-wider text-[var(--ink-muted)]">
-            {dict.footer.colLibrary}
-          </div>
-          <ul className="space-y-2 text-sm">
-            <li>
-              <Link
-                href={localeHref(locale, "/templates")}
-                className="text-[var(--ink)] hover:text-[var(--accent)]"
-              >
-                {dict.nav.templates}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={localeHref(locale, "/design-md")}
-                className="text-[var(--ink)] hover:text-[var(--accent)]"
-              >
-                {dict.nav.designMd}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={localeHref(locale, "/pricing")}
-                className="text-[var(--ink)] hover:text-[var(--accent)]"
-              >
-                {dict.nav.pricing}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div className="space-y-3">
-          <div className="font-spec text-xs uppercase tracking-wider text-[var(--ink-muted)]">
-            {dict.footer.colLegal}
-          </div>
-          <ul className="space-y-2 text-sm">
-            <li>
-              <Link
-                href={localeHref(locale, "/license")}
-                className="text-[var(--ink)] hover:text-[var(--accent)]"
-              >
-                {dict.nav.license}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={locale === "en" ? "/id" : "/"}
-                className="text-[var(--ink)] hover:text-[var(--accent)]"
-              >
-                {locale === "en" ? "Bahasa Indonesia" : "English"}
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[var(--ink-muted)] sm:px-6 lg:px-8">
-          <span>{dict.footer.rights}</span>
-          <span className="font-spec">SPEC / DESIGN.MD + CLAUDE.MD + CURSOR + AGENTS.MD</span>
-        </div>
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
+        >
+          <Link
+            href={localeHref(locale, "/templates")}
+            className="inline-flex min-h-[36px] items-center text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            {dict.nav.templates}
+          </Link>
+          <Link
+            href={localeHref(locale, "/design-md")}
+            className="inline-flex min-h-[36px] items-center text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            {dict.nav.designMd}
+          </Link>
+          <Link
+            href={localeHref(locale, "/license")}
+            className="inline-flex min-h-[36px] items-center text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            {dict.nav.license}
+          </Link>
+          <Link
+            href={locale === "en" ? "/id" : "/"}
+            className="font-spec inline-flex min-h-[36px] items-center text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+          >
+            {locale === "en" ? "Bahasa Indonesia" : "English"}
+          </Link>
+        </nav>
       </div>
     </footer>
   );

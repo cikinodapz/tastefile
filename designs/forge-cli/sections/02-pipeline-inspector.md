@@ -1,3 +1,3 @@
-Build only the **Interactive Pipeline Stage Inspector** for {{brand}}.
-- Left column: 4 selectable stage buttons (`01 Graph`, `02 Fingerprint`, `03 Local Cache`, `04 Parallel Run`) separated by `1px solid {{border}}`, highlighting active selection with `{{accent}}`.
-- Right column: live specification panel updating its title, explanation, and TOML/JSON config excerpt whenever a stage is selected.
+Build only the **Visual Task DAG & Pipeline Stage Inspector** for {{brand}}.
+- Top bar with a working `Cold Cache` vs `Warm Cache` dry-run simulation toggle (`aria-pressed`, `44px` targets) that deterministically updates node cache states (`BUILD` vs `CACHED`) across an inline SVG dependency graph and structured CLI output without fabricated benchmark numbers.
+- Split layout: ARIA `role="tablist"` of 4 selectable stage tabs (`01 Graph`, `02 Fingerprint`, `03 Cache`, `04 Fan-Out`) with orange detent notches on the left; live `role="tabpanel"` updating title, explanation, TOML config excerpt, and dry-run log on the right.

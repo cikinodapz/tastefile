@@ -20,6 +20,20 @@ export default async function HomePage({
   const dict = getDictionary(locale);
   const designs = getAllDesigns();
 
+  // Compute real category counts from actual design registry (zero fabricated counts)
+  const categoryCounts = designs.reduce<Record<string, number>>((acc, item) => {
+    const key = item.meta.category;
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const categoryTiles = Object.entries(categoryCounts).map(([key, count]) => ({
+    key,
+    label: dict.catalog.categories[key] ?? key,
+    count,
+    href: localeHref(locale, `/templates?category=${encodeURIComponent(key)}`),
+  }));
+
   const workflowSteps = [
     {
       num: "01",
@@ -31,24 +45,25 @@ export default async function HomePage({
       num: "02",
       title: dict.home.workflowStep2Title,
       body: dict.home.workflowStep2Body,
-      tag: "DESIGN.MD / CLAUDE.MD / CURSOR / AGENTS.MD",
+      tag: "7 COMPILED FORMATS",
     },
     {
       num: "03",
       title: dict.home.workflowStep3Title,
       body: dict.home.workflowStep3Body,
-      tag: "FULL PAGE OR SINGLE SECTION",
+      tag: "FULL PAGE OR SECTION",
     },
     {
       num: "04",
       title: dict.home.workflowStep4Title,
       body: dict.home.workflowStep4Body,
-      tag: "REPO ROOT + CLI READY",
+      tag: "REPO ROOT READY",
     },
   ];
 
   const agentFormats = [
     "DESIGN.md",
+    "Master Prompt",
     "CLAUDE.md",
     ".cursor/rules/*.mdc",
     "AGENTS.md",
@@ -58,97 +73,75 @@ export default async function HomePage({
 
   return (
     <div>
-      {/* Section 1: Asymmetric Editorial Hero + Live Interactive Specimen */}
-      <section className="border-b border-[var(--border)]">
-        <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-            <div className="space-y-6">
-              <h1 className="text-4xl font-semibold leading-[1.02] tracking-tight text-[var(--ink)] sm:text-5xl lg:text-6xl">
-                {dict.home.heroTitleLead}{" "}
-                <span className="font-editorial font-normal italic text-[var(--accent)]">
-                  {dict.home.heroTitleAccent}
-                </span>
-              </h1>
-              <p className="max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
-                {dict.home.heroSubtitle}
-              </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <Link
-                  href={localeHref(locale, "/templates")}
-                  className="inline-flex min-h-[46px] items-center bg-[var(--accent-btn)] px-6 text-sm font-semibold text-[var(--accent-btn-ink)] transition-colors hover:bg-[var(--accent-btn-hover)]"
-                >
-                  {dict.home.heroPrimaryCta}
-                </Link>
-                <Link
-                  href={localeHref(locale, "/design-md")}
-                  className="inline-flex min-h-[46px] items-center border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-                >
-                  {dict.home.heroSecondaryCta}
-                </Link>
-              </div>
-            </div>
+      {/* Section 1: Atmospheric Showcase Hero + Interactive Specimen Switcher */}
+      <HeroPlayground designs={designs} locale={locale} dict={dict} />
 
-            <div className="border-t border-[var(--border)] pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-              <div className="font-spec mb-3 text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                COMPILED EXPORT TARGETS
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {agentFormats.map((fmt) => (
-                  <span
-                    key={fmt}
-                    className="font-spec border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--ink)]"
-                  >
-                    {fmt}
-                  </span>
-                ))}
-              </div>
-            </div>
+      {/* Section 2: Recessed Category Rail + Open Showcase Poster Cards */}
+      <section className="mx-auto max-w-[1280px] px-4 pt-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
+              {dict.home.catalogHeading}
+            </h2>
+            <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+              {dict.home.catalogSubheading}
+            </p>
           </div>
-
-          <div className="mt-10 lg:mt-12">
-            <HeroPlayground designs={designs} locale={locale} dict={dict} />
-          </div>
+          <Link
+            href={localeHref(locale, "/templates")}
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--primary-pill-bg)] hover:text-[var(--primary-pill-ink)]"
+          >
+            {dict.home.catalogViewAll} ({designs.length})
+          </Link>
         </div>
-      </section>
 
-      {/* Section 2: Flagship Systems Catalog Preview */}
-      <section className="border-b border-[var(--border)]">
-        <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
-                {dict.home.catalogHeading}
-              </h2>
-              <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-                {dict.home.catalogSubheading}
-              </p>
-            </div>
+        {/* Recessed Category Rail (watched.cx service-rail rhythm) */}
+        <div
+          aria-label={dict.home.categoriesHeading}
+          className="mb-8 overflow-x-auto rounded-[18px] border border-[var(--hairline)] bg-[var(--rail-bg)] p-2"
+        >
+          <div className="flex min-w-max items-center gap-2">
             <Link
               href={localeHref(locale, "/templates")}
-              className="inline-flex min-h-[42px] items-center border border-[var(--ink)] px-4 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
+              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[12px] bg-[var(--primary-pill-bg)] px-4 text-xs font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
             >
-              {dict.home.catalogViewAll}
+              <span>{dict.catalog.allCategories}</span>
+              <span className="font-spec opacity-75">{designs.length}</span>
             </Link>
-          </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {designs.map((design) => (
-              <DesignCard
-                key={design.meta.slug}
-                design={design}
-                locale={locale}
-                dict={dict}
-              />
+            {categoryTiles.map((tile) => (
+              <Link
+                key={tile.key}
+                href={tile.href}
+                className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[12px] bg-[var(--rail-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--rail-tile-hover)]"
+              >
+                <span>{tile.label}</span>
+                <span className="font-spec text-[11px] text-[var(--ink-muted)]">
+                  {tile.count}
+                </span>
+              </Link>
             ))}
           </div>
         </div>
+
+        {/* 6 Showcase Poster Cards */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {designs.map((design) => (
+            <DesignCard
+              key={design.meta.slug}
+              design={design}
+              locale={locale}
+              dict={dict}
+            />
+          ))}
+        </div>
       </section>
 
-      {/* Section 3: Anti-AI-Slop Before / After Split Comparison */}
-      <section className="border-b border-[var(--border)] bg-[var(--surface-subtle)]/55">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:px-8">
+      {/* Section 3: Anti-AI-Slop Before / After Interactive Comparison */}
+      <section className="border-y border-[var(--border)] bg-[var(--surface)]/55">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:px-8">
           <div className="space-y-4">
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
               {dict.home.compareHeading}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
@@ -157,7 +150,7 @@ export default async function HomePage({
             <div className="pt-2">
               <Link
                 href={localeHref(locale, "/templates/atelier-mono")}
-                className="inline-flex min-h-[44px] items-center border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] hover:border-[var(--ink)]"
+                className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
               >
                 {dict.home.heroInspectLink}: Atelier Mono
               </Link>
@@ -168,53 +161,64 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Section 4: Editorial Spec Index for Agent Workflow (4 Horizontal Hairline Rows) */}
-      <section className="border-b border-[var(--border)]">
-        <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-2">
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+      {/* Section 4: 4-Row Hairline Multi-Agent Workflow Index (Asymmetric RHYTHM 3) */}
+      <section className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="mb-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <div className="space-y-2">
+            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
               {dict.home.workflowHeading}
             </h2>
-            <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+            <p className="max-w-xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
               {dict.home.workflowSubheading}
             </p>
           </div>
 
-          <div className="border-t border-[var(--border)]">
-            {workflowSteps.map((step) => (
-              <div
-                key={step.num}
-                className="grid gap-4 border-b border-[var(--border)] py-6 md:grid-cols-[64px_1fr_1.3fr_auto] md:items-baseline"
+          <div className="flex flex-wrap gap-1.5 lg:justify-end">
+            {agentFormats.map((fmt) => (
+              <span
+                key={fmt}
+                className="font-spec rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--ink-muted)]"
               >
-                <span className="font-spec text-xs font-medium text-[var(--accent)]">
-                  {step.num}
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--ink)]">
-                  {step.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
-                  {step.body}
-                </p>
-                <span className="font-spec text-[11px] text-[var(--ink-muted)] md:text-right">
-                  {step.tag}
-                </span>
-              </div>
+                {fmt}
+              </span>
             ))}
           </div>
         </div>
+
+        <div className="border-t border-[var(--border)]">
+          {workflowSteps.map((step) => (
+            <div
+              key={step.num}
+              className="grid gap-3 border-b border-[var(--border)] py-6 md:grid-cols-[56px_1fr_1.35fr_auto] md:items-baseline md:gap-6"
+            >
+              <span className="font-spec text-xs font-medium text-[var(--accent)]">
+                {step.num}
+              </span>
+              <h3 className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">
+                {step.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                {step.body}
+              </p>
+              <span className="font-spec text-[11px] text-[var(--ink-muted)] md:text-right">
+                {step.tag}
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Section 5: Split FAQ */}
-      <section className="border-b border-[var(--border)]">
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+      {/* Section 5: Concise 3-Item Open-Showcase FAQ + Direct Open Closing Band */}
+      <section className="border-t border-[var(--border)]">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-16 sm:px-6 sm:py-22 lg:grid-cols-[0.78fr_1.22fr] lg:px-8">
           <div className="space-y-3">
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
               {dict.home.faqHeading}
             </h2>
             <p className="text-sm text-[var(--ink-muted)]">
               <Link
                 href={localeHref(locale, "/license")}
-                className="underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--ink)]"
+                className="underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--ink)]"
               >
                 {dict.licensePage.title}
               </Link>
@@ -225,27 +229,27 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Section 6: Direct Closing Action Band */}
-      <section className="bg-[var(--surface)]">
-        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center lg:px-8">
+      {/* Direct Open Closing Band */}
+      <section className="mx-auto max-w-[1280px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+        <div className="flex flex-col justify-between gap-6 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-10 md:flex-row md:items-center">
           <div className="max-w-xl space-y-2">
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
               {dict.home.closingHeading}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
               {dict.home.closingBody}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
-              href={localeHref(locale, "/templates?tier=free")}
-              className="inline-flex min-h-[46px] items-center bg-[var(--accent-btn)] px-6 text-sm font-semibold text-[var(--accent-btn-ink)] hover:bg-[var(--accent-btn-hover)]"
+              href={localeHref(locale, "/templates")}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-6 text-sm font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
             >
               {dict.home.closingPrimaryCta}
             </Link>
             <Link
-              href={localeHref(locale, "/pricing")}
-              className="inline-flex min-h-[46px] items-center border border-[var(--border-strong)] px-5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
+              href={localeHref(locale, "/design-md")}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
             >
               {dict.home.closingSecondaryCta}
             </Link>

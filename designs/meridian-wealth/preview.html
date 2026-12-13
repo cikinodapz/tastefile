@@ -6,7 +6,7 @@
   <title>Meridian Wealth Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   <style>
     :root {
       --tf-bg: #0d1815;
@@ -17,174 +17,1340 @@
       --tf-accent-ink: #111110;
       --tf-border: #243933;
       --tf-radius: 4px;
-      --tf-font-display: 'Newsreader', Georgia, serif;
+      --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --tf-dur: 280ms;
+      --tf-hover: rgba(242, 239, 231, 0.055);
+      --tf-accent-soft: rgba(201, 160, 91, 0.14);
+      --tf-backdrop: rgba(6, 12, 10, 0.72);
+      --tf-error: #f08a7a;
+      --tf-font-display: 'Cormorant Garamond', Georgia, serif;
       --tf-font-body: 'DM Sans', system-ui, sans-serif;
       --tf-font-mono: 'IBM Plex Mono', monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      background: var(--tf-bg); color: var(--tf-ink);
-      font-family: var(--tf-font-body); line-height: 1.55;
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 0.98rem;
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-    a, button { font: inherit; color: inherit; cursor: pointer; }
-    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
-    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px); }
-    header { border-bottom: 1px solid var(--tf-border); }
-    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
-    .brand { font-family: var(--tf-font-display); font-size: 1.45rem; text-decoration: none; letter-spacing: -0.01em; }
-    .nav-links { display: flex; gap: 22px; font-size: 0.9rem; color: var(--tf-muted); }
-    .nav-links a { text-decoration: none; }
-    .nav-links a:hover { color: var(--tf-ink); }
-    .btn-primary {
-      background: var(--tf-accent); color: var(--tf-accent-ink); border: 1px solid var(--tf-accent);
-      border-radius: var(--tf-radius); padding: 10px 18px; font-weight: 600; font-size: 0.88rem;
-      min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;
+
+    a, button, input, select, textarea, summary { font: inherit; color: inherit; }
+    a[href], button:not(:disabled), select:not(:disabled), label[for] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.58; }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
     }
-    .btn-outline {
-      background: transparent; color: var(--tf-ink); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 10px 18px; font-weight: 500; font-size: 0.88rem;
-      min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    .hero {
-      padding: clamp(44px, 7vw, 84px) 0;
-      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-      gap: clamp(28px, 4vw, 52px); align-items: center;
+
+    .mono { font-family: var(--tf-font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px); }
+
+    /* Architectural double-hairline frame motif */
+    .arch-frame {
+      position: relative;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      box-shadow: inset 0 0 0 4px var(--tf-surface), inset 0 0 0 5px var(--tf-border);
+    }
+    .arch-frame::before,
+    .arch-frame::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-color: var(--tf-accent);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .arch-frame::before {
+      top: -1px;
+      left: -1px;
+      border-width: 1.5px 0 0 1.5px;
+    }
+    .arch-frame::after {
+      right: -1px;
+      bottom: -1px;
+      border-width: 0 1.5px 1.5px 0;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--tf-bg);
       border-bottom: 1px solid var(--tf-border);
     }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 72px;
+      gap: 16px;
+    }
+    .brand-lockup {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
+      min-height: 44px;
+      align-items: center;
+    }
+    .brand {
+      font-family: var(--tf-font-display);
+      font-size: 1.7rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1;
+    }
+    .brand-folio {
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      border-left: 1px solid var(--tf-border);
+      padding-left: 12px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--tf-muted);
+    }
+    .nav-links a {
+      text-decoration: none;
+      padding: 10px 14px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--tf-radius);
+      transition: color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .nav-links a:hover {
+      color: var(--tf-ink);
+      background: var(--tf-hover);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mobile-menu-btn {
+      display: none;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-size: 0.84rem;
+      color: var(--tf-ink);
+      transition: border-color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .mobile-menu-btn:hover {
+      border-color: var(--tf-accent);
+      background: var(--tf-hover);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 20px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: filter 160ms var(--tf-ease), transform 140ms var(--tf-ease);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px;
+      font-weight: 500;
+      font-size: 0.88rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: border-color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease), transform 140ms var(--tf-ease);
+    }
+    .btn-outline:hover {
+      border-color: var(--tf-accent);
+      background: var(--tf-hover);
+    }
+    .btn-outline:active { transform: translateY(1px); }
+
+    /* Section index eyebrow (non-pill editorial folio line) */
+    .folio-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+      margin-bottom: 16px;
+    }
+    .folio-line .num {
+      color: var(--tf-accent);
+      font-weight: 500;
+    }
+    .folio-line .rule {
+      width: 28px;
+      height: 1px;
+      background: var(--tf-border);
+    }
+
+    /* Hero + Allocation Split */
+    .hero {
+      padding: clamp(44px, 7vw, 86px) 0 clamp(52px, 7vw, 90px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+      gap: clamp(32px, 4.5vw, 60px);
+      align-items: start;
+    }
+    .hero-copy { padding-top: clamp(4px, 1.5vw, 18px); }
     .hero h1 {
       font-family: var(--tf-font-display);
-      font-size: clamp(2.4rem, 5vw, 4.1rem);
-      font-weight: 400; line-height: 1.04; letter-spacing: -0.02em; margin-bottom: 18px;
+      font-size: clamp(2.65rem, 5.2vw, 4.5rem);
+      font-weight: 500;
+      line-height: 0.99;
+      letter-spacing: -0.02em;
+      margin-bottom: 22px;
     }
-    .hero h1 em { font-style: italic; color: var(--tf-accent); }
-    .hero p { color: var(--tf-muted); font-size: 1rem; margin-bottom: 26px; max-width: 500px; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero h1 em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--tf-accent);
+    }
+    .hero-copy p {
+      color: var(--tf-muted);
+      font-size: 1.02rem;
+      margin-bottom: 28px;
+      max-width: 480px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .hero-principles {
+      border-top: 1px solid var(--tf-border);
+      padding-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 24px;
+      max-width: 500px;
+    }
+    .principle dt {
+      font-size: 0.74rem;
+      color: var(--tf-accent);
+      margin-bottom: 4px;
+    }
+    .principle dd {
+      font-size: 0.86rem;
+      color: var(--tf-muted);
+      line-height: 1.48;
+    }
+
+    /* Allocation Simulator Widget */
     .widget {
-      background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 24px; display: grid; gap: 18px;
+      padding: clamp(22px, 3vw, 30px);
+      display: grid;
+      gap: 18px;
     }
-    .mono { font-family: var(--tf-font-mono); font-variant-numeric: tabular-nums; }
-    .w-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--tf-border); padding-bottom: 12px; }
-    .w-head h2 { font-family: var(--tf-font-display); font-size: 1.35rem; font-weight: 400; }
-    .bar { height: 10px; display: flex; gap: 2px; border-radius: 2px; overflow: hidden; }
+    .w-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 14px;
+    }
+    .w-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 1.65rem;
+      font-weight: 500;
+      line-height: 1.1;
+    }
+    .illustrative-note {
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+    }
+
+    /* Mandate Presets */
+    .preset-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .preset-btn {
+      min-height: 44px;
+      padding: 8px 10px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--tf-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      text-align: left;
+      transition: border-color var(--tf-dur) var(--tf-ease), color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .preset-btn:hover {
+      border-color: var(--tf-accent);
+      color: var(--tf-ink);
+    }
+    .preset-btn[aria-pressed="true"] {
+      border-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+      color: var(--tf-ink);
+    }
+    .preset-btn span.split {
+      font-size: 0.7rem;
+      color: var(--tf-muted);
+    }
+    .preset-btn[aria-pressed="true"] span.split {
+      color: var(--tf-accent);
+    }
+
+    /* Segmented bar */
+    .bar-wrap { display: grid; gap: 8px; }
+    .bar {
+      height: 12px;
+      display: flex;
+      gap: 2px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: var(--tf-bg);
+      padding: 1px;
+      border: 1px solid var(--tf-border);
+    }
+    .seg-cash,
+    .seg-treasury,
+    .seg-reserve {
+      height: 100%;
+      transition: width var(--tf-dur) var(--tf-ease);
+    }
     .seg-cash { background: var(--tf-ink); }
     .seg-treasury { background: var(--tf-accent); }
-    .seg-reserve { background: var(--tf-border); }
-    .slider-row { display: grid; gap: 6px; }
-    .slider-label { display: flex; justify-content: space-between; font-size: 0.85rem; }
-    input[type="range"] { width: 100%; accent-color: var(--tf-accent); cursor: pointer; }
-    .readout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 6px; border-top: 1px solid var(--tf-border); }
-    .readout-cell span { display: block; font-size: 0.72rem; color: var(--tf-muted); }
-    .readout-cell strong { font-size: 1.05rem; }
-    .ledger { padding: clamp(44px, 6vw, 72px) 0; border-bottom: 1px solid var(--tf-border); }
-    .ledger h2 { font-family: var(--tf-font-display); font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 400; margin-bottom: 24px; }
-    .ledger-table { border-top: 1px solid var(--tf-border); }
+    .seg-reserve { background: var(--tf-muted); opacity: 0.45; }
+
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    /* Custom Brass Range Sliders */
+    .slider-row { display: grid; gap: 4px; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+    }
+    .slider-touch {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    input[type="range"].brass-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--tf-border);
+      cursor: pointer;
+    }
+    input[type="range"].brass-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--tf-accent);
+      border: 2px solid var(--tf-surface);
+      box-shadow: 0 0 0 1px var(--tf-accent);
+      cursor: pointer;
+      transition: transform 140ms var(--tf-ease);
+    }
+    input[type="range"].brass-range:hover::-webkit-slider-thumb {
+      transform: scale(1.1);
+    }
+    input[type="range"].brass-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--tf-accent);
+      border: 2px solid var(--tf-surface);
+      box-shadow: 0 0 0 1px var(--tf-accent);
+      cursor: pointer;
+    }
+    input[type="range"].brass-range::-moz-range-track {
+      height: 4px;
+      border-radius: 2px;
+      background: transparent;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--tf-border);
+    }
+    .readout-cell span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      margin-bottom: 2px;
+    }
+    .readout-cell strong {
+      font-size: 1.12rem;
+      font-weight: 500;
+    }
+
+    /* Interactive SVG Maturity Ladder */
+    .ladder-box {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 14px 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .ladder-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ladder-head span {
+      font-size: 0.75rem;
+      color: var(--tf-muted);
+    }
+    .ladder-head strong {
+      font-size: 0.78rem;
+      color: var(--tf-accent);
+      font-weight: 500;
+    }
+    .ladder-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .ladder-bar {
+      transition: width var(--tf-dur) var(--tf-ease);
+    }
+    .widget-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+    .widget-foot p {
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+    }
+
+    /* Contrasting Band: Custody & Settlement Architecture (RHYTHM 2 break) */
+    .custody-band {
+      background: var(--tf-surface);
+      border-top: 1px solid var(--tf-border);
+      border-bottom: 1px solid var(--tf-border);
+      padding: clamp(52px, 7vw, 88px) 0;
+    }
+    .custody-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      gap: clamp(28px, 4.5vw, 56px);
+      align-items: start;
+    }
+    .custody-copy h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2rem, 3.4vw, 2.8rem);
+      font-weight: 500;
+      line-height: 1.06;
+      margin-bottom: 16px;
+    }
+    .custody-copy p {
+      color: var(--tf-muted);
+      margin-bottom: 24px;
+      max-width: 440px;
+    }
+    .custody-steps {
+      display: grid;
+      gap: 8px;
+    }
+    .node-btn {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 12px 14px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+      transition: border-color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .node-btn:hover { border-color: var(--tf-accent); }
+    .node-btn[aria-pressed="true"] {
+      border-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+    }
+    .node-btn .idx {
+      font-size: 0.74rem;
+      color: var(--tf-accent);
+    }
+    .node-btn strong {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .node-btn small {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    .diagram-panel {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: clamp(18px, 2.6vw, 26px);
+      display: grid;
+      gap: 16px;
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 12px;
+    }
+    .diagram-header span { font-size: 0.76rem; color: var(--tf-muted); }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-node rect {
+      transition: stroke var(--tf-dur) var(--tf-ease), fill var(--tf-dur) var(--tf-ease);
+    }
+    .diagram-detail {
+      border-top: 1px solid var(--tf-border);
+      padding-top: 14px;
+      display: grid;
+      gap: 6px;
+    }
+    .diagram-detail h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.38rem;
+      font-weight: 500;
+    }
+    .diagram-detail p {
+      font-size: 0.88rem;
+      color: var(--tf-muted);
+    }
+
+    /* Fee Ledger */
+    .ledger {
+      padding: clamp(52px, 7vw, 88px) 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .ledger-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 18px 24px;
+      margin-bottom: 26px;
+    }
+    .ledger-top h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2rem, 3.4vw, 2.75rem);
+      font-weight: 500;
+      line-height: 1.06;
+    }
+    .ledger-sub {
+      font-size: 0.86rem;
+      color: var(--tf-muted);
+      margin-top: 6px;
+    }
+    .entity-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .entity-tab {
+      min-height: 44px;
+      padding: 8px 14px;
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-size: 0.84rem;
+      color: var(--tf-muted);
+      transition: border-color var(--tf-dur) var(--tf-ease), color var(--tf-dur) var(--tf-ease), background var(--tf-dur) var(--tf-ease);
+    }
+    .entity-tab:hover {
+      border-color: var(--tf-accent);
+      color: var(--tf-ink);
+    }
+    .entity-tab[aria-selected="true"] {
+      border-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+      color: var(--tf-ink);
+      font-weight: 600;
+    }
+    .ledger-table {
+      border-top: 1px solid var(--tf-border);
+    }
     .ledger-row {
-      display: grid; grid-template-columns: 1.2fr 1.6fr 0.7fr; gap: 16px;
-      padding: 16px 0; border-bottom: 1px solid var(--tf-border); align-items: baseline;
+      display: grid;
+      grid-template-columns: 1.15fr 1.65fr 0.75fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--tf-border);
+      align-items: baseline;
     }
-    .ledger-row span.desc { color: var(--tf-muted); font-size: 0.9rem; }
-    .ledger-row strong.val { text-align: right; color: var(--tf-accent); }
-    footer { padding: 26px 0 38px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--tf-muted); font-size: 0.85rem; }
-    .toast {
-      position: fixed; right: 20px; bottom: 20px; background: var(--tf-accent); color: var(--tf-accent-ink);
-      padding: 10px 16px; border-radius: var(--tf-radius); font-size: 0.84rem; font-weight: 600; display: none;
+    .ledger-row strong.item { font-weight: 600; }
+    .ledger-row span.desc { color: var(--tf-muted); font-size: 0.92rem; }
+    .ledger-row strong.val {
+      text-align: right;
+      color: var(--tf-accent);
+      font-weight: 500;
     }
-    .toast.show { display: block; }
-    @media (max-width: 820px) {
-      .nav-links { display: none; }
-      .hero { grid-template-columns: 1fr; }
-      .ledger-row { grid-template-columns: 1fr; gap: 6px; }
+    .ledger-footnote {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--tf-muted);
+    }
+
+    /* Footer */
+    footer {
+      padding: 32px 0 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      color: var(--tf-muted);
+      font-size: 0.86rem;
+    }
+    .footer-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    footer a {
+      color: var(--tf-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    footer a:hover { color: var(--tf-accent); }
+
+    /* Mobile Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--tf-backdrop);
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--tf-dur) var(--tf-ease), visibility var(--tf-dur) var(--tf-ease);
+    }
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .mobile-drawer {
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(320px, 90vw);
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+      z-index: 70;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform var(--tf-dur) var(--tf-ease), visibility var(--tf-dur) var(--tf-ease);
+    }
+    .mobile-drawer.is-open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+    .mobile-drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 14px;
+    }
+    .mobile-drawer-nav {
+      display: grid;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .mobile-drawer-nav a {
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mobile-drawer-nav a:hover { border-color: var(--tf-accent); }
+
+    /* Account Brief Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--tf-backdrop);
+      z-index: 80;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--tf-dur) var(--tf-ease), visibility var(--tf-dur) var(--tf-ease);
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      width: min(520px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: clamp(22px, 3vw, 30px);
+      transform: translateY(12px);
+      transition: transform var(--tf-dur) var(--tf-ease);
+    }
+    .modal-backdrop.is-open .modal {
+      transform: translateY(0);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .modal-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 1.7rem;
+      font-weight: 500;
+      line-height: 1.1;
+    }
+    .icon-close {
+      min-width: 44px;
+      min-height: 44px;
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      color: var(--tf-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-close:hover { border-color: var(--tf-accent); }
+
+    .form-grid { display: grid; gap: 14px; }
+    .field { display: grid; gap: 6px; }
+    .field label {
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      color: var(--tf-ink);
+      font-size: 0.92rem;
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .field input[aria-invalid="true"] { border-color: var(--tf-error); }
+    .field-error {
+      font-size: 0.8rem;
+      color: var(--tf-error);
+      min-height: 1.1em;
+    }
+    .split-summary-box {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: var(--tf-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .confirm-box {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+    }
+    .confirm-box h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.45rem;
+      font-weight: 500;
+    }
+    .confirm-box p { font-size: 0.9rem; color: var(--tf-muted); }
+
+    /* MOTION 2 staggered section reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 420ms var(--tf-ease), transform 420ms var(--tf-ease);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal[data-delay="1"] { transition-delay: 70ms; }
+    .reveal[data-delay="2"] { transition-delay: 140ms; }
+
+    @media (max-width: 900px) {
+      .hero,
+      .custody-grid {
+        grid-template-columns: 1fr;
+      }
+      .ledger-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
       .ledger-row strong.val { text-align: left; }
+    }
+
+    @media (max-width: 780px) {
+      .nav-links,
+      .brand-folio,
+      .nav-desktop-cta {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .preset-group {
+        grid-template-columns: 1fr;
+      }
+      .hero-principles {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#top" data-tf-brand>Meridian</a>
+      <a class="brand-lockup" href="#allocation">
+        <span class="brand" data-tf-brand>Meridian</span>
+        <span class="brand-folio mono">PRIVATE TREASURY</span>
+      </a>
+
       <nav class="nav-links" aria-label="Primary">
-        <a href="#top">Allocation</a>
+        <a href="#allocation">Allocation</a>
+        <a href="#custody">Custody</a>
         <a href="#ledger">Fee Ledger</a>
       </nav>
-      <button type="button" class="btn-primary" id="brief-btn">Request Account Brief</button>
+
+      <div class="nav-actions">
+        <button type="button" class="btn-primary nav-desktop-cta" data-open-brief>Request Account Brief</button>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open navigation menu">
+          <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
+            <line x1="0" y1="1.5" x2="18" y2="1.5" stroke="currentColor" stroke-width="1.5" />
+            <line x1="0" y1="7" x2="18" y2="7" stroke="currentColor" stroke-width="1.5" />
+            <line x1="0" y1="12.5" x2="18" y2="12.5" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main id="top" class="wrap">
-    <section class="hero">
-      <div>
+  <main>
+    <section id="allocation" class="wrap hero">
+      <div class="hero-copy reveal" data-delay="0">
+        <div class="folio-line mono">
+          <span class="num">01</span>
+          <span class="rule" aria-hidden="true"></span>
+          <span>TREASURY ARCHITECTURE</span>
+        </div>
         <h1>Calm treasury structure for <em>long-horizon</em> operators.</h1>
-        <p><span data-tf-brand>Meridian</span> separates operating liquidity, short-duration government bills, and reserve sleeves inside one transparent custody ledger.</p>
+        <p><span data-tf-brand>Meridian</span> separates operating liquidity, short-duration government bills, and reserve sleeves inside one segregated custody ledger built for corporate treasurers and family offices.</p>
         <div class="cta-row">
           <a href="#ledger" class="btn-primary">Review Fee Schedule</a>
-          <button type="button" class="btn-outline" id="demo-reset-btn">Reset Split</button>
+          <button type="button" class="btn-outline" data-open-brief>Request Account Brief</button>
         </div>
+
+        <dl class="hero-principles">
+          <div class="principle">
+            <dt class="mono">SEGREGATED TITLE</dt>
+            <dd>Accounts are titled directly under your operating entity rather than commingled pools.</dd>
+          </div>
+          <div class="principle">
+            <dt class="mono">LADDER TRANSPARENCY</dt>
+            <dd>Maturity dates across 30, 90, and 180 days remain visible on one statement.</dd>
+          </div>
+        </dl>
       </div>
 
-      <div class="widget" aria-label="Illustrative allocation simulator">
+      <div class="widget arch-frame reveal" data-delay="1" aria-label="Illustrative liquidity sleeve simulator">
         <div class="w-head">
           <h2>Liquidity Sleeve Split</h2>
-          <span class="mono" style="font-size:0.74rem;color:var(--tf-muted)">ILLUSTRATIVE</span>
+          <span class="illustrative-note mono">Illustrative schedule only</span>
         </div>
-        <div class="bar" aria-hidden="true">
-          <div class="seg-cash" id="bar-cash" style="width:25%"></div>
-          <div class="seg-treasury" id="bar-treasury" style="width:55%"></div>
-          <div class="seg-reserve" id="bar-reserve" style="width:20%"></div>
+
+        <div class="preset-group" role="group" aria-label="Mandate presets">
+          <button type="button" class="preset-btn" data-preset="conservative" aria-pressed="false">
+            <span>Conservative</span>
+            <span class="split mono">45 / 45 / 10</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="balanced" aria-pressed="true">
+            <span>Balanced</span>
+            <span class="split mono">25 / 55 / 20</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="reserve" aria-pressed="false">
+            <span>Reserve-Heavy</span>
+            <span class="split mono">15 / 45 / 40</span>
+          </button>
         </div>
+
+        <div class="bar-wrap">
+          <div class="bar" aria-hidden="true">
+            <div class="seg-cash" id="bar-cash" style="width:25%"></div>
+            <div class="seg-treasury" id="bar-treasury" style="width:55%"></div>
+            <div class="seg-reserve" id="bar-reserve" style="width:20%"></div>
+          </div>
+          <div class="bar-legend mono">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--tf-ink)"></span>Cash</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--tf-accent)"></span>Treasury</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--tf-muted);opacity:0.55"></span>Reserve</span>
+          </div>
+        </div>
+
         <div class="slider-row">
-          <label class="slider-label" for="cash-range"><span>Operating Cash</span><strong class="mono" id="cash-val">25%</strong></label>
-          <input id="cash-range" type="range" min="10" max="60" value="25" />
+          <label class="slider-label" for="cash-range">
+            <span>Operating Cash</span>
+            <strong class="mono" id="cash-val">25%</strong>
+          </label>
+          <div class="slider-touch">
+            <input id="cash-range" class="brass-range" type="range" min="10" max="60" value="25" />
+          </div>
         </div>
+
         <div class="slider-row">
-          <label class="slider-label" for="treasury-range"><span>Short-Term Treasury Bills</span><strong class="mono" id="treasury-val">55%</strong></label>
-          <input id="treasury-range" type="range" min="10" max="80" value="55" />
+          <label class="slider-label" for="treasury-range">
+            <span>Short-Term Treasury Bills</span>
+            <strong class="mono" id="treasury-val">55%</strong>
+          </label>
+          <div class="slider-touch">
+            <input id="treasury-range" class="brass-range" type="range" min="10" max="80" value="55" />
+          </div>
         </div>
+
         <div class="readout-grid">
-          <div class="readout-cell"><span>Cash</span><strong class="mono" id="out-cash">25%</strong></div>
-          <div class="readout-cell"><span>Treasury</span><strong class="mono" id="out-treasury">55%</strong></div>
+          <div class="readout-cell"><span>Operating Cash</span><strong class="mono" id="out-cash">25%</strong></div>
+          <div class="readout-cell"><span>Treasury Ladder</span><strong class="mono" id="out-treasury">55%</strong></div>
           <div class="readout-cell"><span>Index Reserve</span><strong class="mono" id="out-reserve">20%</strong></div>
+        </div>
+
+        <div class="ladder-box">
+          <div class="ladder-head">
+            <span class="mono">TREASURY MATURITY LADDER (ILLUSTRATIVE)</span>
+            <strong class="mono" id="ladder-total">55% allocated</strong>
+          </div>
+          <svg class="ladder-svg" viewBox="0 0 420 112" width="420" height="112" role="img" aria-label="Illustrative Treasury bill maturity ladder across 30, 90, and 180 day maturities">
+            <!-- 30-day rung -->
+            <text x="0" y="20" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="11">30D BILL</text>
+            <rect x="76" y="10" width="276" height="14" rx="2" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1" />
+            <rect id="rung-30" class="ladder-bar" x="77" y="11" width="120" height="12" rx="1" fill="var(--tf-accent)" />
+            <text id="rung-30-txt" x="420" y="21" text-anchor="end" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="11">22.0%</text>
+
+            <!-- 90-day rung -->
+            <text x="0" y="58" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="11">90D BILL</text>
+            <rect x="76" y="48" width="276" height="14" rx="2" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1" />
+            <rect id="rung-90" class="ladder-bar" x="77" y="49" width="108" height="12" rx="1" fill="var(--tf-accent)" opacity="0.82" />
+            <text id="rung-90-txt" x="420" y="59" text-anchor="end" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="11">19.3%</text>
+
+            <!-- 180-day rung -->
+            <text x="0" y="96" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="11">180D BILL</text>
+            <rect x="76" y="86" width="276" height="14" rx="2" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1" />
+            <rect id="rung-180" class="ladder-bar" x="77" y="87" width="80" height="12" rx="1" fill="var(--tf-ink)" opacity="0.72" />
+            <text id="rung-180-txt" x="420" y="97" text-anchor="end" fill="var(--tf-ink)" font-family="var(--tf-font-mono)" font-size="11">13.7%</text>
+          </svg>
+        </div>
+
+        <div class="widget-foot">
+          <p>Illustrative allocation model only. Not investment advice.</p>
+          <button type="button" class="btn-outline" id="demo-reset-btn">Reset Baseline</button>
         </div>
       </div>
     </section>
 
-    <section id="ledger" class="ledger">
-      <h2>Fee Ledger</h2>
-      <div class="ledger-table">
+    <section id="custody" class="custody-band">
+      <div class="wrap custody-grid">
+        <div class="custody-copy reveal" data-delay="0">
+          <div class="folio-line mono">
+            <span class="num">02</span>
+            <span class="rule" aria-hidden="true"></span>
+            <span>CUSTODY &amp; SETTLEMENT ARCHITECTURE</span>
+          </div>
+          <h2>Direct settlement rails without commingled balances.</h2>
+          <p>Inspect each stage of the settlement chain to review how operating liquidity moves between your bank, segregated custody, and maturity sleeves.</p>
+
+          <div class="custody-steps" role="group" aria-label="Settlement architecture stages">
+            <button type="button" class="node-btn" data-node="bank" aria-pressed="true">
+              <span class="idx mono">01</span>
+              <span>
+                <strong>Linked Operating Bank</strong>
+                <small>Same-day wire and ACH sweeps initiated only by authorized signers.</small>
+              </span>
+            </button>
+            <button type="button" class="node-btn" data-node="custody" aria-pressed="false">
+              <span class="idx mono">02</span>
+              <span>
+                <strong>Segregated Entity Custody</strong>
+                <small>Dedicated account title held in your legal entity name with dual approval.</small>
+              </span>
+            </button>
+            <button type="button" class="node-btn" data-node="sleeves" aria-pressed="false">
+              <span class="idx mono">03</span>
+              <span>
+                <strong>Automated Maturity Sleeves</strong>
+                <small>Rolling 30d, 90d, and 180d maturities with standing reinvestment rules.</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="diagram-panel reveal" data-delay="1">
+          <div class="diagram-header">
+            <span class="mono">SETTLEMENT FLOW DIAGRAM</span>
+            <span class="mono" id="diagram-active-tag">STAGE 01 / OPERATING BANK</span>
+          </div>
+
+          <svg class="diagram-svg" viewBox="0 0 540 208" width="540" height="208" role="img" aria-label="Custody and settlement flow from operating bank to segregated custody and treasury sleeves">
+            <!-- Connecting rails -->
+            <line x1="158" y1="104" x2="196" y2="104" stroke="var(--tf-border)" stroke-width="1.5" />
+            <polygon points="196,104 189,100 189,108" fill="var(--tf-accent)" />
+            <path d="M342 104 L366 104 L366 56 L390 56" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <path d="M342 104 L366 104 L366 152 L390 152" fill="none" stroke="var(--tf-border)" stroke-width="1.5" />
+            <polygon points="390,56 383,52 383,60" fill="var(--tf-accent)" />
+            <polygon points="390,152 383,148 383,156" fill="var(--tf-accent)" />
+
+            <!-- Node 1: Operating Bank -->
+            <g class="svg-node" id="svg-node-bank">
+              <rect x="8" y="64" width="150" height="80" rx="4" fill="var(--tf-surface)" stroke="var(--tf-accent)" stroke-width="1.5" />
+              <text x="22" y="88" fill="var(--tf-accent)" font-family="var(--tf-font-mono)" font-size="10">01 / ORIGIN</text>
+              <text x="22" y="109" fill="var(--tf-ink)" font-family="var(--tf-font-body)" font-size="13" font-weight="600">Operating Bank</text>
+              <text x="22" y="128" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">Fedwire / ACH</text>
+            </g>
+
+            <!-- Node 2: Segregated Custody -->
+            <g class="svg-node" id="svg-node-custody">
+              <rect x="196" y="54" width="146" height="100" rx="4" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1.5" />
+              <text x="210" y="80" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">02 / CUSTODY</text>
+              <text x="210" y="102" fill="var(--tf-ink)" font-family="var(--tf-font-body)" font-size="13" font-weight="600">Entity Ledger</text>
+              <text x="210" y="121" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">Dual-signer rule</text>
+              <text x="210" y="137" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">Direct legal title</text>
+            </g>
+
+            <!-- Node 3: Sleeves -->
+            <g class="svg-node" id="svg-node-sleeves">
+              <rect x="390" y="22" width="142" height="68" rx="4" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1.5" />
+              <text x="404" y="45" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">03A / LADDER</text>
+              <text x="404" y="65" fill="var(--tf-ink)" font-family="var(--tf-font-body)" font-size="12.5" font-weight="600">Treasury Bills</text>
+              <text x="404" y="80" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">30d / 90d / 180d</text>
+
+              <rect x="390" y="118" width="142" height="68" rx="4" fill="var(--tf-surface)" stroke="var(--tf-border)" stroke-width="1.5" />
+              <text x="404" y="141" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">03B / RESERVE</text>
+              <text x="404" y="161" fill="var(--tf-ink)" font-family="var(--tf-font-body)" font-size="12.5" font-weight="600">Index Reserve</text>
+              <text x="404" y="176" fill="var(--tf-muted)" font-family="var(--tf-font-mono)" font-size="10">Quarterly rebalance</text>
+            </g>
+          </svg>
+
+          <div class="diagram-detail" aria-live="polite">
+            <h3 id="diagram-title">Linked Operating Bank</h3>
+            <p id="diagram-desc">Funding instructions settle directly from your whitelisted corporate bank account via Fedwire or ACH. Outbound transfers return strictly to pre-verified entity accounts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ledger" class="wrap ledger">
+      <div class="ledger-top reveal" data-delay="0">
+        <div>
+          <div class="folio-line mono">
+            <span class="num">03</span>
+            <span class="rule" aria-hidden="true"></span>
+            <span>FEE LEDGER</span>
+          </div>
+          <h2>Plain-schedule custody ledger.</h2>
+          <p class="ledger-sub">Illustrative schedule only. Exact fee schedules are confirmed in your written custody agreement.</p>
+        </div>
+
+        <div class="entity-tabs" role="tablist" aria-label="Entity reporting context">
+          <button type="button" role="tab" class="entity-tab" data-entity="operating" aria-selected="true">Operating Company</button>
+          <button type="button" role="tab" class="entity-tab" data-entity="family" aria-selected="false">Family Office</button>
+          <button type="button" role="tab" class="entity-tab" data-entity="foundation" aria-selected="false">Foundation</button>
+        </div>
+      </div>
+
+      <div class="ledger-table reveal" data-delay="1" id="ledger-table">
         <div class="ledger-row">
-          <strong>Account Custody</strong>
-          <span class="desc">Segregated account structure held under your entity name.</span>
+          <strong class="item">Account Custody</strong>
+          <span class="desc" id="desc-custody">Segregated account structure titled under your corporate operating entity.</span>
           <strong class="mono val">Included</strong>
         </div>
         <div class="ledger-row">
-          <strong>Treasury Management</strong>
-          <span class="desc">Automated ladder rollovers across 3-month and 6-month maturities.</span>
-          <strong class="mono val">0.15% / yr</strong>
+          <strong class="item">Treasury Management</strong>
+          <span class="desc" id="desc-mgmt">Automated ladder rollovers across 30-day, 90-day, and 180-day government bills.</span>
+          <strong class="mono val" id="val-mgmt">0.15% / yr (illustrative)</strong>
         </div>
         <div class="ledger-row">
-          <strong>Domestic &amp; Wire Transfers</strong>
-          <span class="desc">Same-day settlement to linked operating bank accounts.</span>
-          <strong class="mono val">$0 fee</strong>
+          <strong class="item">Domestic &amp; Wire Transfers</strong>
+          <span class="desc" id="desc-wire">Same-day settlement to pre-verified entity bank accounts with dual-approval audit trail.</span>
+          <strong class="mono val">$0 fee (illustrative)</strong>
         </div>
         <div class="ledger-row">
-          <strong>Audit &amp; Tax Statements</strong>
-          <span class="desc">Monthly CSV and PDF ledger exports formatted for external accountants.</span>
+          <strong class="item">Audit &amp; Tax Statements</strong>
+          <span class="desc" id="desc-audit">Monthly CSV and PDF ledger exports formatted for external corporate auditors.</span>
           <strong class="mono val">Included</strong>
         </div>
+      </div>
+
+      <div class="ledger-footnote">
+        <span class="mono">Illustrative schedule only. No hidden spreads or withdrawal lockups.</span>
+        <button type="button" class="btn-outline" data-open-brief>Request Formal Schedule</button>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
-    <span><strong data-tf-brand>Meridian</strong> &middot; Illustrative Treasury Preview</span>
-    <span class="mono">desk@example.com</span>
+    <div><strong data-tf-brand>Meridian</strong> &middot; Illustrative Private Treasury Preview</div>
+    <div class="footer-right">
+      <a class="mono" href="mailto:desk@example.com">desk@example.com</a>
+      <button type="button" class="btn-outline" data-open-brief>Request Account Brief</button>
+    </div>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- Mobile Navigation Drawer -->
+  <div class="drawer-backdrop" id="nav-backdrop" aria-hidden="true"></div>
+  <aside class="mobile-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true">
+    <div>
+      <div class="mobile-drawer-head">
+        <span class="brand" data-tf-brand>Meridian</span>
+        <button type="button" class="icon-close" id="close-mobile-drawer" aria-label="Close navigation menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <line x1="2" y1="2" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" />
+            <line x1="14" y1="2" x2="2" y2="14" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Mobile primary">
+        <a href="#allocation" data-drawer-link><span>Allocation Simulator</span><span class="mono">01</span></a>
+        <a href="#custody" data-drawer-link><span>Custody Architecture</span><span class="mono">02</span></a>
+        <a href="#ledger" data-drawer-link><span>Fee Ledger</span><span class="mono">03</span></a>
+      </nav>
+    </div>
+    <button type="button" class="btn-primary" id="drawer-open-brief">Request Account Brief</button>
+  </aside>
+
+  <!-- Account Brief Dialog -->
+  <div class="modal-backdrop" id="brief-backdrop" aria-hidden="true">
+    <div class="modal arch-frame" id="brief-modal" role="dialog" aria-modal="true" aria-labelledby="brief-title">
+      <div class="modal-head">
+        <div>
+          <span class="mono" style="font-size:0.74rem;color:var(--tf-accent)">INSTITUTIONAL DESK</span>
+          <h2 id="brief-title">Request Account Brief</h2>
+        </div>
+        <button type="button" class="icon-close" id="close-brief" aria-label="Close account brief dialog">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <line x1="2" y1="2" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" />
+            <line x1="14" y1="2" x2="2" y2="14" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="brief-form" class="form-grid" novalidate>
+        <div class="split-summary-box">
+          <span>Attached illustrative split</span>
+          <strong class="mono" id="modal-split-summary">25% Cash / 55% Treasury / 20% Reserve</strong>
+        </div>
+
+        <div class="field">
+          <label for="brief-name">Full Name</label>
+          <input id="brief-name" name="name" type="text" placeholder="Your Name" autocomplete="name" required />
+          <span class="field-error" id="err-name" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="brief-email">Work Email</label>
+          <input id="brief-email" name="email" type="email" placeholder="name@company.com" autocomplete="email" required />
+          <span class="field-error" id="err-email" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="brief-entity">Entity Type</label>
+          <select id="brief-entity" name="entity">
+            <option value="Operating Company">Operating Company</option>
+            <option value="Family Office">Family Office</option>
+            <option value="Endowment or Foundation">Endowment or Foundation</option>
+            <option value="Private Trust">Private Trust</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="brief-notes">Liquidity Horizon Notes (Optional)</label>
+          <textarea id="brief-notes" name="notes" placeholder="Describe target liquidity windows or reporting requirements..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" id="brief-submit">Prepare Account Brief</button>
+      </form>
+
+      <div class="confirm-box" id="brief-confirm" hidden aria-live="polite">
+        <span class="mono" style="font-size:0.74rem;color:var(--tf-accent)">BRIEF PREPARED</span>
+        <h3>Institutional brief summary recorded.</h3>
+        <p id="brief-confirm-copy"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:6px">
+          <button type="button" class="btn-primary" id="brief-done">Return to Ledger</button>
+          <button type="button" class="btn-outline" id="brief-reset">Edit Request</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const cashRange = document.getElementById('cash-range');
     const treasuryRange = document.getElementById('treasury-range');
+    const presets = {
+      conservative: { cash: 45, treasury: 45 },
+      balanced: { cash: 25, treasury: 55 },
+      reserve: { cash: 15, treasury: 45 }
+    };
+
+    function updateRangeFill(input) {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const val = Number(input.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      input.style.background = 'linear-gradient(to right, var(--tf-accent) 0%, var(--tf-accent) ' + pct + '%, var(--tf-border) ' + pct + '%, var(--tf-border) 100%)';
+    }
+
+    function syncPresetButtons(cash, treasury) {
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        const p = presets[btn.dataset.preset];
+        const match = p && p.cash === cash && p.treasury === treasury;
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
 
     function syncSplit(source) {
       let cash = Number(cashRange.value);
@@ -204,27 +1370,292 @@
       document.getElementById('bar-cash').style.width = cash + '%';
       document.getElementById('bar-treasury').style.width = treasury + '%';
       document.getElementById('bar-reserve').style.width = reserve + '%';
+      document.getElementById('modal-split-summary').textContent =
+        cash + '% Cash / ' + treasury + '% Treasury / ' + reserve + '% Reserve';
+
+      updateRangeFill(cashRange);
+      updateRangeFill(treasuryRange);
+      syncPresetButtons(cash, treasury);
+
+      // Update SVG maturity ladder (40% 30d / 35% 90d / 25% 180d of treasury sleeve)
+      const r30 = Number((treasury * 0.40).toFixed(1));
+      const r90 = Number((treasury * 0.35).toFixed(1));
+      const r180 = Number((treasury - r30 - r90).toFixed(1));
+      const maxBar = 274;
+      const scale = maxBar / 40;
+      document.getElementById('ladder-total').textContent = treasury + '% allocated';
+      document.getElementById('rung-30').setAttribute('width', String(Math.max(6, Math.min(maxBar, r30 * scale))));
+      document.getElementById('rung-90').setAttribute('width', String(Math.max(6, Math.min(maxBar, r90 * scale))));
+      document.getElementById('rung-180').setAttribute('width', String(Math.max(6, Math.min(maxBar, r180 * scale))));
+      document.getElementById('rung-30-txt').textContent = r30.toFixed(1) + '%';
+      document.getElementById('rung-90-txt').textContent = r90.toFixed(1) + '%';
+      document.getElementById('rung-180-txt').textContent = r180.toFixed(1) + '%';
     }
 
     cashRange.addEventListener('input', () => syncSplit('cash'));
     treasuryRange.addEventListener('input', () => syncSplit('treasury'));
 
-    const toast = document.getElementById('toast');
-    let tmr;
-    function notify(msg) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(tmr);
-      tmr = setTimeout(() => toast.classList.remove('show'), 2200);
-    }
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = presets[btn.dataset.preset];
+        if (!p) return;
+        cashRange.value = String(p.cash);
+        treasuryRange.value = String(p.treasury);
+        syncSplit('cash');
+      });
+    });
 
     document.getElementById('demo-reset-btn').addEventListener('click', () => {
-      cashRange.value = '25'; treasuryRange.value = '55'; syncSplit('cash');
-      notify('Reset to 25 / 55 / 20 baseline.');
+      cashRange.value = '25';
+      treasuryRange.value = '55';
+      syncSplit('cash');
     });
-    document.getElementById('brief-btn').addEventListener('click', () => {
-      notify('Account brief request opened (preview action).');
+
+    // Custody architecture interactive nodes
+    const custodyNodes = {
+      bank: {
+        tag: 'STAGE 01 / OPERATING BANK',
+        title: 'Linked Operating Bank',
+        desc: 'Funding instructions settle directly from your whitelisted corporate bank account via Fedwire or ACH. Outbound transfers return strictly to pre-verified entity accounts.'
+      },
+      custody: {
+        tag: 'STAGE 02 / ENTITY CUSTODY',
+        title: 'Segregated Entity Custody',
+        desc: 'Securities and cash sit inside a dedicated account titled to your legal entity. Treasury policy changes require dual-officer authorization recorded on the monthly ledger.'
+      },
+      sleeves: {
+        tag: 'STAGE 03 / MATURITY SLEEVES',
+        title: 'Automated Maturity Sleeves',
+        desc: 'Maturing 30-day, 90-day, and 180-day government bills either roll into the next ladder rung or sweep to operating cash according to your standing instruction.'
+      }
+    };
+
+    function selectCustodyNode(key) {
+      const info = custodyNodes[key] || custodyNodes.bank;
+      document.querySelectorAll('[data-node]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.node === key ? 'true' : 'false');
+      });
+      ['bank', 'custody', 'sleeves'].forEach((id) => {
+        const group = document.getElementById('svg-node-' + id);
+        if (!group) return;
+        group.querySelectorAll('rect').forEach((rect) => {
+          rect.setAttribute('stroke', id === key ? 'var(--tf-accent)' : 'var(--tf-border)');
+          rect.setAttribute('stroke-width', id === key ? '2' : '1.5');
+        });
+      });
+      document.getElementById('diagram-active-tag').textContent = info.tag;
+      document.getElementById('diagram-title').textContent = info.title;
+      document.getElementById('diagram-desc').textContent = info.desc;
+    }
+
+    document.querySelectorAll('[data-node]').forEach((btn) => {
+      btn.addEventListener('click', () => selectCustodyNode(btn.dataset.node));
     });
+
+    // Entity context fee ledger switcher
+    const entitySpecs = {
+      operating: {
+        custody: 'Segregated account structure titled under your corporate operating entity.',
+        mgmt: 'Automated ladder rollovers across 30-day, 90-day, and 180-day government bills.',
+        valMgmt: '0.15% / yr (illustrative)',
+        wire: 'Same-day settlement to pre-verified entity bank accounts with dual-approval audit trail.',
+        audit: 'Monthly CSV and PDF ledger exports formatted for external corporate auditors.'
+      },
+      family: {
+        custody: 'Multi-entity segregated accounts supporting holding LLCs and trust beneficiaries.',
+        mgmt: 'Custom ladder maturity spacing aligned with quarterly tax and capital call calendars.',
+        valMgmt: '0.15% / yr (illustrative)',
+        wire: 'Standing settlement instructions across linked private banking accounts.',
+        audit: 'Consolidated tax-lot CSV schedules and quarterly custodian statements.'
+      },
+      foundation: {
+        custody: 'Board-governed segregated custody account with read-only finance committee access.',
+        mgmt: 'Investment policy statement aligned liquidity sleeves for grant disbursement cycles.',
+        valMgmt: '0.12% / yr (illustrative)',
+        wire: 'Dual-signature grant and operating wires with committee notification logs.',
+        audit: 'Annual Form 990 supporting schedules alongside monthly accounting exports.'
+      }
+    };
+
+    document.querySelectorAll('[data-entity]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const spec = entitySpecs[tab.dataset.entity];
+        if (!spec) return;
+        document.querySelectorAll('[data-entity]').forEach((t) => t.setAttribute('aria-selected', 'false'));
+        tab.setAttribute('aria-selected', 'true');
+        document.getElementById('desc-custody').textContent = spec.custody;
+        document.getElementById('desc-mgmt').textContent = spec.mgmt;
+        document.getElementById('val-mgmt').textContent = spec.valMgmt;
+        document.getElementById('desc-wire').textContent = spec.wire;
+        document.getElementById('desc-audit').textContent = spec.audit;
+      });
+    });
+
+    // Mobile Navigation Drawer
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const navBackdrop = document.getElementById('nav-backdrop');
+    const closeMobileBtn = document.getElementById('close-mobile-drawer');
+
+    function setMobileDrawer(open) {
+      mobileDrawer.classList.toggle('is-open', open);
+      navBackdrop.classList.toggle('is-open', open);
+      mobileDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+      navBackdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+      mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        closeMobileBtn.focus();
+      } else if (document.activeElement && mobileDrawer.contains(document.activeElement)) {
+        mobileMenuBtn.focus();
+      }
+    }
+
+    mobileMenuBtn.addEventListener('click', () => setMobileDrawer(true));
+    closeMobileBtn.addEventListener('click', () => setMobileDrawer(false));
+    navBackdrop.addEventListener('click', () => setMobileDrawer(false));
+    document.querySelectorAll('[data-drawer-link]').forEach((link) => {
+      link.addEventListener('click', () => setMobileDrawer(false));
+    });
+
+    // Account Brief Dialog
+    const briefBackdrop = document.getElementById('brief-backdrop');
+    const briefForm = document.getElementById('brief-form');
+    const briefConfirm = document.getElementById('brief-confirm');
+    const briefName = document.getElementById('brief-name');
+    const briefEmail = document.getElementById('brief-email');
+    const briefEntity = document.getElementById('brief-entity');
+    const briefSubmit = document.getElementById('brief-submit');
+    let lastTrigger = null;
+
+    function openBriefDialog(triggerEl) {
+      lastTrigger = triggerEl || document.activeElement;
+      setMobileDrawer(false);
+      briefBackdrop.classList.add('is-open');
+      briefBackdrop.setAttribute('aria-hidden', 'false');
+      if (briefConfirm.hidden) {
+        briefName.focus();
+      } else {
+        document.getElementById('brief-done').focus();
+      }
+    }
+
+    function closeBriefDialog() {
+      if (!briefBackdrop.classList.contains('is-open')) return;
+      briefBackdrop.classList.remove('is-open');
+      briefBackdrop.setAttribute('aria-hidden', 'true');
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
+    document.querySelectorAll('[data-open-brief]').forEach((btn) => {
+      btn.addEventListener('click', () => openBriefDialog(btn));
+    });
+    document.getElementById('drawer-open-brief').addEventListener('click', () => openBriefDialog(mobileMenuBtn));
+    document.getElementById('close-brief').addEventListener('click', closeBriefDialog);
+    document.getElementById('brief-done').addEventListener('click', closeBriefDialog);
+    briefBackdrop.addEventListener('click', (e) => {
+      if (e.target === briefBackdrop) closeBriefDialog();
+    });
+
+    briefForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let valid = true;
+      const nameVal = briefName.value.trim();
+      const emailVal = briefEmail.value.trim();
+      const errName = document.getElementById('err-name');
+      const errEmail = document.getElementById('err-email');
+
+      if (nameVal.length < 2) {
+        errName.textContent = 'Enter your name so we can address the brief.';
+        briefName.setAttribute('aria-invalid', 'true');
+        valid = false;
+      } else {
+        errName.textContent = '';
+        briefName.removeAttribute('aria-invalid');
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        errEmail.textContent = 'Enter a valid work email address.';
+        briefEmail.setAttribute('aria-invalid', 'true');
+        valid = false;
+      } else {
+        errEmail.textContent = '';
+        briefEmail.removeAttribute('aria-invalid');
+      }
+
+      if (!valid) return;
+
+      briefSubmit.disabled = true;
+      briefSubmit.textContent = 'Preparing Brief...';
+      setTimeout(() => {
+        briefSubmit.disabled = false;
+        briefSubmit.textContent = 'Prepare Account Brief';
+        briefForm.hidden = true;
+        briefConfirm.hidden = false;
+        document.getElementById('brief-confirm-copy').textContent =
+          'Prepared an illustrative custody brief for ' + nameVal + ' (' + briefEntity.value + ', ' + emailVal + ') using the ' +
+          document.getElementById('modal-split-summary').textContent + ' allocation model.';
+        document.getElementById('brief-done').focus();
+      }, 220);
+    });
+
+    document.getElementById('brief-reset').addEventListener('click', () => {
+      briefConfirm.hidden = true;
+      briefForm.hidden = false;
+      briefName.focus();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeBriefDialog();
+        setMobileDrawer(false);
+      }
+    });
+
+    // MOTION 2 staggered reveal
+    function triggerReveals() {
+      const nodes = document.querySelectorAll('.reveal');
+      nodes.forEach((el) => el.classList.remove('is-visible'));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          nodes.forEach((el) => el.classList.add('is-visible'));
+        });
+      });
+    }
+
+    // Luminance-aware contrast helper for TASTEFILE_REMIX
+    function hexLum(hex) {
+      const h = (hex || '#0d1815').replace('#', '');
+      if (h.length !== 6) return 0.1;
+      const rgb = [0, 2, 4].map((i) => {
+        const c = parseInt(h.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function contrast(a, b) {
+      const l1 = hexLum(a);
+      const l2 = hexLum(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function applyAdaptiveSurfaceTokens(bgHex, accentHex, providedAccentInk) {
+      const root = document.documentElement;
+      const isLight = hexLum(bgHex) > 0.35;
+      root.style.setProperty('--tf-hover', isLight ? 'rgba(16, 32, 27, 0.05)' : 'rgba(242, 239, 231, 0.055)');
+      root.style.setProperty('--tf-accent-soft', isLight ? 'rgba(140, 101, 34, 0.11)' : 'rgba(201, 160, 91, 0.14)');
+      root.style.setProperty('--tf-backdrop', isLight ? 'rgba(16, 24, 20, 0.45)' : 'rgba(6, 12, 10, 0.72)');
+      root.style.setProperty('--tf-error', isLight ? '#b42318' : '#f08a7a');
+      if (accentHex) {
+        let ink = providedAccentInk;
+        if (!ink || contrast(ink, accentHex) < 4.5) {
+          ink = contrast('#111110', accentHex) >= contrast('#ffffff', accentHex) ? '#111110' : '#ffffff';
+        }
+        root.style.setProperty('--tf-accent-ink', ink);
+      }
+    }
 
     window.addEventListener('message', (event) => {
       const msg = event.data;
@@ -238,8 +1669,8 @@
           root.style.setProperty('--tf-ink', p.colors.ink);
           root.style.setProperty('--tf-muted', p.colors.muted);
           root.style.setProperty('--tf-accent', p.colors.accent);
-          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
           root.style.setProperty('--tf-border', p.colors.border);
+          applyAdaptiveSurfaceTokens(p.colors.bg, p.colors.accent, p.colors.accentInk);
         }
         if (p.radius) root.style.setProperty('--tf-radius', p.radius);
         if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
@@ -250,13 +1681,21 @@
           if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
         }
         if (p.brandName) {
-          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
         }
       }
       if (msg.type === 'TASTEFILE_REPLAY') {
-        cashRange.value = '25'; treasuryRange.value = '55'; syncSplit('cash');
+        cashRange.value = '25';
+        treasuryRange.value = '55';
+        syncSplit('cash');
+        selectCustodyNode('bank');
+        triggerReveals();
       }
     });
+
+    syncSplit('cash');
+    selectCustodyNode('bank');
+    triggerReveals();
   </script>
 </body>
 </html>

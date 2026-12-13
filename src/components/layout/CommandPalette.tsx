@@ -49,6 +49,8 @@ export function CommandPalette({
       (d) =>
         d.title.toLowerCase().includes(q) ||
         d.vibe.toLowerCase().includes(q) ||
+        d.themeMode.toLowerCase().includes(q) ||
+        d.category.toLowerCase().includes(q) ||
         d.niche[locale].toLowerCase().includes(q) ||
         d.tags.some((t) => t.toLowerCase().includes(q))
     );
@@ -56,9 +58,9 @@ export function CommandPalette({
 
   const navPages = useMemo(
     () => [
+      { label: dict.nav.home, href: localeHref(locale, "/") },
       { label: dict.nav.templates, href: localeHref(locale, "/templates") },
       { label: dict.nav.designMd, href: localeHref(locale, "/design-md") },
-      { label: dict.nav.pricing, href: localeHref(locale, "/pricing") },
       { label: dict.nav.license, href: localeHref(locale, "/license") },
     ],
     [dict, locale]
@@ -79,14 +81,14 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[12vh]"
       role="dialog"
       aria-modal="true"
       aria-label={dict.nav.search}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
+        className="w-full max-w-xl overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
@@ -98,13 +100,13 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={dict.commandPalette.placeholder}
             aria-label={dict.commandPalette.placeholder}
-            className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+            className="min-h-[36px] w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label={dict.nav.menuClose}
-            className="inline-flex h-9 w-9 items-center justify-center border border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
           >
             <CloseIcon />
           </button>
@@ -123,35 +125,33 @@ export function CommandPalette({
                     {dict.commandPalette.sectionDesigns}
                   </div>
                   <ul className="space-y-1">
-                    {filteredDesigns.map((design) => (
-                      <li key={design.slug}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(localeHref(locale, `/templates/${design.slug}`))
-                          }
-                          className="flex w-full items-center justify-between gap-3 border border-transparent px-3 py-2.5 text-left hover:border-[var(--border)] hover:bg-[var(--surface-subtle)]"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-medium text-[var(--ink)]">
-                              {design.title}
-                            </div>
-                            <div className="truncate text-xs text-[var(--ink-muted)]">
-                              {design.vibe} · {design.niche[locale]}
-                            </div>
-                          </div>
-                          <span
-                            className={`font-spec shrink-0 border px-2 py-0.5 text-[11px] uppercase ${
-                              design.tier === "free"
-                                ? "border-[var(--ok)] text-[var(--ok)]"
-                                : "border-[var(--border-strong)] text-[var(--ink-muted)]"
-                            }`}
+                    {filteredDesigns.map((design) => {
+                      const catLabel =
+                        dict.catalog.categories[design.category] ?? design.category;
+                      return (
+                        <li key={design.slug}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(localeHref(locale, `/templates/${design.slug}`))
+                            }
+                            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-2)]"
                           >
-                            {design.tier}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-medium text-[var(--ink)]">
+                                {design.title}
+                              </div>
+                              <div className="truncate text-xs text-[var(--ink-muted)]">
+                                {catLabel} · {design.vibe} · {design.niche[locale]}
+                              </div>
+                            </div>
+                            <span className="font-spec shrink-0 rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] uppercase text-[var(--ink-muted)]">
+                              {design.themeMode}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -167,7 +167,7 @@ export function CommandPalette({
                         <button
                           type="button"
                           onClick={() => navigate(page.href)}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                          className="flex min-h-[44px] w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]"
                         >
                           <span>{page.label}</span>
                           <span className="font-spec text-xs text-[var(--ink-muted)]">
@@ -183,8 +183,8 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--ink-muted)]">
-          <span className="font-spec">Tastefile Index</span>
+        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-xs text-[var(--ink-muted)]">
+          <span className="font-spec">Tastefile Open Index</span>
           <span className="font-spec">{dict.commandPalette.closeHint}</span>
         </div>
       </div>

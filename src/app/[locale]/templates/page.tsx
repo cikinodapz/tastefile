@@ -10,7 +10,7 @@ export default async function TemplatesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ tier?: string }>;
+  searchParams: Promise<{ category?: string; mode?: string }>;
 }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
@@ -21,20 +21,28 @@ export default async function TemplatesPage({
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="mb-8 max-w-2xl space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-          {dict.catalog.title}
-        </h1>
-        <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-          {dict.catalog.subtitle}
-        </p>
-      </div>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl space-y-2.5">
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+            {dict.catalog.title}
+          </h1>
+          <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+            {dict.catalog.subtitle}
+          </p>
+        </div>
+
+        <div className="font-spec inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--ink-muted)] tabular-nums">
+          <span className="font-semibold text-[var(--ink)]">{designs.length}</span>
+          <span>{dict.catalog.designsUnit}</span>
+        </div>
+      </header>
 
       <CatalogExplorer
         designs={designs}
         locale={locale}
         dict={dict}
-        initialTier={sp.tier}
+        initialCategory={sp.category}
+        initialMode={sp.mode}
       />
     </div>
   );

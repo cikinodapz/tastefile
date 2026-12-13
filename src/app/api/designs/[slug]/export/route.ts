@@ -3,7 +3,6 @@ import { getDesignBySlug, getDesignPreviewHtml } from "@/lib/registry";
 import {
   applyRemixToPreviewHtml,
   compileDesignExport,
-  truncateForProPreview,
   type AgentFormat,
   type TargetStack,
 } from "@/lib/compiler";
@@ -55,12 +54,6 @@ export async function POST(
   };
 
   if (body.kind === "source-html") {
-    if (design.meta.tier === "pro") {
-      return NextResponse.json(
-        { error: "Pro license required for full HTML source download.", gated: true },
-        { status: 403 }
-      );
-    }
     const rawHtml = getDesignPreviewHtml(slug);
     if (!rawHtml) {
       return NextResponse.json({ error: "Source HTML missing" }, { status: 404 });
@@ -83,11 +76,10 @@ export async function POST(
       : "nextjs-tailwind";
 
   const compiled = compileDesignExport(design, format, stack, remix);
-  const gated = design.meta.tier === "pro";
 
   return NextResponse.json({
     filename: compiled.filename,
-    content: gated ? truncateForProPreview(compiled.content) : compiled.content,
-    gated,
+    content: compiled.content,
+    gated: false,
   });
 }

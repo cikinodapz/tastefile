@@ -18,7 +18,6 @@ import {
   TARGET_STACKS,
   compileDesignExport,
   compileSectionPrompt,
-  truncateForProPreview,
   type AgentFormat,
   type TargetStack,
 } from "@/lib/compiler";
@@ -46,19 +45,23 @@ type LowerTab = "export" | "dna" | "sections";
 export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fullscreenIframeRef = useRef<HTMLIFrameElement>(null);
+  const fullscreenTriggerRef = useRef<HTMLButtonElement>(null);
+  const fullscreenCloseRef = useRef<HTMLButtonElement>(null);
 
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
   const [fullscreen, setFullscreen] = useState(false);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [fullscreenLoaded, setFullscreenLoaded] = useState(false);
   const [remix, setRemix] = useState<RemixState>(DEFAULT_REMIX_STATE);
   const [format, setFormat] = useState<AgentFormat>("design-md");
   const [stack, setStack] = useState<TargetStack>("nextjs-tailwind");
   const [activeTab, setActiveTab] = useState<LowerTab>("export");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const { bookmarks, toggleBookmark } = useTastefileUi();
   const isSaved = bookmarks.includes(design.meta.slug);
-  const isPro = design.meta.tier === "pro";
 
   const resolved = useMemo(
     () => resolveRemixTokens(design.tokens, remix, design.meta.title),
@@ -70,9 +73,16 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     [design, format, stack, remix]
   );
 
-  const visibleOutput = isPro
-    ? truncateForProPreview(compiled.content)
-    : compiled.content;
+  const activeFormatMeta = useMemo(
+    () => AGENT_FORMATS.find((f) => f.id === format) ?? AGENT_FORMATS[0],
+    [format]
+  );
+
+  const previewSrc = `/api/designs/${design.meta.slug}/preview`;
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [previewSrc]);
 
   const pushRemixToIframe = useCallback(
     (frame: HTMLIFrameElement | null) => {
@@ -97,12 +107,23 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
   useEffect(() => {
     if (!fullscreen) return;
+    setFullscreenLoaded(false);
+    fullscreenCloseRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullscreen(false);
+      if (e.key === "Escape") {
+        setFullscreen(false);
+        fullscreenTriggerRef.current?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [fullscreen]);
+
+  const closeFullscreen = () => {
+    setFullscreen(false);
+    window.setTimeout(() => fullscreenTriggerRef.current?.focus(), 0);
+  };
 
   const handleReplay = () => {
     iframeRef.current?.contentWindow?.postMessage({ type: "TASTEFILE_REPLAY" }, "*");
@@ -112,15 +133,34 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     );
   };
 
-  const copyText = (id: string, text: string) => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {});
+  const copyText = async (id: string, text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+      }
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 1800);
+    } catch {
+      setCopiedId(null);
     }
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1800);
   };
 
-  const triggerDownload = (filename: string, content: string, mime = "text/plain;charset=utf-8") => {
+  const triggerDownload = (
+    filename: string,
+    content: string,
+    mime = "text/plain;charset=utf-8"
+  ) => {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -133,20 +173,28 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   };
 
   const handleDownloadSourceHtml = async () => {
-    if (isPro) return;
     setDownloadingHtml(true);
+    setDownloadError(null);
     try {
       const res = await fetch(`/api/designs/${design.meta.slug}/export`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "source-html", remix }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.content) {
-          triggerDownload(data.filename, data.content, "text/html;charset=utf-8");
-        }
+      if (!res.ok) {
+        throw new Error(`Export request returned status ${res.status}.`);
       }
+      const data = await res.json();
+      if (!data.content || !data.filename) {
+        throw new Error("Export payload was incomplete.");
+      }
+      triggerDownload(data.filename, data.content, "text/html;charset=utf-8");
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Could not download the remixed HTML file. Try again.";
+      setDownloadError(message);
     } finally {
       setDownloadingHtml(false);
     }
@@ -154,7 +202,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
   const handleShareUrl = () => {
     if (typeof window !== "undefined") {
-      copyText("share-url", window.location.href);
+      void copyText("share-url", window.location.href);
     }
   };
 
@@ -166,18 +214,30 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         : "max-w-full";
 
   const cliCommand = `npx tastefile add ${design.meta.slug} --format ${format} --stack ${stack}`;
-  const previewSrc = `/api/designs/${design.meta.slug}/preview`;
   const categoryLabel =
     dict.catalog.categories[design.meta.category] ?? design.meta.category;
+  const modeLabel =
+    design.meta.themeMode === "dark"
+      ? dict.catalog.darkMode
+      : dict.catalog.lightMode;
 
   return (
-    <div className="space-y-8">
+    <div className="relative space-y-8">
+      {/* Subtle atmospheric top accent radial wash fading into var(--bg) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-14 left-1/2 -z-10 h-[340px] w-full max-w-[1160px] -translate-x-1/2 opacity-[0.11] transition-[background] duration-300"
+        style={{
+          background: `radial-gradient(ellipse 68% 60% at 50% 0%, ${resolved.colors.accent} 0%, transparent 72%)`,
+        }}
+      />
+
       {/* Header Bar */}
-      <div className="space-y-4 border-b border-[var(--border)] pb-6">
+      <header className="space-y-4 border-b border-[var(--border)] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={localeHref(locale, "/templates")}
-            className="font-spec text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            className="font-spec inline-flex min-h-[44px] items-center rounded-[10px] px-1 text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
           >
             &larr; {dict.detail.backToCatalog}
           </Link>
@@ -187,76 +247,86 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               type="button"
               onClick={() => toggleBookmark(design.meta.slug)}
               aria-pressed={isSaved}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 border px-3 text-xs font-medium ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
                 isSaved
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--border-strong)]"
               }`}
             >
               <BookmarkIcon filled={isSaved} size={14} />
-              <span>{isSaved ? dict.detail.bookmarkSaved : dict.detail.bookmarkSave}</span>
+              <span>
+                {isSaved ? dict.detail.bookmarkSaved : dict.detail.bookmarkSave}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleShareUrl}
-              className="inline-flex min-h-[38px] items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
             >
-              {copiedId === "share-url" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+              {copiedId === "share-url" ? (
+                <CheckIcon size={14} />
+              ) : (
+                <CopyIcon size={14} />
+              )}
               <span>
-                {copiedId === "share-url" ? dict.detail.urlCopied : dict.detail.shareLink}
+                {copiedId === "share-url"
+                  ? dict.detail.urlCopied
+                  : dict.detail.shareLink}
               </span>
             </button>
           </div>
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
                 {design.meta.title}
               </h1>
-              <span
-                className={`font-spec border px-2 py-0.5 text-xs uppercase ${
-                  isPro
-                    ? "border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink)]"
-                    : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                }`}
-              >
-                {design.meta.tier}
+              <span className="font-spec rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--ink-muted)]">
+                {modeLabel}
               </span>
             </div>
-            <p className="max-w-2xl text-sm text-[var(--ink-muted)] sm:text-base">
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
               {design.meta.tagline[locale]}
             </p>
           </div>
 
-          <div className="font-spec text-xs text-[var(--ink-muted)]">
-            {categoryLabel} · {design.meta.vibe} · {design.meta.niche[locale]}
+          <div className="font-spec flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+            <span>{categoryLabel}</span>
+            <span aria-hidden="true">/</span>
+            <span>{design.meta.vibe}</span>
+            <span aria-hidden="true">/</span>
+            <span>{design.meta.niche[locale]}</span>
           </div>
         </div>
 
-        <p className="font-spec text-xs text-[var(--ink-muted)]">
-          {isPro ? dict.detail.tierProNote : dict.detail.tierFreeNote}
+        <p className="font-spec text-xs leading-relaxed text-[var(--ink-muted)]">
+          {dict.detail.openAccessNote}
         </p>
-      </div>
+      </header>
 
       {/* Main Stage: Live Sandbox + Live Brand Remix Panel */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_350px] xl:items-start">
         {/* Live Interactive Sandbox */}
-        <div className="border border-[var(--border)] bg-[var(--surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2.5">
-            <div className="flex items-center gap-1" role="group" aria-label="Viewport size">
+        <div className="overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2,var(--surface-subtle))] px-3.5 py-2.5">
+            <div
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label="Viewport size"
+            >
               {(["desktop", "tablet", "mobile"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   aria-pressed={viewport === mode}
                   onClick={() => setViewport(mode)}
-                  className={`font-spec min-h-[36px] border px-2.5 text-xs ${
+                  className={`font-spec min-h-[44px] rounded-[10px] border px-3 text-xs font-medium transition-colors ${
                     viewport === mode
                       ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                   }`}
                 >
                   {mode === "desktop"
@@ -272,15 +342,18 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={handleReplay}
-                className="font-spec inline-flex min-h-[36px] items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] hover:border-[var(--ink)]"
+                aria-label={dict.detail.replayMotion}
+                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
               >
                 <ReplayIcon size={14} />
                 <span>{dict.detail.replayMotion}</span>
               </button>
               <button
+                ref={fullscreenTriggerRef}
                 type="button"
                 onClick={() => setFullscreen(true)}
-                className="font-spec inline-flex min-h-[36px] items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] hover:border-[var(--ink)]"
+                aria-label={dict.detail.fullscreen}
+                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
               >
                 <ExpandIcon size={14} />
                 <span className="hidden sm:inline">{dict.detail.fullscreen}</span>
@@ -288,10 +361,29 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
           </div>
 
-          <div className="flex justify-center bg-[var(--surface-subtle)]/60 p-2 sm:p-4">
+          <div className="flex justify-center bg-[var(--bg)]/60 p-2 sm:p-4">
             <div
-              className={`w-full overflow-hidden border border-[var(--border)] bg-white transition-[max-width] duration-200 ${viewportWidthClass}`}
+              className={`relative w-full overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)] transition-[max-width] duration-200 ${viewportWidthClass}`}
             >
+              {!iframeLoaded && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--surface)] px-6 text-center"
+                >
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: resolved.colors.accent }}
+                    />
+                    <span className="h-2.5 w-16 rounded-full bg-[var(--surface-2,var(--surface-subtle))]" />
+                  </div>
+                  <p className="font-spec text-xs text-[var(--ink-muted)]">
+                    {dict.detail.loadingPreview}
+                  </p>
+                </div>
+              )}
+
               <iframe
                 ref={iframeRef}
                 src={previewSrc}
@@ -299,21 +391,29 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 sandbox="allow-scripts"
                 width={1280}
                 height={620}
-                onLoad={() => pushRemixToIframe(iframeRef.current)}
-                className="block h-[560px] w-full border-0 sm:h-[620px]"
+                onLoad={() => {
+                  setIframeLoaded(true);
+                  pushRemixToIframe(iframeRef.current);
+                }}
+                className={`block h-[560px] w-full border-0 transition-opacity duration-200 sm:h-[620px] ${
+                  iframeLoaded ? "opacity-100" : "opacity-0"
+                }`}
               />
             </div>
           </div>
         </div>
 
         {/* Live Brand Remix Panel */}
-        <aside className="space-y-5 border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <aside
+          aria-label={dict.detail.remixTitle}
+          className="space-y-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5"
+        >
+          <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3.5">
             <div>
               <h2 className="text-base font-semibold text-[var(--ink)]">
                 {dict.detail.remixTitle}
               </h2>
-              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
                 {dict.detail.remixSubtitle}
               </p>
             </div>
@@ -321,7 +421,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={() => setRemix(DEFAULT_REMIX_STATE)}
-                className="font-spec shrink-0 text-[11px] text-[var(--accent)] underline underline-offset-4"
+                className="font-spec inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-2 text-xs text-[var(--accent)] underline underline-offset-4"
               >
                 {dict.detail.remixReset}
               </button>
@@ -344,16 +444,20 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 setRemix((prev) => ({ ...prev, brandName: e.target.value }))
               }
               placeholder={dict.detail.remixBrandPlaceholder}
-              className="min-h-[40px] w-full border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
+              className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)]"
             />
           </div>
 
-          {/* Accent Presets + Custom Color */}
-          <div className="space-y-2">
+          {/* Accent Presets + Custom HEX */}
+          <div className="space-y-2.5">
             <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
               {dict.detail.remixPresetLabel}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={dict.detail.remixPresetLabel}
+            >
               {ACCENT_PRESETS.map((preset) => {
                 const active = remix.accentHex === preset.hex;
                 const swatchBg = preset.hex || design.tokens.colors.accent;
@@ -365,14 +469,14 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                     onClick={() =>
                       setRemix((prev) => ({ ...prev, accentHex: preset.hex }))
                     }
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 border px-2.5 text-xs ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-xs transition-colors ${
                       active
-                        ? "border-[var(--ink)] bg-[var(--surface-subtle)] font-semibold text-[var(--ink)]"
-                        : "border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--ink)]"
+                        ? "border-[var(--ink)] bg-[var(--surface-2,var(--surface-subtle))] font-semibold text-[var(--ink)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <span
-                      className="h-3 w-3 border border-[var(--border-strong)]"
+                      className="h-3.5 w-3.5 rounded-[4px] border border-[var(--border-strong)]"
                       style={{ backgroundColor: swatchBg }}
                     />
                     <span>{preset.label}</span>
@@ -380,8 +484,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 );
               })}
             </div>
-            <div className="flex items-center gap-2 pt-1">
-              <label htmlFor="remix-color-picker" className="font-spec text-[11px] text-[var(--ink-muted)]">
+            <div className="flex items-center gap-2.5 pt-1">
+              <label
+                htmlFor="remix-color-picker"
+                className="font-spec text-[11px] text-[var(--ink-muted)]"
+              >
                 {dict.detail.remixCustomAccent}
               </label>
               <input
@@ -391,9 +498,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 onChange={(e) =>
                   setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
                 }
-                className="h-8 w-10 border border-[var(--border)] bg-transparent p-0.5"
+                className="h-11 w-12 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-1"
               />
-              <span className="font-spec text-xs text-[var(--ink)]">
+              <span className="font-spec text-xs text-[var(--ink)] tabular-nums">
                 {resolved.colors.accent}
               </span>
             </div>
@@ -413,7 +520,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               onChange={(e) =>
                 setRemix((prev) => ({ ...prev, fontPairingId: e.target.value }))
               }
-              className="min-h-[40px] w-full border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)]"
+              className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
             >
               {FONT_PAIRINGS.map((fp) => (
                 <option key={fp.id} value={fp.id}>
@@ -428,7 +535,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
               {dict.detail.remixRadiusLabel}
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div
+              className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+              role="group"
+              aria-label={dict.detail.remixRadiusLabel}
+            >
               {(["original", "sharp", "balanced", "soft"] as const).map((rad) => {
                 const label =
                   rad === "original"
@@ -449,10 +560,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                         radiusPreset: rad as RadiusPreset | "original",
                       }))
                     }
-                    className={`min-h-[36px] border text-xs ${
+                    className={`min-h-[44px] rounded-[10px] border px-2 text-xs font-medium transition-colors ${
                       remix.radiusPreset === rad
                         ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--ink)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {label}
@@ -467,17 +578,21 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
               {dict.detail.remixModeLabel}
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div
+              className="grid grid-cols-2 gap-1.5"
+              role="group"
+              aria-label={dict.detail.remixModeLabel}
+            >
               {(["default", "inverted"] as const).map((pol) => (
                 <button
                   key={pol}
                   type="button"
                   aria-pressed={remix.polarity === pol}
                   onClick={() => setRemix((prev) => ({ ...prev, polarity: pol }))}
-                  className={`min-h-[38px] border text-xs ${
+                  className={`min-h-[44px] rounded-[10px] border text-xs font-medium transition-colors ${
                     remix.polarity === pol
                       ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--ink)]"
+                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                   }`}
                 >
                   {pol === "default"
@@ -490,12 +605,12 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         </aside>
       </div>
 
-      {/* Lower Workbench Tabs: Export | Design DNA X-Ray | Section Breakdown */}
+      {/* Lower Workbench Tabs: Export & .md Files | Design DNA X-Ray | Section Prompts */}
       <section className="space-y-6">
         <div
-          className="flex flex-wrap gap-2 border-b border-[var(--border)]"
+          className="inline-flex max-w-full flex-wrap gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1.5"
           role="tablist"
-          aria-label="Design details"
+          aria-label="Design workbench views"
         >
           {(
             [
@@ -506,43 +621,62 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 label: `${dict.detail.tabs.sections} (${design.sections.length})`,
               },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] border-b-2 px-4 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? "border-[var(--accent)] text-[var(--ink)]"
-                  : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`workbench-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`workbench-panel-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[44px] rounded-[10px] px-4 text-sm font-medium transition-colors ${
+                  selected
+                    ? "bg-[var(--ink)] text-[var(--bg)]"
+                    : "text-[var(--ink-muted)] hover:bg-[var(--surface-2,var(--surface-subtle))] hover:text-[var(--ink)]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* TAB 1: Multi-Agent Export Engine */}
+        {/* TAB 1: Multi-Agent Export Engine (100% Unlocked) */}
         {activeTab === "export" && (
-          <div className="space-y-5 border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-            <div className="grid gap-4 lg:grid-cols-[1fr_260px] lg:items-end">
+          <div
+            id="workbench-panel-export"
+            role="tabpanel"
+            aria-labelledby="workbench-tab-export"
+            className="space-y-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+          >
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-end">
               <div className="space-y-2">
-                <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  {dict.detail.exportAgentLabel}
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    {dict.detail.exportAgentLabel}
+                  </span>
+                  <span className="font-spec text-[11px] text-[var(--ink-muted)]">
+                    {activeFormatMeta.shortDesc}
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label={dict.detail.exportAgentLabel}>
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={dict.detail.exportAgentLabel}
+                >
                   {AGENT_FORMATS.map((f) => (
                     <button
                       key={f.id}
                       type="button"
                       aria-pressed={format === f.id}
                       onClick={() => setFormat(f.id)}
-                      className={`font-spec min-h-[38px] border px-3 text-xs ${
+                      className={`font-spec min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
                         format === f.id
                           ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
                       }`}
                     >
                       {f.label}
@@ -562,7 +696,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   id="export-stack-select"
                   value={stack}
                   onChange={(e) => setStack(e.target.value as TargetStack)}
-                  className="min-h-[38px] w-full border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)]"
+                  className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   {TARGET_STACKS.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -573,86 +707,76 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
-            {/* Action Buttons */}
+            {/* Direct Export Actions (100% Unlocked for All Templates) */}
             <div className="flex flex-wrap items-center gap-2.5 border-y border-[var(--border)] py-4">
-              {!isPro ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => copyText("compiled-main", compiled.content)}
-                    className="inline-flex min-h-[42px] items-center gap-2 bg-[var(--accent-btn)] px-5 text-xs font-semibold text-[var(--accent-btn-ink)] hover:bg-[var(--accent-btn-hover)]"
-                  >
-                    {copiedId === "compiled-main" ? (
-                      <CheckIcon size={15} />
-                    ) : (
-                      <CopyIcon size={15} />
-                    )}
-                    <span>
-                      {copiedId === "compiled-main"
-                        ? dict.catalog.copied
-                        : `${dict.detail.copyOutput} (${compiled.filename})`}
-                    </span>
-                  </button>
+              <button
+                type="button"
+                onClick={() => void copyText("compiled-main", compiled.content)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent-btn)] px-5 text-xs font-semibold text-[var(--accent-btn-ink)] transition-colors hover:bg-[var(--accent-btn-hover,var(--accent-btn))]"
+              >
+                {copiedId === "compiled-main" ? (
+                  <CheckIcon size={15} />
+                ) : (
+                  <CopyIcon size={15} />
+                )}
+                <span>
+                  {copiedId === "compiled-main"
+                    ? dict.catalog.copied
+                    : `${dict.detail.copyOutput} (${compiled.filename})`}
+                </span>
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => triggerDownload(compiled.filename, compiled.content)}
-                    className="inline-flex min-h-[42px] items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
-                  >
-                    <DownloadIcon size={15} />
-                    <span>
-                      {dict.detail.downloadFile} ({compiled.filename})
-                    </span>
-                  </button>
+              <button
+                type="button"
+                onClick={() =>
+                  triggerDownload(compiled.filename, compiled.content)
+                }
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                <DownloadIcon size={15} />
+                <span>
+                  {dict.detail.downloadFile} ({compiled.filename})
+                </span>
+              </button>
 
-                  <button
-                    type="button"
-                    disabled={downloadingHtml}
-                    onClick={handleDownloadSourceHtml}
-                    className="inline-flex min-h-[42px] items-center gap-2 border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
-                  >
-                    <DownloadIcon size={15} />
-                    <span>{dict.detail.downloadSource}</span>
-                  </button>
-                </>
-              ) : (
-                <Link
-                  href={localeHref(locale, "/pricing")}
-                  className="inline-flex min-h-[42px] items-center bg-[var(--accent-btn)] px-5 text-xs font-semibold text-[var(--accent-btn-ink)] hover:bg-[var(--accent-btn-hover)]"
+              <button
+                type="button"
+                disabled={downloadingHtml}
+                onClick={handleDownloadSourceHtml}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                <DownloadIcon size={15} />
+                <span>
+                  {downloadingHtml
+                    ? dict.detail.loadingPreview
+                    : dict.detail.downloadSource}
+                </span>
+              </button>
+            </div>
+
+            {downloadError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--warn)] bg-[var(--warn-soft)] px-4 py-3 text-xs text-[var(--warn)]"
+              >
+                <span>{downloadError}</span>
+                <button
+                  type="button"
+                  onClick={() => setDownloadError(null)}
+                  className="font-spec underline underline-offset-4"
                 >
-                  {dict.detail.proGateCta}
-                </Link>
-              )}
-            </div>
+                  Dismiss
+                </button>
+              </div>
+            )}
 
-            {/* Compiled Code Preview */}
-            <div className="relative">
-              <pre className="font-spec max-h-[420px] overflow-auto border border-[var(--border)] bg-[var(--bg)] p-4 text-xs leading-relaxed text-[var(--ink)]">
-                {visibleOutput}
-              </pre>
-
-              {isPro && (
-                <div className="mt-4 border border-[var(--accent)] bg-[var(--accent-soft)] p-5">
-                  <div className="text-sm font-semibold text-[var(--accent-ink)]">
-                    {dict.detail.proGateTitle}
-                  </div>
-                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--ink)]">
-                    {dict.detail.proGateBody}
-                  </p>
-                  <div className="mt-4">
-                    <Link
-                      href={localeHref(locale, "/pricing")}
-                      className="inline-flex min-h-[40px] items-center bg-[var(--accent-btn)] px-4 text-xs font-semibold text-[var(--accent-btn-ink)] hover:bg-[var(--accent-btn-hover)]"
-                    >
-                      {dict.detail.proGateCta}
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Full Untruncated Compiled Output */}
+            <pre className="font-spec max-h-[440px] overflow-auto rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4 text-xs leading-relaxed text-[var(--ink)]">
+              {compiled.content}
+            </pre>
 
             {/* CLI Command Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2,var(--surface-subtle))] px-4 py-3">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-spec text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
                   {dict.detail.cliLabel}
@@ -663,11 +787,18 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
               <button
                 type="button"
-                onClick={() => copyText("cli-cmd", cliCommand)}
-                className="font-spec inline-flex min-h-[34px] items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] hover:border-[var(--ink)]"
+                onClick={() => void copyText("cli-cmd", cliCommand)}
+                aria-label={`${dict.detail.cliLabel}: ${cliCommand}`}
+                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
               >
-                {copiedId === "cli-cmd" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-                <span>{copiedId === "cli-cmd" ? dict.catalog.copied : "Copy"}</span>
+                {copiedId === "cli-cmd" ? (
+                  <CheckIcon size={13} />
+                ) : (
+                  <CopyIcon size={13} />
+                )}
+                <span>
+                  {copiedId === "cli-cmd" ? dict.catalog.copied : "Copy"}
+                </span>
               </button>
             </div>
           </div>
@@ -675,13 +806,24 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
         {/* TAB 2: Design DNA X-Ray */}
         {activeTab === "dna" && (
-          <DesignDnaXray design={design} resolved={resolved} dict={dict} />
+          <div
+            id="workbench-panel-dna"
+            role="tabpanel"
+            aria-labelledby="workbench-tab-dna"
+          >
+            <DesignDnaXray design={design} resolved={resolved} dict={dict} />
+          </div>
         )}
 
-        {/* TAB 3: Section Breakdown */}
+        {/* TAB 3: Section Breakdown (100% Unlocked) */}
         {activeTab === "sections" && (
-          <div className="space-y-4">
-            <p className="text-sm text-[var(--ink-muted)]">
+          <div
+            id="workbench-panel-sections"
+            role="tabpanel"
+            aria-labelledby="workbench-tab-sections"
+            className="space-y-4"
+          >
+            <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
               {dict.detail.sectionsSubtitle}
             </p>
             <div className="grid gap-4 lg:grid-cols-2">
@@ -694,48 +836,38 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 );
                 const copyKey = `sec-${section.id}`;
                 return (
-                  <div
+                  <article
                     key={section.id}
-                    className="flex flex-col justify-between gap-4 border border-[var(--border)] bg-[var(--surface)] p-5"
+                    className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5"
                   >
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-base font-semibold text-[var(--ink)]">
                           {section.label}
                         </h3>
-                        {!isPro ? (
-                          <button
-                            type="button"
-                            onClick={() => copyText(copyKey, compiledSection)}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 border border-[var(--ink)] bg-[var(--ink)] px-3 text-xs font-medium text-[var(--bg)]"
-                          >
-                            {copiedId === copyKey ? (
-                              <CheckIcon size={13} />
-                            ) : (
-                              <CopyIcon size={13} />
-                            )}
-                            <span>
-                              {copiedId === copyKey
-                                ? dict.catalog.copied
-                                : dict.detail.copySection}
-                            </span>
-                          </button>
-                        ) : (
-                          <Link
-                            href={localeHref(locale, "/pricing")}
-                            className="font-spec border border-[var(--border-strong)] px-2.5 py-1 text-[11px] text-[var(--ink)] hover:border-[var(--ink)]"
-                          >
-                            Pro
-                          </Link>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => void copyText(copyKey, compiledSection)}
+                          aria-label={`${dict.detail.copySection}: ${section.label}`}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
+                        >
+                          {copiedId === copyKey ? (
+                            <CheckIcon size={13} />
+                          ) : (
+                            <CopyIcon size={13} />
+                          )}
+                          <span>
+                            {copiedId === copyKey
+                              ? dict.catalog.copied
+                              : dict.detail.copySection}
+                          </span>
+                        </button>
                       </div>
-                      <pre className="font-spec max-h-52 overflow-auto border border-[var(--border)] bg-[var(--bg)] p-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-                        {isPro
-                          ? truncateForProPreview(compiledSection)
-                          : compiledSection}
+                      <pre className="font-spec max-h-56 overflow-auto rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                        {compiledSection}
                       </pre>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -751,7 +883,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
           aria-modal="true"
           aria-label={`${design.meta.title} fullscreen preview`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
             <span className="text-sm font-semibold text-[var(--ink)]">
               {resolved.brandName} ({design.meta.title})
             </span>
@@ -759,31 +891,49 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={handleReplay}
-                className="font-spec inline-flex min-h-[38px] items-center gap-1.5 border border-[var(--border)] px-3 text-xs text-[var(--ink)]"
+                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
               >
                 <ReplayIcon size={14} />
                 <span>{dict.detail.replayMotion}</span>
               </button>
               <button
+                ref={fullscreenCloseRef}
                 type="button"
-                onClick={() => setFullscreen(false)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 bg-[var(--ink)] px-3.5 text-xs font-semibold text-[var(--bg)]"
+                onClick={closeFullscreen}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] hover:opacity-90"
               >
                 <CloseIcon size={14} />
                 <span>{dict.detail.exitFullscreen}</span>
               </button>
             </div>
           </div>
-          <iframe
-            ref={fullscreenIframeRef}
-            src={previewSrc}
-            title={`${design.meta.title} fullscreen sandbox`}
-            sandbox="allow-scripts"
-            width={1440}
-            height={900}
-            onLoad={() => pushRemixToIframe(fullscreenIframeRef.current)}
-            className="h-full w-full flex-1 border-0 bg-white"
-          />
+
+          <div className="relative flex-1 bg-[var(--surface)]">
+            {!fullscreenLoaded && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--surface)]"
+              >
+                <p className="font-spec text-xs text-[var(--ink-muted)]">
+                  {dict.detail.loadingPreview}
+                </p>
+              </div>
+            )}
+            <iframe
+              ref={fullscreenIframeRef}
+              src={previewSrc}
+              title={`${design.meta.title} fullscreen sandbox`}
+              sandbox="allow-scripts"
+              width={1440}
+              height={900}
+              onLoad={() => {
+                setFullscreenLoaded(true);
+                pushRemixToIframe(fullscreenIframeRef.current);
+              }}
+              className="h-full w-full border-0"
+            />
+          </div>
         </div>
       )}
     </div>

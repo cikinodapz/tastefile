@@ -2,8 +2,8 @@
   "slug": "forge-cli",
   "title": "Forge CLI",
   "tagline": {
-    "en": "Industrial matte-iron developer tool landing page with real install tabs, pipeline inspector, and sharp geometry.",
-    "id": "Landing page developer tool bernuansa matte-iron industrial dengan tab instalasi aktif dan inspektor pipeline."
+    "en": "Industrial matte-iron developer tool landing page with real install tabs, flag composer, visual task DAG, and sharp geometry.",
+    "id": "Landing page developer tool bernuansa matte-iron industrial dengan tab instalasi aktif, perangkai flag, dan inspektor DAG pipeline."
   },
   "niche": {
     "en": "Developer Tool / Build & Task Runner",
@@ -11,7 +11,6 @@
   },
   "category": "landing-page",
   "vibe": "Industrial Precision",
-  "tier": "pro",
   "themeMode": "dark",
   "publishedAt": "2026-12-13",
   "tags": ["devtool", "cli", "industrial", "dark-mode", "technical"],

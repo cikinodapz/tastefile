@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Prism Drift Hero Preview</title>
+  <title>Prism Drift | Procedural Lightfield Hero System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" />
   <style>
     :root {
       --tf-bg: #090a0f;
@@ -14,191 +14,902 @@
       --tf-ink: #f4f3ee;
       --tf-muted: #a5a6b0;
       --tf-accent: #e85d2c;
-      --tf-accent-ink: #ffffff;
+      --tf-accent-ink: #090a0f;
       --tf-border: #262938;
       --tf-radius: 8px;
       --tf-font-display: 'Syne', system-ui, sans-serif;
       --tf-font-body: 'Manrope', system-ui, sans-serif;
-      --tf-font-mono: 'IBM Plex Mono', monospace;
+      --tf-font-mono: 'Space Mono', monospace;
+      --tf-ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --tf-bg-rgb: 9, 10, 15;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
     body {
-      background: var(--tf-bg); color: var(--tf-ink);
-      font-family: var(--tf-font-body); min-height: 100vh;
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      line-height: 1.55;
+      min-height: 100vh;
       overflow-x: hidden;
+      transition: background-color 220ms ease, color 220ms ease;
     }
-    button, a { font: inherit; color: inherit; cursor: pointer; }
-    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
+
+    button, a { font: inherit; color: inherit; }
+    button, a[href] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--tf-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Full-Viewport Kinetic Lightfield Stage */
     .stage {
-      position: relative; min-height: 100vh; display: flex; flex-direction: column;
-      justify-content: space-between; overflow: hidden;
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border-bottom: 1px solid var(--tf-border);
     }
+
     canvas#field {
-      position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
     }
+
+    /* Adaptive dual-layer protective scrim: radial vignette + directional wash derived from --tf-bg */
     .scrim {
-      position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(90deg, var(--tf-bg) 0%, transparent 72%);
-      opacity: 0.82;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 72% 70% at 24% 48%, rgba(var(--tf-bg-rgb), 0.88) 0%, rgba(var(--tf-bg-rgb), 0.52) 56%, rgba(var(--tf-bg-rgb), 0.14) 100%),
+        linear-gradient(180deg, rgba(var(--tf-bg-rgb), 0.72) 0%, rgba(var(--tf-bg-rgb), 0.12) 28%, rgba(var(--tf-bg-rgb), 0.16) 72%, rgba(var(--tf-bg-rgb), 0.86) 100%);
     }
+
     .wrap {
-      position: relative; z-index: 2; max-width: 1180px; width: 100%;
-      margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px);
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 44px);
     }
-    header { padding: 22px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-    .brand { font-family: var(--tf-font-display); font-weight: 700; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.02em; }
-    .nav-actions { display: flex; gap: 10px; align-items: center; }
-    .hero-body { padding: clamp(32px, 6vw, 72px) 0; max-width: 720px; }
+
+    /* Stage Header */
+    header.stage-header {
+      padding: 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      font-family: var(--tf-font-display);
+      font-weight: 800;
+      font-size: 1.25rem;
+      text-decoration: none;
+      letter-spacing: -0.025em;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+    }
+    .brand-tag {
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--tf-muted);
+      letter-spacing: 0.04em;
+    }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.86rem;
+      color: var(--tf-muted);
+      padding: 8px 12px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--tf-radius);
+      transition: color 160ms ease, background-color 160ms ease;
+    }
+    .nav-link:hover {
+      color: var(--tf-ink);
+      background: var(--tf-surface);
+    }
+
+    .pause-toggle {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 14px;
+      min-height: 44px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .pause-toggle:hover {
+      border-color: var(--tf-accent);
+    }
+    /* Truthful static state indicator: solid when running, hollow outline when paused, zero fake pulsing */
+    .state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tf-accent);
+      border: 1.5px solid var(--tf-accent);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .pause-toggle[aria-pressed="true"] .state-dot {
+      background: transparent;
+      border-color: var(--tf-muted);
+    }
+
+    /* Hero Content */
+    .hero-body {
+      padding: clamp(28px, 5vw, 60px) 0 clamp(24px, 4vw, 44px);
+      max-width: 760px;
+    }
+    .hero-kicker {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+      display: block;
+    }
     .hero-body h1 {
       font-family: var(--tf-font-display);
-      font-size: clamp(2.5rem, 6.2vw, 4.9rem);
-      line-height: 0.96; letter-spacing: -0.03em; font-weight: 700;
+      font-size: clamp(2.45rem, 6vw, 4.95rem);
+      line-height: 0.96;
+      letter-spacing: -0.03em;
+      font-weight: 700;
       margin-bottom: 20px;
     }
-    .hero-body p {
-      color: var(--tf-muted); font-size: clamp(1rem, 1.5vw, 1.15rem);
-      max-width: 540px; line-height: 1.6; margin-bottom: 28px;
+    .hero-body p.lead {
+      color: var(--tf-muted);
+      font-size: clamp(0.98rem, 1.45vw, 1.12rem);
+      max-width: 54ch;
+      line-height: 1.6;
+      margin-bottom: 28px;
     }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
     .btn-primary {
-      background: var(--tf-accent); color: var(--tf-accent-ink); border: 1px solid var(--tf-accent);
-      border-radius: var(--tf-radius); padding: 12px 22px; font-weight: 600; font-size: 0.92rem;
-      min-height: 44px; text-decoration: none; display: inline-flex; align-items: center;
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 22px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-height: 44px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: filter 160ms ease, transform 160ms var(--tf-ease);
     }
+    .btn-primary:hover { filter: brightness(0.93); }
+    .btn-primary:active { transform: translateY(1px); }
+
     .btn-surface {
-      background: var(--tf-surface); color: var(--tf-ink); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 12px 20px; font-weight: 500; font-size: 0.92rem;
-      min-height: 44px; text-decoration: none; display: inline-flex; align-items: center;
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 20px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      min-height: 44px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 160ms ease, transform 160ms var(--tf-ease);
     }
-    .deck-wrap { padding-bottom: 28px; }
-    .deck {
-      background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 12px 16px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    .btn-surface:hover { border-color: var(--tf-ink); }
+    .btn-surface:active { transform: translateY(1px); }
+
+    /* Expandable Technical Spec Drawer */
+    .spec-drawer {
+      margin-top: 22px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
+      max-width: 680px;
     }
-    .mono { font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-muted); }
-    .deck-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .chip {
-      background: transparent; border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 6px 12px; font-family: var(--tf-font-mono); font-size: 0.75rem; color: var(--tf-muted);
-      min-height: 36px;
+    .spec-drawer[hidden] { display: none; }
+    .spec-drawer-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--tf-bg);
     }
-    .chip.is-active { border-color: var(--tf-accent); color: var(--tf-ink); font-weight: 600; }
+    .spec-drawer-head h2 {
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .spec-drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .spec-grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .spec-cell {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 2px);
+      padding: 10px 12px;
+      display: grid;
+      gap: 4px;
+    }
+    .spec-cell-k {
+      font-family: var(--tf-font-mono);
+      font-size: 0.68rem;
+      color: var(--tf-muted);
+    }
+    .spec-cell-v {
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid var(--tf-border);
+      display: inline-block;
+      flex-shrink: 0;
+    }
     .notice {
-      margin-top: 12px; font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-accent);
-      min-height: 20px;
+      margin-top: 12px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-accent);
+      min-height: 22px;
+    }
+
+    /* Bottom Shader Instrument Bar */
+    .deck-wrap { padding-bottom: 24px; }
+    .deck {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+    }
+    .deck-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .deck-label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+    .chip {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 13px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+    }
+    .chip:hover {
+      border-color: var(--tf-ink);
+      color: var(--tf-ink);
+    }
+    .chip[aria-pressed="true"] {
+      border-color: var(--tf-accent);
+      color: var(--tf-ink);
+      background: var(--tf-surface);
+      font-weight: 700;
+    }
+    .telemetry-readout {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    /* Contrasting Below-the-Fold Band: Field Presets & Token Reactivity Strip (RHYTHM 2) */
+    section.presets-band {
+      background: var(--tf-surface);
+      border-bottom: 1px solid var(--tf-border);
+      padding: clamp(44px, 6vw, 76px) 0;
+    }
+    .presets-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 18px 40px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+    .presets-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.75rem, 3vw, 2.45rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.06;
+    }
+    .presets-head p {
+      color: var(--tf-muted);
+      font-size: 0.94rem;
+    }
+
+    .preset-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .preset-list {
+      display: grid;
+      gap: 10px;
+    }
+    .preset-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 16px 18px;
+      min-height: 68px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 160ms ease, transform 160ms var(--tf-ease);
+    }
+    .preset-btn:hover {
+      border-color: var(--tf-ink);
+    }
+    .preset-btn.is-active {
+      border-color: var(--tf-accent);
+    }
+    .preset-title {
+      font-family: var(--tf-font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .preset-desc {
+      font-size: 0.84rem;
+      color: var(--tf-muted);
+    }
+    .preset-meta {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-accent);
+      white-space: nowrap;
+    }
+
+    .reactivity-card {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .reactivity-card h3 {
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.05em;
+    }
+    .token-rows {
+      display: grid;
+      border-top: 1px solid var(--tf-border);
+    }
+    .token-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--tf-border);
+      font-size: 0.82rem;
+    }
+    .token-row:last-child { border-bottom: none; }
+    .token-role { color: var(--tf-muted); font-size: 0.8rem; }
+
+    /* Footer Landmark */
+    footer.site-footer {
+      padding: 24px 0 36px;
+      background: var(--tf-bg);
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--tf-muted);
+    }
+    .footer-inner a {
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .footer-inner a:hover { color: var(--tf-accent); }
+
+    @media (max-width: 860px) {
+      .presets-head,
+      .preset-layout {
+        grid-template-columns: 1fr;
+      }
+      .spec-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .scrim {
+        background:
+          radial-gradient(ellipse 96% 84% at 40% 42%, rgba(var(--tf-bg-rgb), 0.9) 0%, rgba(var(--tf-bg-rgb), 0.62) 64%, rgba(var(--tf-bg-rgb), 0.28) 100%),
+          linear-gradient(180deg, rgba(var(--tf-bg-rgb), 0.78) 0%, rgba(var(--tf-bg-rgb), 0.25) 35%, rgba(var(--tf-bg-rgb), 0.88) 100%);
+      }
+    }
+    @media (max-width: 520px) {
+      .spec-grid { grid-template-columns: 1fr; }
+      .preset-btn { flex-direction: column; align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="stage">
+  <div class="stage" id="top">
     <canvas id="field" aria-hidden="true"></canvas>
     <div class="scrim" aria-hidden="true"></div>
 
     <div class="wrap">
-      <header>
-        <a href="#stage" class="brand" data-tf-brand>Prism Drift</a>
-        <div class="nav-actions">
-          <button type="button" class="chip" id="pause-btn" aria-pressed="false">Pause Motion</button>
-        </div>
+      <header class="stage-header">
+        <a href="#top" class="brand">
+          <span data-tf-brand>Prism Drift</span>
+          <span class="brand-tag">2D FIELD ENGINE</span>
+        </a>
+        <nav class="header-nav" aria-label="Stage navigation">
+          <a href="#presets" class="nav-link">Field Presets</a>
+          <button type="button" class="pause-toggle" id="pause-btn" aria-pressed="false">
+            <span class="state-dot" aria-hidden="true"></span>
+            <span id="pause-label">Pause Motion</span>
+          </button>
+        </nav>
       </header>
     </div>
 
     <main id="stage" class="wrap hero-body">
+      <span class="hero-kicker">DIAL: E3 / R2 / M3 &middot; ZERO DEPENDENCIES</span>
       <h1>Procedural lightfields engineered for zero-bloat web headers.</h1>
-      <p><span data-tf-brand>Prism Drift</span> runs on raw 2D Canvas contours tinted directly by your CSS tokens. Move your pointer across the field or adjust wave density below.</p>
+      <p class="lead"><span data-tf-brand>Prism Drift</span> layers translucent topographic ribbons and harmonic interference contours on raw 2D Canvas, driven directly by your live CSS tokens.</p>
+
       <div class="cta-row">
-        <button type="button" class="btn-primary" id="copy-note-btn">Inspect Canvas Spec</button>
-        <button type="button" class="btn-surface" id="pulse-wave-btn">Send Wave Impulse</button>
+        <button type="button" class="btn-primary" id="spec-toggle-btn" aria-expanded="false" aria-controls="spec-drawer">Inspect Canvas Spec</button>
+        <button type="button" class="btn-surface" id="pulse-wave-btn">Send Impulse</button>
       </div>
+
       <div class="notice" id="action-note" role="status" aria-live="polite"></div>
+
+      <!-- Expandable Technical Spec Drawer -->
+      <section class="spec-drawer" id="spec-drawer" aria-label="Live canvas technical specification" hidden>
+        <div class="spec-drawer-head">
+          <h2>LIVE TOKEN &amp; RENDER SPECIFICATION</h2>
+          <div class="spec-drawer-actions">
+            <button type="button" class="chip" id="copy-spec-btn">Copy Token Spec</button>
+            <button type="button" class="chip" id="close-spec-btn" aria-label="Close specification drawer">Esc</button>
+          </div>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-cell">
+            <span class="spec-cell-k">FIELD MODE</span>
+            <span class="spec-cell-v" id="spec-mode">topographic</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-cell-k">CONTOUR BANDS</span>
+            <span class="spec-cell-v" id="spec-density">22 layers</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-cell-k">RENDER SURFACE</span>
+            <span class="spec-cell-v" id="spec-res">2D Canvas</span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-cell-k">--tf-bg</span>
+            <span class="spec-cell-v"><span class="mini-swatch" style="background:var(--tf-bg)"></span><span id="spec-bg">#090a0f</span></span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-cell-k">--tf-accent</span>
+            <span class="spec-cell-v"><span class="mini-swatch" style="background:var(--tf-accent)"></span><span id="spec-accent">#e85d2c</span></span>
+          </div>
+          <div class="spec-cell">
+            <span class="spec-cell-k">--tf-accent-ink</span>
+            <span class="spec-cell-v"><span class="mini-swatch" style="background:var(--tf-accent-ink)"></span><span id="spec-accent-ink">#090a0f</span></span>
+          </div>
+        </div>
+      </section>
     </main>
 
+    <!-- Bottom Shader Instrument Bar -->
     <div class="wrap deck-wrap">
-      <div class="deck">
-        <span class="mono">CANVAS CONTOUR FIELD / 0 DEPENDENCIES</span>
-        <div class="deck-controls" role="group" aria-label="Wave density">
-          <button type="button" class="chip" data-density="12">Sparse</button>
-          <button type="button" class="chip is-active" data-density="22">Balanced</button>
-          <button type="button" class="chip" data-density="34">Dense</button>
+      <div class="deck" role="region" aria-label="Shader instrument controls">
+        <div class="deck-group" role="group" aria-label="Field mode">
+          <span class="deck-label">MODE</span>
+          <button type="button" class="chip" data-mode="topographic" aria-pressed="true">Topographic</button>
+          <button type="button" class="chip" data-mode="interference" aria-pressed="false">Interference</button>
+          <button type="button" class="chip" data-mode="meridian" aria-pressed="false">Meridian</button>
         </div>
+
+        <div class="deck-group" role="group" aria-label="Contour density">
+          <span class="deck-label">DENSITY</span>
+          <button type="button" class="chip" data-density="14" aria-pressed="false">Sparse</button>
+          <button type="button" class="chip" data-density="22" aria-pressed="true">Balanced</button>
+          <button type="button" class="chip" data-density="32" aria-pressed="false">Dense</button>
+        </div>
+
+        <div class="telemetry-readout" id="pointer-readout">X 0.65 / Y 0.45 &middot; RUNNING</div>
       </div>
     </div>
   </div>
 
+  <!-- Contrasting Below-the-Fold Band: Field Presets & Token Reactivity Strip (RHYTHM 2) -->
+  <section id="presets" class="presets-band">
+    <div class="wrap">
+      <div class="presets-head">
+        <div>
+          <span class="hero-kicker" style="margin-bottom:8px;">SECTION 02 / RHYTHM CONTRAST</span>
+          <h2>Field Presets &amp; Token Reactivity</h2>
+        </div>
+        <p>Every shader pass reads computed CSS custom properties at draw time. Switching polarity or remixing the accent immediately recalculates contour tints and protective scrim opacity with zero bundle overhead.</p>
+      </div>
+
+      <div class="preset-layout">
+        <div class="preset-list" role="group" aria-label="Lightfield presets">
+          <button type="button" class="preset-btn is-active" data-preset="calm">
+            <div>
+              <div class="preset-title">Calm Horizon</div>
+              <div class="preset-desc">Depth-weighted topographic ridge ribbons with wide atmospheric spacing.</div>
+            </div>
+            <span class="preset-meta">TOPOGRAPHIC / 22</span>
+          </button>
+
+          <button type="button" class="preset-btn" data-preset="surge">
+            <div>
+              <div class="preset-title">Signal Surge</div>
+              <div class="preset-desc">Dual-emitter harmonic interference field tuned for high-energy launches.</div>
+            </div>
+            <span class="preset-meta">INTERFERENCE / 32</span>
+          </button>
+
+          <button type="button" class="preset-btn" data-preset="meridian">
+            <div>
+              <div class="preset-title">Editorial Meridian</div>
+              <div class="preset-desc">Sparse sweeping longitudinal contours that bend smoothly around cursor gravity.</div>
+            </div>
+            <span class="preset-meta">MERIDIAN / 14</span>
+          </button>
+        </div>
+
+        <aside class="reactivity-card" aria-label="Token reactivity map">
+          <h3>CSS TOKEN TO SHADER LAYER MAP</h3>
+          <div class="token-rows">
+            <div class="token-row">
+              <span class="mono">--tf-accent</span>
+              <span class="token-role">Primary ridge crests &amp; impulse wave</span>
+            </div>
+            <div class="token-row">
+              <span class="mono">--tf-ink</span>
+              <span class="token-role">Secondary harmonic contour hairlines</span>
+            </div>
+            <div class="token-row">
+              <span class="mono">--tf-bg</span>
+              <span class="token-role">Ribbon depth fade &amp; dual-layer scrim</span>
+            </div>
+            <div class="token-row">
+              <span class="mono">--tf-accent-ink</span>
+              <span class="token-role">WCAG AA primary action legibility</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span><strong data-tf-brand>Prism Drift</strong> &middot; Zero-Dependency 2D Canvas Lightfield System</span>
+      <a href="#top">Return to Live Stage</a>
+    </div>
+  </footer>
+
   <script>
     const canvas = document.getElementById('field');
     const ctx = canvas.getContext('2d');
+    const stageEl = document.getElementById('top');
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let paused = prefersReduced;
+    let fieldMode = 'topographic';
     let density = 22;
-    let pointerX = 0.65;
-    let pointerY = 0.45;
+    let targetX = 0.68;
+    let targetY = 0.44;
+    let smoothX = 0.68;
+    let smoothY = 0.44;
+    let velMag = 0;
     let phase = 0;
     let impulse = 0;
+    let impulseRadius = 0;
     let rafId = 0;
+    let viewW = 1200;
+    let viewH = 720;
 
     function getVar(name) {
       return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     }
 
+    function hexToRgb(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+        return [0, 1, 2].map((i) => parseInt(cleaned[i] + cleaned[i], 16));
+      }
+      if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+        return [0, 2, 4].map((i) => parseInt(cleaned.slice(i, i + 2), 16));
+      }
+      return [9, 10, 15];
+    }
+
+    function rgbLuminance([r, g, b]) {
+      const [lr, lg, lb] = [r, g, b].map((c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    }
+
+    function rgba(rgb, alpha) {
+      return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha.toFixed(3) + ')';
+    }
+
+    function syncTokenReadouts() {
+      const bg = getVar('--tf-bg') || '#090a0f';
+      const accent = getVar('--tf-accent') || '#e85d2c';
+      const accentInk = getVar('--tf-accent-ink') || '#090a0f';
+      const bgRgb = hexToRgb(bg);
+      document.documentElement.style.setProperty('--tf-bg-rgb', bgRgb.join(', '));
+
+      document.getElementById('spec-mode').textContent = fieldMode;
+      document.getElementById('spec-density').textContent = density + ' layers';
+      document.getElementById('spec-res').textContent = Math.round(viewW) + 'x' + Math.round(viewH) + ' @' + Math.min(window.devicePixelRatio || 1, 2) + 'x';
+      document.getElementById('spec-bg').textContent = bg;
+      document.getElementById('spec-accent').textContent = accent;
+      document.getElementById('spec-accent-ink').textContent = accentInk;
+    }
+
+    function updateTelemetry() {
+      const status = paused ? 'PAUSED' : 'RUNNING';
+      document.getElementById('pointer-readout').textContent =
+        'X ' + smoothX.toFixed(2) + ' / Y ' + smoothY.toFixed(2) + ' \u00B7 ' + status;
+    }
+
     function resize() {
+      const rect = stageEl.getBoundingClientRect();
+      viewW = Math.max(rect.width, 320);
+      viewH = Math.max(rect.height, 480);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      syncTokenReadouts();
       drawFrame();
     }
 
     function drawFrame() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const bg = getVar('--tf-bg') || '#090a0f';
-      const accent = getVar('--tf-accent') || '#e85d2c';
-      const border = getVar('--tf-border') || '#262938';
+      const w = viewW;
+      const h = viewH;
+      const bgHex = getVar('--tf-bg') || '#090a0f';
+      const accentHex = getVar('--tf-accent') || '#e85d2c';
+      const inkHex = getVar('--tf-ink') || '#f4f3ee';
 
-      ctx.fillStyle = bg;
+      const bgRgb = hexToRgb(bgHex);
+      const accentRgb = hexToRgb(accentHex);
+      const inkRgb = hexToRgb(inkHex);
+      const isLight = rgbLuminance(bgRgb) > 0.42;
+
+      ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, w, h);
 
-      const ampBase = 24 + impulse * 34;
+      const step = Math.max(10, Math.round(w / 96));
+      const ampBase = 26 + impulse * 36 + velMag * 18;
+
+      if (fieldMode === 'meridian') {
+        const count = density;
+        for (let i = 0; i < count; i++) {
+          const t = i / Math.max(count - 1, 1);
+          const xBase = w * (0.06 + t * 0.92);
+          ctx.beginPath();
+          for (let y = 0; y <= h + step; y += step) {
+            const ny = y / h;
+            const dx = (xBase / w) - smoothX;
+            const dy = ny - smoothY;
+            const dist = Math.hypot(dx, dy);
+            const pull = Math.exp(-dist * dist * 7.5) * (46 + velMag * 32) * (dx >= 0 ? 1 : -1);
+            const shock = impulse > 0.02 ? Math.sin((dist - impulseRadius) * 18) * Math.exp(-Math.abs(dist - impulseRadius) * 6) * impulse * 22 : 0;
+            const wave =
+              Math.sin(ny * 4.4 + phase * 1.1 + i * 0.34) * (18 + t * 22) +
+              Math.cos(ny * 2.1 - phase * 0.6 + i * 0.19) * 12 +
+              pull + shock;
+            const x = xBase + wave;
+            if (y === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          const isAccent = i % 3 === 0 || i === count - 2;
+          ctx.strokeStyle = isAccent
+            ? rgba(accentRgb, isLight ? (0.28 + t * 0.44) : (0.24 + t * 0.56))
+            : rgba(inkRgb, isLight ? 0.14 : 0.16);
+          ctx.lineWidth = isAccent ? (1.1 + t * 1.1) : 0.9;
+          ctx.stroke();
+        }
+        return;
+      }
+
+      // Topographic & Interference modes: layered translucent filled ridge ribbons + crisp crests
       for (let i = 0; i < density; i++) {
         const t = i / Math.max(density - 1, 1);
-        const yBase = h * (0.12 + t * 0.78);
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 18) {
+        const yBase = h * (0.11 + t * 0.82);
+        const isAccent = fieldMode === 'interference' ? (i % 2 === 0) : (i % 3 === 0 || i === density - 1);
+
+        const pts = [];
+        for (let x = 0; x <= w + step; x += step) {
           const nx = x / w;
-          const dist = Math.hypot(nx - pointerX, (yBase / h) - pointerY);
-          const pull = Math.max(0, 1 - dist * 2.1) * 32;
-          const wave =
-            Math.sin(nx * 5.2 + phase + i * 0.32) * ampBase * (0.4 + t * 0.6) +
-            Math.cos(nx * 2.8 - phase * 0.7 + i * 0.18) * 14 -
-            pull;
-          const y = yBase + wave;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          const dx = nx - smoothX;
+          const dy = (yBase / h) - smoothY;
+          const dist = Math.hypot(dx, dy);
+          const gravity = Math.exp(-dist * dist * 6.4) * (44 + velMag * 38);
+          const shock = impulse > 0.02
+            ? Math.sin((dist - impulseRadius) * 20) * Math.exp(-Math.abs(dist - impulseRadius) * 5.5) * impulse * 28
+            : 0;
+
+          let wave;
+          if (fieldMode === 'interference') {
+            const d1 = Math.hypot(nx - 0.32, (yBase / h) - 0.46);
+            const d2 = Math.hypot(nx - smoothX, (yBase / h) - smoothY);
+            wave =
+              Math.sin(d1 * 15 - phase * 1.35 + i * 0.16) * (ampBase * 0.52) +
+              Math.cos(d2 * 13 - phase * 1.15 - i * 0.14) * (ampBase * 0.48) -
+              gravity * 0.45 + shock;
+          } else {
+            wave =
+              Math.sin(nx * 4.8 + phase + i * 0.31) * ampBase * (0.42 + t * 0.65) +
+              Math.cos(nx * 2.35 - phase * 0.68 + i * 0.21) * (14 + t * 12) +
+              Math.sin(nx * 8.6 + phase * 0.45 - i * 0.17) * 6 -
+              gravity + shock;
+          }
+          pts.push([x, yBase + wave]);
         }
-        const isAccentLine = i % 3 === 0;
-        ctx.strokeStyle = isAccentLine ? accent : border;
-        ctx.globalAlpha = isAccentLine ? 0.25 + t * 0.42 : 0.35;
-        ctx.lineWidth = isAccentLine ? 1.5 : 1;
+
+        // Translucent filled topographic ribbon band beneath accent layers
+        if (isAccent) {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let p = 1; p < pts.length; p++) ctx.lineTo(pts[p][0], pts[p][1]);
+          ctx.lineTo(w, yBase + 92);
+          ctx.lineTo(0, yBase + 92);
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(0, yBase - 36, 0, yBase + 92);
+          grad.addColorStop(0, rgba(accentRgb, isLight ? (0.09 + t * 0.09) : (0.11 + t * 0.12)));
+          grad.addColorStop(1, rgba(bgRgb, 0));
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        // Crisp contour crest stroke
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let p = 1; p < pts.length; p++) ctx.lineTo(pts[p][0], pts[p][1]);
+        ctx.strokeStyle = isAccent
+          ? rgba(accentRgb, isLight ? (0.34 + t * 0.46) : (0.28 + t * 0.58))
+          : rgba(inkRgb, isLight ? (0.1 + t * 0.12) : (0.11 + t * 0.16));
+        ctx.lineWidth = isAccent ? (1.15 + t * 1.15) : (0.8 + t * 0.4);
         ctx.stroke();
       }
-      ctx.globalAlpha = 1;
     }
 
     function tick() {
       if (paused) return;
-      phase += 0.014;
-      impulse *= 0.94;
+      const dx = targetX - smoothX;
+      const dy = targetY - smoothY;
+      smoothX += dx * 0.08;
+      smoothY += dy * 0.08;
+      velMag = Math.min(1.5, Math.hypot(dx, dy) * 14);
+
+      phase += 0.015;
+      if (impulse > 0.005) {
+        impulse *= 0.95;
+        impulseRadius += 0.016;
+      } else {
+        impulse = 0;
+        impulseRadius = 0;
+      }
+
       drawFrame();
+      updateTelemetry();
       rafId = requestAnimationFrame(tick);
     }
 
     const pauseBtn = document.getElementById('pause-btn');
+    const pauseLabel = document.getElementById('pause-label');
     function syncPauseBtn() {
       pauseBtn.setAttribute('aria-pressed', String(paused));
-      pauseBtn.textContent = paused ? 'Resume Motion' : 'Pause Motion';
+      pauseLabel.textContent = paused ? 'Resume Motion' : 'Pause Motion';
+      updateTelemetry();
     }
     syncPauseBtn();
 
@@ -209,33 +920,122 @@
       else cancelAnimationFrame(rafId);
     });
 
-    document.querySelectorAll('[data-density]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        density = Number(btn.dataset.density);
-        document.querySelectorAll('[data-density]').forEach(b => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        drawFrame();
+    function setMode(mode) {
+      fieldMode = mode;
+      document.querySelectorAll('[data-mode]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
       });
+      syncTokenReadouts();
+      drawFrame();
+    }
+
+    function setDensity(d) {
+      density = d;
+      document.querySelectorAll('[data-density]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(Number(b.dataset.density) === d));
+      });
+      syncTokenReadouts();
+      drawFrame();
+    }
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('[data-density]').forEach((btn) => {
+      btn.addEventListener('click', () => setDensity(Number(btn.dataset.density)));
     });
 
     const noteEl = document.getElementById('action-note');
-    document.getElementById('pulse-wave-btn').addEventListener('click', () => {
+    function triggerImpulse(note) {
       impulse = 1.25;
+      impulseRadius = 0.05;
       drawFrame();
-      noteEl.textContent = 'Wave impulse triggered across ' + density + ' contour lines.';
+      noteEl.textContent = note || ('Impulse wave dispatched across ' + density + ' ' + fieldMode + ' layers.');
+    }
+
+    document.getElementById('pulse-wave-btn').addEventListener('click', () => triggerImpulse());
+
+    // Expandable Technical Spec Drawer
+    const specToggleBtn = document.getElementById('spec-toggle-btn');
+    const specDrawer = document.getElementById('spec-drawer');
+    const closeSpecBtn = document.getElementById('close-spec-btn');
+
+    function setSpecDrawer(open) {
+      specDrawer.hidden = !open;
+      specToggleBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        syncTokenReadouts();
+        document.getElementById('copy-spec-btn').focus();
+      }
+    }
+
+    specToggleBtn.addEventListener('click', () => setSpecDrawer(specDrawer.hidden));
+    closeSpecBtn.addEventListener('click', () => {
+      setSpecDrawer(false);
+      specToggleBtn.focus();
     });
-    document.getElementById('copy-note-btn').addEventListener('click', () => {
-      noteEl.textContent = 'Active canvas reads --tf-accent (' + getVar('--tf-accent') + ') live with zero WebGL dependencies.';
+
+    document.getElementById('copy-spec-btn').addEventListener('click', (e) => {
+      const snippet = [
+        ':root {',
+        '  --tf-bg: ' + getVar('--tf-bg') + ';',
+        '  --tf-surface: ' + getVar('--tf-surface') + ';',
+        '  --tf-ink: ' + getVar('--tf-ink') + ';',
+        '  --tf-accent: ' + getVar('--tf-accent') + ';',
+        '  --tf-accent-ink: ' + getVar('--tf-accent-ink') + ';',
+        '}',
+        '/* Prism Drift: mode=' + fieldMode + ', density=' + density + ' */'
+      ].join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(snippet).catch(() => {});
+      }
+      e.currentTarget.textContent = 'Copied';
+      noteEl.textContent = 'Copied live CSS token and canvas configuration to clipboard.';
+      setTimeout(() => { document.getElementById('copy-spec-btn').textContent = 'Copy Token Spec'; }, 1500);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !specDrawer.hidden) {
+        setSpecDrawer(false);
+        specToggleBtn.focus();
+      }
+    });
+
+    // Below-the-fold Presets
+    const PRESETS = {
+      calm: { mode: 'topographic', density: 22, label: 'Applied Calm Horizon preset (Topographic, 22 layers).' },
+      surge: { mode: 'interference', density: 32, label: 'Applied Signal Surge preset (Interference, 32 layers).' },
+      meridian: { mode: 'meridian', density: 14, label: 'Applied Editorial Meridian preset (Meridian, 14 layers).' }
+    };
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        setMode(p.mode);
+        setDensity(p.density);
+        triggerImpulse(p.label);
+        window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      });
     });
 
     window.addEventListener('pointermove', (e) => {
-      pointerX = e.clientX / Math.max(window.innerWidth, 1);
-      pointerY = e.clientY / Math.max(window.innerHeight, 1);
-      if (paused) drawFrame();
+      const rect = stageEl.getBoundingClientRect();
+      targetX = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(rect.width, 1)));
+      targetY = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(rect.height, 1)));
+      if (paused) {
+        smoothX = targetX;
+        smoothY = targetY;
+        drawFrame();
+        updateTelemetry();
+      }
     });
 
     window.addEventListener('resize', resize);
 
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Contract
     window.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
@@ -260,14 +1060,14 @@
           if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
         }
         if (p.brandName) {
-          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
         }
+        syncTokenReadouts();
         drawFrame();
       }
       if (msg.type === 'TASTEFILE_REPLAY') {
         phase = 0;
-        impulse = 1.4;
-        drawFrame();
+        triggerImpulse('Replayed lightfield phase and wave impulse.');
       }
     });
 

@@ -13,29 +13,29 @@ export async function GET(
     return NextResponse.json({ error: "Design not found" }, { status: 404 });
   }
 
-  const isFree = design.meta.tier === "free";
-  const designMd = isFree
-    ? compileDesignExport(design, "design-md", "nextjs-tailwind", DEFAULT_REMIX_STATE)
-        .content
-    : null;
-  const tokensCss = isFree
-    ? compileDesignExport(design, "css-tokens", "nextjs-tailwind", DEFAULT_REMIX_STATE)
-        .content
-    : null;
+  const designMd = compileDesignExport(
+    design,
+    "design-md",
+    "nextjs-tailwind",
+    DEFAULT_REMIX_STATE
+  ).content;
+  const tokensCss = compileDesignExport(
+    design,
+    "css-tokens",
+    "nextjs-tailwind",
+    DEFAULT_REMIX_STATE
+  ).content;
 
   return NextResponse.json({
     registryVersion: "1.0",
     slug: design.meta.slug,
     title: design.meta.title,
-    tier: design.meta.tier,
     category: design.meta.category,
+    themeMode: design.meta.themeMode,
     tokens: design.tokens,
-    files: isFree
-      ? [
-          { path: "DESIGN.md", content: designMd },
-          { path: `${slug}-tokens.css`, content: tokensCss },
-        ]
-      : [],
-    requiresAuth: !isFree,
+    files: [
+      { path: "DESIGN.md", content: designMd },
+      { path: `${slug}-tokens.css`, content: tokensCss },
+    ],
   });
 }

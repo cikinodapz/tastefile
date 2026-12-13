@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pulse Ops Console Preview</title>
+  <title>Pulse Ops | Worker Queue &amp; Telemetry Console</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <style>
     :root {
       --tf-bg: #0d0f12;
@@ -17,294 +17,1490 @@
       --tf-accent-ink: #08150e;
       --tf-border: #252b36;
       --tf-radius: 6px;
-      --tf-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --tf-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --tf-font-mono: 'IBM Plex Mono', monospace;
-      --tf-danger: #f06060;
+      --tf-font-display: 'Figtree', system-ui, sans-serif;
+      --tf-font-body: 'Figtree', system-ui, sans-serif;
+      --tf-font-mono: 'JetBrains Mono', monospace;
+      --tf-danger: #f26c6c;
       --tf-warn: #eab308;
+      --tf-danger-border: rgba(242, 108, 108, 0.45);
+      --tf-warn-border: rgba(234, 179, 8, 0.45);
+      --tf-hover: rgba(255, 255, 255, 0.05);
+      --tf-selected: rgba(255, 255, 255, 0.08);
+      --tf-scrim: rgba(0, 0, 0, 0.62);
+      --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: var(--tf-bg); color: var(--tf-ink);
-      font-family: var(--tf-font-body); font-size: 0.9rem; line-height: 1.5;
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 0.9rem;
+      line-height: 1.5;
       min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 180ms ease, color 180ms ease;
     }
-    button, input { font: inherit; color: inherit; }
-    button { cursor: pointer; }
-    button:focus-visible, input:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
-    .shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns 180ms ease; }
-    .shell.is-collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+
+    button, input, select { font: inherit; color: inherit; }
+    button, a[href], select { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--tf-font-mono);
+      font-variant-numeric: tabular-nums slashed-zero;
+    }
+
+    /* App Shell Layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      min-height: 100vh;
+      transition: grid-template-columns 180ms var(--tf-ease);
+    }
+    .shell.is-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Left Navigation Rail */
     aside.rail {
-      background: var(--tf-surface); border-right: 1px solid var(--tf-border);
-      padding: 16px 12px; display: flex; flex-direction: column; gap: 18px;
+      background: var(--tf-surface);
+      border-right: 1px solid var(--tf-border);
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      z-index: 40;
     }
-    .rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
-    .brand { font-family: var(--tf-font-display); font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; }
-    .shell.is-collapsed .brand-text, .shell.is-collapsed .nav-label, .shell.is-collapsed .group-title { display: none; }
+    .rail-top { display: grid; gap: 18px; }
+    .rail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--tf-font-display);
+      font-weight: 700;
+      font-size: 1.02rem;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--tf-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--tf-accent);
+    }
+    .shell.is-collapsed .brand-text,
+    .shell.is-collapsed .nav-label,
+    .shell.is-collapsed .nav-count,
+    .shell.is-collapsed .group-title,
+    .shell.is-collapsed .rail-foot-text {
+      display: none;
+    }
+    .shell.is-collapsed .rail-head {
+      justify-content: center;
+    }
+    .shell.is-collapsed .brand {
+      display: none;
+    }
+    .shell.is-collapsed .nav-btn {
+      justify-content: center;
+      padding: 0;
+    }
+
     .icon-btn {
-      background: transparent; border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center;
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       color: var(--tf-muted);
+      transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
     }
-    .icon-btn:hover { color: var(--tf-ink); border-color: var(--tf-muted); }
+    .icon-btn:hover {
+      color: var(--tf-ink);
+      border-color: var(--tf-muted);
+      background: var(--tf-hover);
+    }
+
     .group-title {
-      font-family: var(--tf-font-mono); font-size: 0.68rem; letter-spacing: 0.06em;
-      color: var(--tf-muted); padding: 0 8px 6px; text-transform: uppercase;
+      font-family: var(--tf-font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: var(--tf-muted);
+      padding: 0 10px 6px;
+      text-transform: uppercase;
     }
     .nav-group { display: grid; gap: 4px; }
     .nav-btn {
-      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
-      background: transparent; border: 1px solid transparent; border-radius: var(--tf-radius);
-      padding: 9px 10px; color: var(--tf-muted); position: relative; min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--tf-radius);
+      padding: 8px 10px;
+      color: var(--tf-muted);
+      position: relative;
+      min-height: 44px;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
     }
-    .nav-btn:hover { color: var(--tf-ink); background: rgba(128,128,128,0.08); }
+    .nav-btn:hover {
+      color: var(--tf-ink);
+      background: var(--tf-hover);
+    }
     .nav-btn.is-active {
-      color: var(--tf-ink); font-weight: 600;
-      background: rgba(128,128,128,0.12); border-color: var(--tf-border);
+      color: var(--tf-ink);
+      font-weight: 600;
+      background: var(--tf-selected);
+      border-color: var(--tf-border);
     }
     .nav-btn.is-active::before {
-      content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
-      background: var(--tf-accent); border-radius: 2px;
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      background: var(--tf-accent);
+      border-radius: 2px;
     }
-    .mono { font-family: var(--tf-font-mono); font-variant-numeric: tabular-nums; }
-    main { padding: clamp(16px, 3vw, 28px); min-width: 0; display: grid; gap: 18px; align-content: start; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .topbar h1 { font-family: var(--tf-font-display); font-size: 1.3rem; font-weight: 600; }
-    .topbar p { font-size: 0.82rem; color: var(--tf-muted); }
+    .nav-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .nav-count {
+      margin-left: auto;
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--tf-border);
+      color: var(--tf-muted);
+    }
+    .nav-count.has-alert {
+      color: var(--tf-danger);
+      border-color: var(--tf-danger-border);
+    }
+
+    .rail-foot {
+      border-top: 1px solid var(--tf-border);
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+    }
+
+    .rail-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--tf-scrim);
+      z-index: 35;
+    }
+    .rail-backdrop.is-open { display: block; }
+
+    /* Main Workspace Column */
+    .main-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    main {
+      padding: clamp(16px, 2.8vw, 26px);
+      min-width: 0;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+      flex: 1;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 14px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar h1 {
+      font-family: var(--tf-font-display);
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+    .topbar p {
+      font-size: 0.82rem;
+      color: var(--tf-muted);
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .mobile-menu-btn { display: none; }
-    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: filter 140ms ease;
+    }
+    .btn-primary:hover { filter: brightness(0.92); }
+
+    .btn-ghost {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--tf-muted);
+      background: var(--tf-hover);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--tf-danger);
+      border: 1px solid var(--tf-danger-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-danger-ghost:hover {
+      background: var(--tf-hover);
+    }
+
+    .btn-compact {
+      min-height: 40px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    /* Question-Driven Stepped Throughput Strip */
+    .telemetry-strip {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+    }
+    .telemetry-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 10px;
+    }
+    .telemetry-head h2 {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .telemetry-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: 62px;
+    }
+    .bucket-bar { cursor: pointer; }
+    .bucket-readout {
+      min-width: 178px;
+      border-left: 1px solid var(--tf-border);
+      padding-left: 14px;
+      display: grid;
+      gap: 4px;
+    }
+    .bucket-readout-val {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .bucket-readout-sub {
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+    }
+
+    /* Controls & Tabs */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .tab {
-      background: var(--tf-surface); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 7px 12px; font-size: 0.82rem; color: var(--tf-muted); min-height: 38px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--tf-muted);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .tab.is-active { border-color: var(--tf-accent); color: var(--tf-ink); font-weight: 600; }
+    .tab:hover { color: var(--tf-ink); border-color: var(--tf-muted); }
+    .tab[aria-selected="true"] {
+      border-color: var(--tf-accent);
+      color: var(--tf-ink);
+      font-weight: 600;
+      background: var(--tf-selected);
+    }
+    .search-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .search {
-      background: var(--tf-surface); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 8px 12px; min-width: 210px; font-size: 0.84rem;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 12px;
+      min-width: 220px;
+      min-height: 44px;
+      font-size: 0.84rem;
     }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+
+    /* Workspace Panels & Tables */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.72fr) minmax(290px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
     .panel {
-      background: var(--tf-surface); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); overflow: hidden;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
     }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th {
-      text-align: left; font-family: var(--tf-font-mono); font-size: 0.72rem;
-      color: var(--tf-muted); padding: 11px 14px; border-bottom: 1px solid var(--tf-border);
+      text-align: left;
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--tf-border);
       font-weight: 500;
+      white-space: nowrap;
     }
-    td { padding: 12px 14px; border-bottom: 1px solid var(--tf-border); vertical-align: middle; }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--tf-border);
+      vertical-align: middle;
+    }
     tr:last-child td { border-bottom: none; }
-    tr.is-selected td { background: rgba(128,128,128,0.09); }
+    tbody tr:hover td { background: var(--tf-hover); }
+    tbody tr.is-selected td { background: var(--tf-selected); }
+
     .badge {
-      display: inline-flex; align-items: center; gap: 6px; font-family: var(--tf-font-mono);
-      font-size: 0.74rem; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--tf-border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--tf-border);
+      white-space: nowrap;
     }
-    .badge-failed { color: var(--tf-danger); border-color: rgba(240,96,96,0.4); }
-    .badge-retrying { color: var(--tf-warn); border-color: rgba(234,179,8,0.4); }
+    .badge-failed { color: var(--tf-danger); border-color: var(--tf-danger-border); }
+    .badge-retrying { color: var(--tf-warn); border-color: var(--tf-warn-border); }
     .badge-healthy { color: var(--tf-accent); border-color: var(--tf-accent); }
-    .btn-retry {
-      background: var(--tf-accent); color: var(--tf-accent-ink); border: none;
-      border-radius: var(--tf-radius); padding: 6px 11px; font-size: 0.78rem; font-weight: 600;
-      min-height: 34px;
+    .badge-muted { color: var(--tf-muted); border-color: var(--tf-border); }
+
+    /* Inspector Panel */
+    .inspector {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
     }
-    .btn-ghost {
-      background: transparent; color: var(--tf-ink); border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius); padding: 6px 10px; font-size: 0.78rem; min-height: 34px;
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .inspector { padding: 16px; display: grid; gap: 14px; }
-    .inspector h2 { font-size: 0.96rem; font-weight: 600; }
+    .inspector h2 {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    .insp-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 8px;
+    }
+    .insp-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--tf-radius);
+      padding: 6px 10px;
+      min-height: 38px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+    }
+    .insp-tab:hover { color: var(--tf-ink); }
+    .insp-tab[aria-selected="true"] {
+      color: var(--tf-ink);
+      border-color: var(--tf-border);
+      background: var(--tf-bg);
+      font-weight: 600;
+    }
     .code-box {
-      background: var(--tf-bg); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
-      padding: 12px; font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-muted);
-      white-space: pre-wrap; word-break: break-word;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 12px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.75rem;
+      color: var(--tf-ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.55;
+      max-height: 220px;
+      overflow-y: auto;
     }
-    .empty-state { padding: 36px 20px; text-align: center; display: grid; gap: 10px; justify-items: center; }
-    .empty-state p { color: var(--tf-muted); font-size: 0.86rem; }
-    .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
-    @media (max-width: 900px) {
+    .attempt-list {
+      display: grid;
+      gap: 8px;
+      list-style: none;
+    }
+    .attempt-row {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .inspector-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* States: Empty, Loading Skeleton, Feed Error */
+    .state-box {
+      padding: 34px 20px;
+      text-align: center;
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+    .state-box p { color: var(--tf-muted); font-size: 0.85rem; max-width: 44ch; }
+    .error-banner {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-danger-border);
+      border-radius: var(--tf-radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .error-banner strong { color: var(--tf-danger); font-size: 0.86rem; }
+    .error-banner p { color: var(--tf-muted); font-size: 0.8rem; }
+
+    .skeleton-rows {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .skeleton-line {
+      height: 36px;
+      border-radius: var(--tf-radius);
+      background: var(--tf-hover);
+      border: 1px solid var(--tf-border);
+    }
+
+    /* Footer Keyboard Hint Bar */
+    footer.console-footer {
+      border-top: 1px solid var(--tf-border);
+      padding: 12px clamp(16px, 2.8vw, 26px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--tf-muted);
+      background: var(--tf-surface);
+    }
+    .kbd-hints {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    kbd {
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border: 1px solid var(--tf-border);
+      border-radius: 3px;
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+    }
+
+    .sr-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    @media (max-width: 1040px) {
       .workspace { grid-template-columns: 1fr; }
+      .telemetry-strip { grid-template-columns: 1fr; }
+      .bucket-readout {
+        border-left: none;
+        border-top: 1px solid var(--tf-border);
+        padding-left: 0;
+        padding-top: 10px;
+      }
     }
-    @media (max-width: 720px) {
+    @media (max-width: 860px) {
       .shell, .shell.is-collapsed { grid-template-columns: 1fr; }
-      aside.rail { display: none; position: fixed; inset: 0 auto 0 0; width: 240px; z-index: 30; }
+      aside.rail {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 260px;
+        z-index: 50;
+      }
       aside.rail.is-mobile-open { display: flex; }
+      .shell.is-collapsed .brand,
+      .shell.is-collapsed .brand-text,
+      .shell.is-collapsed .nav-label,
+      .shell.is-collapsed .nav-count,
+      .shell.is-collapsed .group-title,
+      .shell.is-collapsed .rail-foot-text {
+        display: revert;
+      }
+      .shell.is-collapsed .nav-btn { justify-content: flex-start; padding: 8px 10px; }
       .mobile-menu-btn { display: inline-flex; }
+      .btn-compact, .insp-tab { min-height: 44px; }
+      .search { width: 100%; min-width: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="shell" id="shell">
+    <div class="rail-backdrop" id="rail-backdrop"></div>
+
     <aside class="rail" id="rail" aria-label="Console navigation">
-      <div class="rail-head">
-        <span class="brand"><span class="brand-text" data-tf-brand>Pulse Ops</span></span>
-        <button type="button" class="icon-btn" id="collapse-btn" aria-expanded="true" aria-label="Toggle sidebar">||</button>
-      </div>
-      <div>
-        <div class="group-title">Operations</div>
-        <div class="nav-group">
-          <button type="button" class="nav-btn is-active" data-nav="queue"><span class="mono">01</span><span class="nav-label">Job Queue</span></button>
-          <button type="button" class="nav-btn" data-nav="workers"><span class="mono">02</span><span class="nav-label">Workers</span></button>
-          <button type="button" class="nav-btn" data-nav="deadletter"><span class="mono">03</span><span class="nav-label">Dead Letters</span></button>
+      <div class="rail-top">
+        <div class="rail-head">
+          <span class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M2 9h3l2-5 2.5 8 1.5-3H14" />
+              </svg>
+            </span>
+            <span class="brand-text" data-tf-brand>Pulse Ops</span>
+          </span>
+          <button type="button" class="icon-btn" id="collapse-btn" aria-expanded="true" aria-label="Collapse navigation rail" title="Collapse navigation rail">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+              <line x1="6" y1="2.5" x2="6" y2="13.5" />
+            </svg>
+          </button>
         </div>
+
+        <nav aria-label="Operations views">
+          <div class="group-title">Operations</div>
+          <div class="nav-group">
+            <button type="button" class="nav-btn is-active" data-nav="queue" aria-label="Job Queue" title="Job Queue" aria-current="page">
+              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="3" rx="0.8" />
+                <rect x="2" y="6.8" width="12" height="3" rx="0.8" />
+                <rect x="2" y="11" width="8" height="2.5" rx="0.8" />
+              </svg>
+              <span class="nav-label">Job Queue</span>
+              <span class="nav-count has-alert" id="nav-count-failed">2</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-nav="workers" aria-label="Workers" title="Workers">
+              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="0.8" />
+                <rect x="9" y="2.5" width="4.5" height="4.5" rx="0.8" />
+                <rect x="2.5" y="9" width="4.5" height="4.5" rx="0.8" />
+                <rect x="9" y="9" width="4.5" height="4.5" rx="0.8" />
+              </svg>
+              <span class="nav-label">Workers</span>
+              <span class="nav-count" id="nav-count-workers">4</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-nav="deadletter" aria-label="Dead Letters" title="Dead Letters">
+              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2.5 4h11v8.5h-11z" />
+                <path d="M6 6.8l4 3m0-3l-4 3" />
+              </svg>
+              <span class="nav-label">Dead Letters</span>
+              <span class="nav-count" id="nav-count-dlq">2</span>
+            </button>
+          </div>
+        </nav>
+
+        <nav aria-label="System views">
+          <div class="group-title">System</div>
+          <div class="nav-group">
+            <button type="button" class="nav-btn" data-nav="webhooks" aria-label="Webhooks" title="Webhooks">
+              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="4.5" cy="4.5" r="2" />
+                <circle cx="11.5" cy="4.5" r="2" />
+                <circle cx="8" cy="11.5" r="2" />
+                <path d="M6.2 5.4l1.3 4.2M9.8 5.4l-1.3 4.2" />
+              </svg>
+              <span class="nav-label">Webhooks</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-nav="audit" aria-label="Audit Log" title="Audit Log">
+              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 3h10v10H3z" />
+                <path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" />
+              </svg>
+              <span class="nav-label">Audit Log</span>
+              <span class="nav-count" id="nav-count-audit">3</span>
+            </button>
+          </div>
+        </nav>
       </div>
-      <div>
-        <div class="group-title">System</div>
-        <div class="nav-group">
-          <button type="button" class="nav-btn" data-nav="webhooks"><span class="mono">04</span><span class="nav-label">Webhooks</span></button>
-          <button type="button" class="nav-btn" data-nav="audit"><span class="mono">05</span><span class="nav-label">Audit Log</span></button>
-        </div>
+
+      <div class="rail-foot">
+        <span class="mono rail-foot-text">CLUSTER / EU-CENTRAL</span>
+        <span class="mono" style="color: var(--tf-accent);">SYNC</span>
       </div>
     </aside>
 
-    <main>
-      <div class="topbar">
-        <div>
-          <h1 id="view-title">Job Queue: Triage &amp; Retry</h1>
-          <p>Sample worker telemetry for interactive console preview. Select a row or retry failed jobs directly.</p>
+    <div class="main-col">
+      <main>
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="btn-ghost mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="rail" aria-label="Open navigation menu">Menu</button>
+            <div>
+              <h1 id="view-title">Job Queue: Triage &amp; Retry</h1>
+              <p id="view-subtitle">Illustrative operator telemetry. Select a job row to inspect traces or dispatch retries.</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions" id="topbar-actions">
+            <button type="button" class="btn-ghost" id="sync-btn">Sync Queue</button>
+            <button type="button" class="btn-ghost" id="simulate-err-btn" aria-pressed="false">Simulate Feed Error</button>
+            <button type="button" class="btn-primary" id="retry-all-btn">Retry All Failed</button>
+          </div>
+        </header>
+
+        <div id="error-slot"></div>
+        <div id="workspace-root"></div>
+        <div class="sr-live" id="live-status" aria-live="polite"></div>
+      </main>
+
+      <footer class="console-footer">
+        <span><strong data-tf-brand>Pulse Ops</strong> &middot; Operator Telemetry Shell (Illustrative dataset)</span>
+        <div class="kbd-hints">
+          <span><kbd>J</kbd> / <kbd>K</kbd> Select row</span>
+          <span><kbd>R</kbd> Retry failed</span>
+          <span><kbd>/</kbd> Filter</span>
+          <span><kbd>Esc</kbd> Close menu</span>
         </div>
-        <button type="button" class="btn-ghost mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation">Menu</button>
-      </div>
-
-      <div class="controls">
-        <div class="tabs" role="tablist" id="status-tabs"></div>
-        <input type="search" id="search-input" class="search" placeholder="Filter job ID or queue..." aria-label="Filter jobs" />
-      </div>
-
-      <div class="workspace">
-        <section class="panel" aria-label="Queue records">
-          <div class="table-wrap" id="table-container"></div>
-        </section>
-
-        <aside class="panel inspector" id="inspector" aria-label="Job diagnostic inspector"></aside>
-      </div>
-      <div class="sr-live" id="live-status" aria-live="polite"></div>
-    </main>
+      </footer>
+    </div>
   </div>
 
   <script>
-    const jobs = [
-      { id: 'job_8841', queue: 'billing.webhook', status: 'failed', reason: 'Upstream 504 timeout on invoice sync', duration: '4.82s', payload: '{\n  "event": "invoice.paid",\n  "attempt": 3,\n  "timeoutMs": 4500\n}' },
-      { id: 'job_8840', queue: 'export.design', status: 'failed', reason: 'Token schema mismatch in custom preset', duration: '0.64s', payload: '{\n  "slug": "meridian-wealth",\n  "error": "INVALID_HEX_CHANNEL"\n}' },
-      { id: 'job_8839', queue: 'email.digest', status: 'retrying', reason: 'SMTP rate limit backoff (attempt 2)', duration: '1.21s', payload: '{\n  "batch": "weekly-release",\n  "backoffSec": 15\n}' },
-      { id: 'job_8838', queue: 'cdn.purge', status: 'healthy', reason: 'Completed cleanly across 4 edge nodes', duration: '0.28s', payload: '{\n  "zone": "assets-r2",\n  "purgedKeys": 14\n}' },
-      { id: 'job_8837', queue: 'search.index', status: 'healthy', reason: 'Catalog index rebuilt without diff errors', duration: '0.91s', payload: '{\n  "documents": 6,\n  "locale": "en,id"\n}' }
+    const INITIAL_JOBS = [
+      {
+        id: 'job_8841',
+        queue: 'billing.webhook',
+        status: 'failed',
+        reason: 'Upstream 504 timeout on invoice sync',
+        duration: '4.82s',
+        payload: '{\n  "event": "invoice.paid",\n  "invoiceId": "inv_00942",\n  "attempt": 3,\n  "timeoutMs": 4500\n}',
+        trace: 'GatewayTimeoutError: POST https://ledger.internal/v2/sync timed out after 4500ms\n  at dispatchWebhook (workers/billing.ts:114:11)\n  at processJob (runtime/queue.ts:82:18)',
+        attempts: [
+          { n: 'Attempt 1', at: '12:04:11 UTC', status: 'failed', note: '504 Gateway Timeout (4.51s)' },
+          { n: 'Attempt 2', at: '12:05:26 UTC', status: 'failed', note: '504 Gateway Timeout (4.68s)' },
+          { n: 'Attempt 3', at: '12:07:40 UTC', status: 'failed', note: '504 Gateway Timeout (4.82s)' }
+        ]
+      },
+      {
+        id: 'job_8840',
+        queue: 'export.design',
+        status: 'failed',
+        reason: 'Token schema mismatch in custom preset',
+        duration: '0.64s',
+        payload: '{\n  "slug": "meridian-wealth",\n  "target": "tokens.json",\n  "error": "INVALID_HEX_CHANNEL"\n}',
+        trace: 'SchemaValidationError: Expected 6-digit hex for accent channel\n  at parseTokens (compiler/schema.ts:48:9)\n  at runExport (workers/export.ts:39:14)',
+        attempts: [
+          { n: 'Attempt 1', at: '12:02:09 UTC', status: 'failed', note: 'INVALID_HEX_CHANNEL (0.64s)' }
+        ]
+      },
+      {
+        id: 'job_8839',
+        queue: 'email.digest',
+        status: 'retrying',
+        reason: 'SMTP rate limit backoff (attempt 2)',
+        duration: '1.21s',
+        payload: '{\n  "batch": "weekly-release",\n  "recipients": 42,\n  "backoffSec": 15\n}',
+        trace: 'RateLimitNotice: 429 Too Many Requests from smtp-relay-02\n  scheduled automatic retry in 15s',
+        attempts: [
+          { n: 'Attempt 1', at: '12:06:02 UTC', status: 'failed', note: '429 SMTP throttle (1.18s)' },
+          { n: 'Attempt 2', at: '12:06:18 UTC', status: 'retrying', note: 'Queued with 15s backoff' }
+        ]
+      },
+      {
+        id: 'job_8838',
+        queue: 'cdn.purge',
+        status: 'healthy',
+        reason: 'Completed cleanly across 4 edge nodes',
+        duration: '0.28s',
+        payload: '{\n  "zone": "assets-r2",\n  "purgedKeys": 14,\n  "edgeAck": 4\n}',
+        trace: 'OK: All 4 edge regions confirmed cache invalidation within 280ms.',
+        attempts: [
+          { n: 'Attempt 1', at: '12:01:44 UTC', status: 'healthy', note: '200 OK (0.28s)' }
+        ]
+      },
+      {
+        id: 'job_8837',
+        queue: 'search.index',
+        status: 'healthy',
+        reason: 'Catalog index rebuilt without diff errors',
+        duration: '0.91s',
+        payload: '{\n  "documents": 6,\n  "locale": "en,id",\n  "checksum": "sha256:9f2a"\n}',
+        trace: 'OK: Reindexed 6 documents with 0 schema warnings.',
+        attempts: [
+          { n: 'Attempt 1', at: '11:58:12 UTC', status: 'healthy', note: '200 OK (0.91s)' }
+        ]
+      }
     ];
 
+    let jobs = structuredClone(INITIAL_JOBS);
+    let workers = [
+      { id: 'worker-eu-01', queue: 'billing.webhook', load: '6 / 8', heartbeat: '2s ago', status: 'active' },
+      { id: 'worker-eu-02', queue: 'export.design', load: '3 / 8', heartbeat: '1s ago', status: 'active' },
+      { id: 'worker-us-03', queue: 'email.digest', load: '4 / 6', heartbeat: '4s ago', status: 'draining' },
+      { id: 'worker-us-04', queue: 'cdn.purge, search.index', load: '2 / 8', heartbeat: '1s ago', status: 'active' }
+    ];
+    let deadLetters = [
+      { id: 'dlq_4109', queue: 'billing.webhook', reason: 'Max 5 retries exceeded (503 Service Unavailable)', failedAt: '11:42 UTC', payload: '{"invoiceId":"inv_00891","retries":5}' },
+      { id: 'dlq_4104', queue: 'export.design', reason: 'Corrupted UTF-8 stream on source bundle', failedAt: '10:19 UTC', payload: '{"bundleId":"bnd_204","bytes":0}' }
+    ];
+    let webhooks = [
+      { id: 'wh_902', endpoint: 'https://ledger.internal/v2/sync', event: 'invoice.paid', http: 504, latency: '4502ms', status: 'failed' },
+      { id: 'wh_901', endpoint: 'https://hooks.internal/releases', event: 'export.completed', http: 200, latency: '142ms', status: 'healthy' },
+      { id: 'wh_900', endpoint: 'https://hooks.internal/alerts', event: 'worker.draining', http: 200, latency: '98ms', status: 'healthy' },
+      { id: 'wh_899', endpoint: 'https://ledger.internal/v2/sync', event: 'invoice.voided', http: 502, latency: '812ms', status: 'failed' }
+    ];
+    let auditLog = [
+      { time: '12:07:40', actor: 'system', action: 'job.failed', target: 'job_8841', detail: 'Exhausted attempt 3 on billing.webhook' },
+      { time: '12:06:18', actor: 'system', action: 'job.backoff', target: 'job_8839', detail: 'Scheduled SMTP backoff retry (15s)' },
+      { time: '11:58:12', actor: 'system', action: 'index.rebuilt', target: 'job_8837', detail: 'Search index synced cleanly' }
+    ];
+
+    const throughputBuckets = [
+      { label: '-60m', recovered: 14, failed: 2 },
+      { label: '-55m', recovered: 18, failed: 1 },
+      { label: '-50m', recovered: 15, failed: 3 },
+      { label: '-45m', recovered: 21, failed: 2 },
+      { label: '-40m', recovered: 19, failed: 0 },
+      { label: '-35m', recovered: 16, failed: 4 },
+      { label: '-30m', recovered: 22, failed: 2 },
+      { label: '-25m', recovered: 17, failed: 1 },
+      { label: '-20m', recovered: 20, failed: 3 },
+      { label: '-15m', recovered: 24, failed: 2 },
+      { label: '-10m', recovered: 18, failed: 1 },
+      { label: '-5m', recovered: 16, failed: 2 }
+    ];
+
+    let activeView = 'queue';
     let activeFilter = 'all';
+    let webhookFilter = 'all';
     let query = '';
     let selectedId = jobs[0].id;
+    let inspectorTab = 'payload';
+    let selectedBucketIdx = throughputBuckets.length - 1;
+    let isLoading = false;
+    let hasFeedError = false;
 
-    function render() {
-      const counts = {
-        all: jobs.length,
-        failed: jobs.filter(j => j.status === 'failed').length,
-        retrying: jobs.filter(j => j.status === 'retrying').length,
-        healthy: jobs.filter(j => j.status === 'healthy').length,
-      };
-      const tabsEl = document.getElementById('status-tabs');
-      tabsEl.innerHTML = ['all', 'failed', 'retrying', 'healthy'].map(st => {
-        const label = st.charAt(0).toUpperCase() + st.slice(1);
-        return '<button type="button" role="tab" aria-selected="' + (activeFilter === st) + '" class="tab ' + (activeFilter === st ? 'is-active' : '') + '" data-filter="' + st + '">' + label + ' <span class="mono">(' + counts[st] + ')</span></button>';
+    function nowStamp() {
+      const d = new Date();
+      return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+    }
+
+    function pushAudit(action, target, detail) {
+      auditLog.unshift({ time: nowStamp(), actor: 'operator', action, target, detail });
+      updateRailCounts();
+    }
+
+    function announce(msg) {
+      const live = document.getElementById('live-status');
+      live.textContent = '';
+      requestAnimationFrame(() => { live.textContent = msg; });
+    }
+
+    function hexToLum(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return 0.05;
+      const rgb = [0, 2, 4].map((i) => {
+        const s = parseInt(cleaned.slice(i, i + 2), 16) / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function applySemanticColors(bgHex) {
+      const root = document.documentElement;
+      const isLight = hexToLum(bgHex) > 0.4;
+      if (isLight) {
+        root.style.setProperty('--tf-danger', '#b91c1c');
+        root.style.setProperty('--tf-warn', '#8a5300');
+        root.style.setProperty('--tf-danger-border', 'rgba(185, 28, 28, 0.38)');
+        root.style.setProperty('--tf-warn-border', 'rgba(138, 83, 0, 0.38)');
+        root.style.setProperty('--tf-hover', 'rgba(16, 20, 26, 0.045)');
+        root.style.setProperty('--tf-selected', 'rgba(16, 20, 26, 0.075)');
+        root.style.setProperty('--tf-scrim', 'rgba(16, 20, 26, 0.45)');
+      } else {
+        root.style.setProperty('--tf-danger', '#f26c6c');
+        root.style.setProperty('--tf-warn', '#eab308');
+        root.style.setProperty('--tf-danger-border', 'rgba(242, 108, 108, 0.45)');
+        root.style.setProperty('--tf-warn-border', 'rgba(234, 179, 8, 0.45)');
+        root.style.setProperty('--tf-hover', 'rgba(255, 255, 255, 0.05)');
+        root.style.setProperty('--tf-selected', 'rgba(255, 255, 255, 0.085)');
+        root.style.setProperty('--tf-scrim', 'rgba(0, 0, 0, 0.65)');
+      }
+    }
+
+    function updateRailCounts() {
+      const failedCount = jobs.filter((j) => j.status === 'failed').length;
+      const failedEl = document.getElementById('nav-count-failed');
+      failedEl.textContent = String(failedCount);
+      failedEl.classList.toggle('has-alert', failedCount > 0);
+      document.getElementById('nav-count-workers').textContent = String(workers.length);
+      document.getElementById('nav-count-dlq').textContent = String(deadLetters.length);
+      document.getElementById('nav-count-audit').textContent = String(auditLog.length);
+    }
+
+    function renderThroughputStrip() {
+      const maxVal = 28;
+      const w = 480;
+      const h = 62;
+      const stepW = w / throughputBuckets.length;
+      const bars = throughputBuckets.map((b, idx) => {
+        const x = idx * stepW + 4;
+        const barW = stepW - 8;
+        const recH = Math.max(4, Math.round((b.recovered / maxVal) * 44));
+        const failH = b.failed > 0 ? Math.max(5, Math.round((b.failed / maxVal) * 44)) : 0;
+        const recY = h - 12 - recH;
+        const failY = recY - failH - (failH > 0 ? 2 : 0);
+        const isSel = idx === selectedBucketIdx;
+        return '<g class="bucket-bar" data-bucket="' + idx + '" tabindex="0" role="button" aria-label="Bucket ' + b.label + ': ' + b.recovered + ' recovered, ' + b.failed + ' failed">' +
+          (isSel ? '<rect x="' + (x - 2) + '" y="2" width="' + (barW + 4) + '" height="' + (h - 4) + '" rx="3" fill="var(--tf-selected)" stroke="var(--tf-border)" />' : '') +
+          '<rect x="' + x + '" y="' + recY + '" width="' + barW + '" height="' + recH + '" rx="2" fill="var(--tf-accent)" />' +
+          (failH > 0 ? '<rect x="' + x + '" y="' + failY + '" width="' + barW + '" height="' + failH + '" rx="2" fill="var(--tf-danger)" />' : '') +
+        '</g>';
       }).join('');
 
-      const filtered = jobs.filter(j => {
+      const active = throughputBuckets[selectedBucketIdx];
+      return '<section class="telemetry-strip" aria-label="Job throughput summary">' +
+        '<div>' +
+          '<div class="telemetry-head">' +
+            '<h2>Failed vs recovered jobs, last 12 buckets (illustrative)</h2>' +
+            '<div class="telemetry-legend">' +
+              '<span class="legend-item"><span class="legend-swatch" style="background:var(--tf-accent)"></span>Recovered</span>' +
+              '<span class="legend-item"><span class="legend-swatch" style="background:var(--tf-danger)"></span>Failed</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="chart-wrap">' +
+            '<svg class="chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="Stepped throughput bar chart">' +
+              '<title>Failed vs recovered jobs across 12 five-minute buckets</title>' +
+              '<line x1="0" y1="' + (h - 10) + '" x2="' + w + '" y2="' + (h - 10) + '" stroke="var(--tf-border)" stroke-width="1" />' +
+              bars +
+            '</svg>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bucket-readout">' +
+          '<span class="mono bucket-readout-sub">WINDOW ' + active.label + '</span>' +
+          '<span class="mono bucket-readout-val" style="color:var(--tf-accent)">' + active.recovered + ' recovered</span>' +
+          '<span class="mono bucket-readout-val" style="color:var(--tf-danger)">' + active.failed + ' failed</span>' +
+        '</div>' +
+      '</section>';
+    }
+
+    function renderQueueView() {
+      const counts = {
+        all: jobs.length,
+        failed: jobs.filter((j) => j.status === 'failed').length,
+        retrying: jobs.filter((j) => j.status === 'retrying').length,
+        healthy: jobs.filter((j) => j.status === 'healthy').length
+      };
+      const filtered = jobs.filter((j) => {
         const matchStatus = activeFilter === 'all' || j.status === activeFilter;
         const q = query.trim().toLowerCase();
         const matchQ = !q || j.id.toLowerCase().includes(q) || j.queue.toLowerCase().includes(q) || j.reason.toLowerCase().includes(q);
         return matchStatus && matchQ;
       });
 
-      const tc = document.getElementById('table-container');
-      if (filtered.length === 0) {
-        tc.innerHTML = '<div class="empty-state"><strong>No jobs match this filter.</strong><p>Reset the active status filter or search query to inspect all queued tasks.</p><button type="button" class="btn-ghost" id="reset-filter-btn">Show All Jobs</button></div>';
-        document.getElementById('reset-filter-btn').addEventListener('click', () => {
-          activeFilter = 'all'; query = ''; document.getElementById('search-input').value = ''; render();
-        });
+      const tabsHtml = ['all', 'failed', 'retrying', 'healthy'].map((st) => {
+        const label = st.charAt(0).toUpperCase() + st.slice(1);
+        return '<button type="button" role="tab" aria-selected="' + (activeFilter === st) + '" class="tab" data-filter="' + st + '">' +
+          label + ' <span class="mono">(' + counts[st] + ')</span></button>';
+      }).join('');
+
+      let tableBodyHtml = '';
+      if (isLoading) {
+        tableBodyHtml = '<div class="skeleton-rows" role="status" aria-label="Syncing queue records">' +
+          '<span class="mono" style="font-size:0.76rem;color:var(--tf-muted)">Fetching latest worker telemetry...</span>' +
+          '<div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div>' +
+        '</div>';
+      } else if (filtered.length === 0) {
+        tableBodyHtml = '<div class="state-box">' +
+          '<strong>No jobs match this filter.</strong>' +
+          '<p>Clear the active status tab or search term to inspect all queued tasks.</p>' +
+          '<button type="button" class="btn-ghost" id="reset-filter-btn">Show All Jobs</button>' +
+        '</div>';
       } else {
-        tc.innerHTML = '<table><thead><tr><th>Job &amp; Queue</th><th>Status</th><th>Diagnostic</th><th>Duration</th><th>Action</th></tr></thead><tbody>' +
-          filtered.map(j => {
-            const cls = j.status === 'failed' ? 'badge-failed' : j.status === 'retrying' ? 'badge-retrying' : 'badge-healthy';
-            return '<tr class="' + (j.id === selectedId ? 'is-selected' : '') + '">' +
-              '<td><div class="mono" style="font-weight:600">' + j.id + '</div><div style="color:var(--tf-muted);font-size:0.78rem">' + j.queue + '</div></td>' +
-              '<td><span class="badge ' + cls + '">' + j.status + '</span></td>' +
-              '<td style="color:var(--tf-muted)">' + j.reason + '</td>' +
-              '<td class="mono">' + j.duration + '</td>' +
-              '<td><div style="display:flex;gap:6px">' +
-              (j.status === 'failed' ? '<button type="button" class="btn-retry" data-retry="' + j.id + '">Retry</button>' : '') +
-              '<button type="button" class="btn-ghost" data-inspect="' + j.id + '">Inspect</button>' +
-              '</div></td></tr>';
-          }).join('') + '</tbody></table>';
+        tableBodyHtml = '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Job &amp; Queue</th><th>Status</th><th>Diagnostic</th><th>Duration</th><th>Action</th>' +
+        '</tr></thead><tbody>' +
+        filtered.map((j) => {
+          const cls = j.status === 'failed' ? 'badge-failed' : j.status === 'retrying' ? 'badge-retrying' : 'badge-healthy';
+          return '<tr class="' + (j.id === selectedId ? 'is-selected' : '') + '" data-row-id="' + j.id + '">' +
+            '<td><div class="mono" style="font-weight:600">' + j.id + '</div><div style="color:var(--tf-muted);font-size:0.78rem">' + j.queue + '</div></td>' +
+            '<td><span class="badge ' + cls + '">' + j.status + '</span></td>' +
+            '<td style="color:var(--tf-muted)">' + j.reason + '</td>' +
+            '<td class="mono">' + j.duration + '</td>' +
+            '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              (j.status === 'failed' ? '<button type="button" class="btn-primary btn-compact" data-retry="' + j.id + '">Retry</button>' : '') +
+              '<button type="button" class="btn-ghost btn-compact" data-inspect="' + j.id + '">Inspect</button>' +
+            '</div></td></tr>';
+        }).join('') + '</tbody></table></div>';
       }
 
-      const sel = jobs.find(j => j.id === selectedId) || jobs[0];
-      const insp = document.getElementById('inspector');
-      insp.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      const sel = jobs.find((j) => j.id === selectedId) || jobs[0];
+      const selBadge = sel.status === 'failed' ? 'badge-failed' : sel.status === 'retrying' ? 'badge-retrying' : 'badge-healthy';
+      let inspectorContent = '';
+      if (inspectorTab === 'payload') {
+        inspectorContent = '<pre class="code-box">' + sel.payload + '</pre>';
+      } else if (inspectorTab === 'trace') {
+        inspectorContent = '<pre class="code-box">' + sel.trace + '</pre>';
+      } else {
+        inspectorContent = '<ul class="attempt-list">' + sel.attempts.map((a) => {
+          const bCls = a.status === 'failed' ? 'badge-failed' : a.status === 'retrying' ? 'badge-retrying' : 'badge-healthy';
+          return '<li class="attempt-row"><div><strong class="mono">' + a.n + '</strong><div style="color:var(--tf-muted);font-size:0.74rem">' + a.note + '</div></div><span class="badge ' + bCls + '">' + a.at + '</span></li>';
+        }).join('') + '</ul>';
+      }
+
+      const inspectorHtml =
+        '<div class="inspector-head">' +
           '<h2 class="mono">' + sel.id + '</h2>' +
-          '<span class="badge ' + (sel.status === 'failed' ? 'badge-failed' : sel.status === 'retrying' ? 'badge-retrying' : 'badge-healthy') + '">' + sel.status + '</span>' +
+          '<span class="badge ' + selBadge + '">' + sel.status + '</span>' +
         '</div>' +
-        '<div style="font-size:0.84rem;color:var(--tf-muted)">Queue: <strong style="color:var(--tf-ink)">' + sel.queue + '</strong> &middot; Duration: <span class="mono">' + sel.duration + '</span></div>' +
+        '<div style="font-size:0.82rem;color:var(--tf-muted)">Queue: <strong style="color:var(--tf-ink)">' + sel.queue + '</strong> &middot; Duration: <span class="mono">' + sel.duration + '</span></div>' +
         '<div style="font-size:0.84rem">' + sel.reason + '</div>' +
-        '<div class="code-box">' + sel.payload + '</div>' +
-        (sel.status === 'failed'
-          ? '<button type="button" class="btn-retry" data-retry="' + sel.id + '">Retry ' + sel.id + ' Now</button>'
-          : '<div class="mono" style="font-size:0.75rem;color:var(--tf-muted)">No manual retry needed.</div>');
+        '<div class="insp-tabs" role="tablist" aria-label="Inspector views">' +
+          ['payload', 'trace', 'attempts'].map((t) => {
+            const lbl = t === 'payload' ? 'Payload' : t === 'trace' ? 'Stack Trace' : 'Attempts (' + sel.attempts.length + ')';
+            return '<button type="button" role="tab" class="insp-tab" data-insp-tab="' + t + '" aria-selected="' + (inspectorTab === t) + '">' + lbl + '</button>';
+          }).join('') +
+        '</div>' +
+        inspectorContent +
+        '<div class="inspector-actions">' +
+          (sel.status === 'failed' ? '<button type="button" class="btn-primary" data-retry="' + sel.id + '">Retry ' + sel.id + '</button>' : '') +
+          '<button type="button" class="btn-ghost" id="copy-payload-btn">Copy Payload</button>' +
+        '</div>';
+
+      return renderThroughputStrip() +
+        '<div class="controls">' +
+          '<div class="tabs" role="tablist" aria-label="Filter jobs by status">' + tabsHtml + '</div>' +
+          '<div class="search-group">' +
+            '<input type="search" id="search-input" class="search" value="' + query.replace(/"/g, '&quot;') + '" placeholder="Filter job ID or queue (/)" aria-label="Filter jobs" />' +
+          '</div>' +
+        '</div>' +
+        '<div class="workspace">' +
+          '<section class="panel" aria-label="Queue records">' + tableBodyHtml + '</section>' +
+          '<aside class="panel inspector" aria-label="Job diagnostic inspector">' + inspectorHtml + '</aside>' +
+        '</div>';
+    }
+
+    function renderWorkersView() {
+      return '<section class="panel" aria-label="Worker fleet">' +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Worker Node</th><th>Assigned Queue</th><th>Concurrency</th><th>Heartbeat</th><th>State</th><th>Controls</th>' +
+        '</tr></thead><tbody>' +
+        workers.map((w) => {
+          const cls = w.status === 'active' ? 'badge-healthy' : w.status === 'draining' ? 'badge-retrying' : 'badge-failed';
+          return '<tr>' +
+            '<td class="mono" style="font-weight:600">' + w.id + '</td>' +
+            '<td style="color:var(--tf-muted)">' + w.queue + '</td>' +
+            '<td class="mono">' + w.load + '</td>' +
+            '<td class="mono" style="color:var(--tf-muted)">' + w.heartbeat + '</td>' +
+            '<td><span class="badge ' + cls + '">' + w.status + '</span></td>' +
+            '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              (w.status === 'active'
+                ? '<button type="button" class="btn-ghost btn-compact" data-worker-op="drain" data-worker-id="' + w.id + '">Drain</button><button type="button" class="btn-danger-ghost btn-compact" data-worker-op="pause" data-worker-id="' + w.id + '">Pause</button>'
+                : '<button type="button" class="btn-primary btn-compact" data-worker-op="resume" data-worker-id="' + w.id + '">Resume</button>') +
+            '</div></td></tr>';
+        }).join('') +
+        '</tbody></table></div></section>';
+    }
+
+    function renderDeadLettersView() {
+      if (deadLetters.length === 0) {
+        return '<section class="panel"><div class="state-box">' +
+          '<strong>Dead letter queue is clear.</strong>' +
+          '<p>All quarantined jobs have been replayed or purged. Exhausted retries will appear here.</p>' +
+          '<button type="button" class="btn-ghost" data-nav="queue">Return to Job Queue</button>' +
+        '</div></section>';
+      }
+      return '<section class="panel" aria-label="Dead letter records">' +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>DLQ ID &amp; Queue</th><th>Quarantine Cause</th><th>Failed At</th><th>Action</th>' +
+        '</tr></thead><tbody>' +
+        deadLetters.map((d) => {
+          return '<tr>' +
+            '<td><div class="mono" style="font-weight:600">' + d.id + '</div><div style="color:var(--tf-muted);font-size:0.78rem">' + d.queue + '</div></td>' +
+            '<td style="color:var(--tf-muted)">' + d.reason + '</td>' +
+            '<td class="mono">' + d.failedAt + '</td>' +
+            '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="btn-primary btn-compact" data-dlq-replay="' + d.id + '">Replay to Queue</button>' +
+              '<button type="button" class="btn-danger-ghost btn-compact" data-dlq-purge="' + d.id + '">Purge</button>' +
+            '</div></td></tr>';
+        }).join('') +
+        '</tbody></table></div></section>';
+    }
+
+    function renderWebhooksView() {
+      const list = webhooks.filter((w) => webhookFilter === 'all' || w.status === webhookFilter);
+      return '<div class="controls">' +
+        '<div class="tabs" role="tablist" aria-label="Filter webhook deliveries">' +
+          [['all', 'All'], ['failed', '5xx Failed'], ['healthy', '2xx Delivered']].map(([k, lbl]) =>
+            '<button type="button" role="tab" class="tab" data-wh-filter="' + k + '" aria-selected="' + (webhookFilter === k) + '">' + lbl + '</button>'
+          ).join('') +
+        '</div>' +
+      '</div>' +
+      '<section class="panel" aria-label="Webhook delivery log">' +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Delivery ID &amp; Event</th><th>Endpoint</th><th>HTTP</th><th>Latency</th><th>Action</th>' +
+        '</tr></thead><tbody>' +
+        list.map((w) => {
+          const cls = w.status === 'failed' ? 'badge-failed' : 'badge-healthy';
+          return '<tr>' +
+            '<td><div class="mono" style="font-weight:600">' + w.id + '</div><div style="color:var(--tf-muted);font-size:0.78rem">' + w.event + '</div></td>' +
+            '<td class="mono" style="font-size:0.76rem;color:var(--tf-muted)">' + w.endpoint + '</td>' +
+            '<td><span class="badge ' + cls + '">' + w.http + '</span></td>' +
+            '<td class="mono">' + w.latency + '</td>' +
+            '<td><button type="button" class="' + (w.status === 'failed' ? 'btn-primary' : 'btn-ghost') + ' btn-compact" data-wh-redeliver="' + w.id + '">Redeliver</button></td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div></section>';
+    }
+
+    function renderAuditView() {
+      return '<section class="panel" aria-label="Operator audit log">' +
+        '<div class="table-wrap"><table><thead><tr>' +
+          '<th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th>' +
+        '</tr></thead><tbody>' +
+        auditLog.map((e) => {
+          const cls = e.actor === 'operator' ? 'badge-healthy' : 'badge-muted';
+          return '<tr>' +
+            '<td class="mono">' + e.time + '</td>' +
+            '<td><span class="badge ' + cls + '">' + e.actor + '</span></td>' +
+            '<td class="mono" style="font-weight:600">' + e.action + '</td>' +
+            '<td class="mono">' + e.target + '</td>' +
+            '<td style="color:var(--tf-muted)">' + e.detail + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div></section>';
+    }
+
+    const VIEW_META = {
+      queue: {
+        title: 'Job Queue: Triage & Retry',
+        subtitle: 'Illustrative operator telemetry. Select a job row or use J/K and R to inspect and recover failures.'
+      },
+      workers: {
+        title: 'Workers: Fleet Capacity',
+        subtitle: 'Drain or pause individual worker nodes without interrupting active in-flight leases.'
+      },
+      deadletter: {
+        title: 'Dead Letters: Quarantined Tasks',
+        subtitle: 'Tasks that exceeded maximum retry attempts. Replay into the live queue or purge permanently.'
+      },
+      webhooks: {
+        title: 'Webhooks: Outbound Deliveries',
+        subtitle: 'Inspect HTTP status codes and redeliver failed outbound event payloads.'
+      },
+      audit: {
+        title: 'Audit Log: Operator Trail',
+        subtitle: 'Chronological record of queue retries, worker transitions, and dead-letter actions performed in this session.'
+      }
+    };
+
+    function render() {
+      updateRailCounts();
+      const meta = VIEW_META[activeView];
+      document.getElementById('view-title').textContent = meta.title;
+      document.getElementById('view-subtitle').textContent = meta.subtitle;
+
+      const failedCount = jobs.filter((j) => j.status === 'failed').length;
+      const retryAllBtn = document.getElementById('retry-all-btn');
+      retryAllBtn.style.display = activeView === 'queue' ? 'inline-flex' : 'none';
+      retryAllBtn.disabled = failedCount === 0;
+      retryAllBtn.textContent = failedCount > 0 ? 'Retry All Failed (' + failedCount + ')' : 'All Jobs Healthy';
+
+      const errSlot = document.getElementById('error-slot');
+      errSlot.innerHTML = hasFeedError
+        ? '<div class="error-banner" role="alert"><div><strong>Telemetry feed interrupted (HTTP 503)</strong><p>Live polling paused while broker eu-central-2 reconnects. Cached queue state shown below.</p></div><button type="button" class="btn-primary btn-compact" id="recover-err-btn">Retry Fetch</button></div>'
+        : '';
+
+      const root = document.getElementById('workspace-root');
+      if (activeView === 'queue') root.innerHTML = renderQueueView();
+      else if (activeView === 'workers') root.innerHTML = renderWorkersView();
+      else if (activeView === 'deadletter') root.innerHTML = renderDeadLettersView();
+      else if (activeView === 'webhooks') root.innerHTML = renderWebhooksView();
+      else root.innerHTML = renderAuditView();
+
+      const searchEl = document.getElementById('search-input');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          query = e.target.value;
+          const pos = searchEl.selectionStart;
+          render();
+          const fresh = document.getElementById('search-input');
+          if (fresh) { fresh.focus(); fresh.setSelectionRange(pos, pos); }
+        });
+      }
     }
 
     function retryJob(id) {
-      const target = jobs.find(j => j.id === id);
-      if (!target) return;
+      const target = jobs.find((j) => j.id === id);
+      if (!target || target.status !== 'failed') return;
       target.status = 'retrying';
       target.reason = 'Manual retry dispatched, awaiting worker ack';
-      document.getElementById('live-status').textContent = 'Retrying ' + id;
+      target.attempts.push({ n: 'Attempt ' + (target.attempts.length + 1), at: nowStamp() + ' UTC', status: 'retrying', note: 'Manual operator dispatch' });
+      pushAudit('job.retry', id, 'Dispatched manual retry on ' + target.queue);
+      announce('Retrying ' + id);
       render();
       setTimeout(() => {
         target.status = 'healthy';
         target.reason = 'Recovered on manual retry (0 errors)';
-        target.duration = '0.34s';
-        document.getElementById('live-status').textContent = id + ' recovered';
+        target.duration = '0.31s';
+        target.attempts[target.attempts.length - 1] = { n: 'Attempt ' + target.attempts.length, at: nowStamp() + ' UTC', status: 'healthy', note: '200 OK recovered (0.31s)' };
+        throughputBuckets[throughputBuckets.length - 1].recovered += 1;
+        pushAudit('job.recovered', id, 'Completed cleanly in 0.31s');
+        announce(id + ' recovered.');
         render();
-      }, 900);
+      }, 650);
     }
 
+    // Delegated Interactions
     document.addEventListener('click', (e) => {
-      const filterBtn = e.target.closest('[data-filter]');
-      if (filterBtn) { activeFilter = filterBtn.dataset.filter; render(); return; }
-      const retryBtn = e.target.closest('[data-retry]');
-      if (retryBtn) { retryJob(retryBtn.dataset.retry); return; }
-      const inspectBtn = e.target.closest('[data-inspect]');
-      if (inspectBtn) { selectedId = inspectBtn.dataset.inspect; render(); return; }
       const navBtn = e.target.closest('[data-nav]');
       if (navBtn) {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('is-active'));
-        navBtn.classList.add('is-active');
-        document.getElementById('view-title').textContent = navBtn.querySelector('.nav-label').textContent + ': Active Workspace';
-        document.getElementById('rail').classList.remove('is-mobile-open');
+        activeView = navBtn.dataset.nav;
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          const isAct = b.dataset.nav === activeView;
+          b.classList.toggle('is-active', isAct);
+          if (isAct) b.setAttribute('aria-current', 'page');
+          else b.removeAttribute('aria-current');
+        });
+        closeMobileRail(false);
+        render();
+        return;
+      }
+
+      const filterBtn = e.target.closest('[data-filter]');
+      if (filterBtn) { activeFilter = filterBtn.dataset.filter; render(); return; }
+
+      const whFilterBtn = e.target.closest('[data-wh-filter]');
+      if (whFilterBtn) { webhookFilter = whFilterBtn.dataset.whFilter; render(); return; }
+
+      const retryBtn = e.target.closest('[data-retry]');
+      if (retryBtn) { retryJob(retryBtn.dataset.retry); return; }
+
+      const inspectBtn = e.target.closest('[data-inspect]');
+      if (inspectBtn) { selectedId = inspectBtn.dataset.inspect; render(); return; }
+
+      const inspTab = e.target.closest('[data-insp-tab]');
+      if (inspTab) { inspectorTab = inspTab.dataset.inspTab; render(); return; }
+
+      const bucket = e.target.closest('[data-bucket]');
+      if (bucket) { selectedBucketIdx = Number(bucket.dataset.bucket); render(); return; }
+
+      if (e.target.id === 'reset-filter-btn') {
+        activeFilter = 'all';
+        query = '';
+        render();
+        return;
+      }
+
+      if (e.target.id === 'copy-payload-btn') {
+        const sel = jobs.find((j) => j.id === selectedId) || jobs[0];
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sel.payload).catch(() => {});
+        }
+        e.target.textContent = 'Copied';
+        announce('Copied payload for ' + sel.id);
+        setTimeout(() => { if (document.getElementById('copy-payload-btn')) document.getElementById('copy-payload-btn').textContent = 'Copy Payload'; }, 1400);
+        return;
+      }
+
+      if (e.target.id === 'recover-err-btn') {
+        hasFeedError = false;
+        document.getElementById('simulate-err-btn').setAttribute('aria-pressed', 'false');
+        pushAudit('feed.recovered', 'eu-central-2', 'Broker connection restored');
+        announce('Telemetry feed reconnected.');
+        render();
+        return;
+      }
+
+      const workerOp = e.target.closest('[data-worker-op]');
+      if (workerOp) {
+        const op = workerOp.dataset.workerOp;
+        const w = workers.find((x) => x.id === workerOp.dataset.workerId);
+        if (w) {
+          w.status = op === 'drain' ? 'draining' : op === 'pause' ? 'paused' : 'active';
+          w.load = op === 'pause' ? '0 / 8' : op === 'drain' ? '2 / 8' : '5 / 8';
+          pushAudit('worker.' + op, w.id, 'State changed to ' + w.status);
+          announce(w.id + ' set to ' + w.status);
+          render();
+        }
+        return;
+      }
+
+      const dlqReplay = e.target.closest('[data-dlq-replay]');
+      if (dlqReplay) {
+        const idx = deadLetters.findIndex((d) => d.id === dlqReplay.dataset.dlqReplay);
+        if (idx !== -1) {
+          const item = deadLetters.splice(idx, 1)[0];
+          const newId = 'job_' + (8842 + Math.floor(Math.random() * 50));
+          jobs.unshift({
+            id: newId,
+            queue: item.queue,
+            status: 'retrying',
+            reason: 'Replayed from ' + item.id + ', awaiting worker ack',
+            duration: '0.45s',
+            payload: item.payload,
+            trace: 'Replayed manually from dead letter record ' + item.id,
+            attempts: [{ n: 'Replay 1', at: nowStamp() + ' UTC', status: 'retrying', note: 'Dispatched from DLQ' }]
+          });
+          selectedId = newId;
+          pushAudit('dlq.replay', item.id, 'Re-queued as ' + newId);
+          announce('Replayed ' + item.id + ' into Job Queue as ' + newId);
+          render();
+        }
+        return;
+      }
+
+      const dlqPurge = e.target.closest('[data-dlq-purge]');
+      if (dlqPurge) {
+        const idx = deadLetters.findIndex((d) => d.id === dlqPurge.dataset.dlqPurge);
+        if (idx !== -1) {
+          const item = deadLetters.splice(idx, 1)[0];
+          pushAudit('dlq.purge', item.id, 'Purged dead letter from ' + item.queue);
+          announce('Purged ' + item.id);
+          render();
+        }
+        return;
+      }
+
+      const whRedeliver = e.target.closest('[data-wh-redeliver]');
+      if (whRedeliver) {
+        const wh = webhooks.find((w) => w.id === whRedeliver.dataset.whRedeliver);
+        if (wh) {
+          wh.http = 200;
+          wh.status = 'healthy';
+          wh.latency = '118ms';
+          pushAudit('webhook.redeliver', wh.id, 'Redelivered ' + wh.event + ' (HTTP 200)');
+          announce('Redelivered ' + wh.id + ' with HTTP 200');
+          render();
+        }
+        return;
       }
     });
 
-    document.getElementById('search-input').addEventListener('input', (e) => {
-      query = e.target.value;
+    // Topbar Action Buttons
+    document.getElementById('retry-all-btn').addEventListener('click', () => {
+      const failed = jobs.filter((j) => j.status === 'failed');
+      failed.forEach((j) => retryJob(j.id));
+    });
+
+    document.getElementById('sync-btn').addEventListener('click', () => {
+      isLoading = true;
+      render();
+      setTimeout(() => {
+        isLoading = false;
+        announce('Queue synchronized.');
+        render();
+      }, 420);
+    });
+
+    document.getElementById('simulate-err-btn').addEventListener('click', (e) => {
+      hasFeedError = !hasFeedError;
+      e.currentTarget.setAttribute('aria-pressed', String(hasFeedError));
+      if (hasFeedError) pushAudit('feed.warning', 'eu-central-2', 'Simulated broker 503 outage');
       render();
     });
 
-    document.getElementById('collapse-btn').addEventListener('click', () => {
-      const shell = document.getElementById('shell');
+    // Navigation Shell Collapse & Mobile Sheet
+    const shell = document.getElementById('shell');
+    const rail = document.getElementById('rail');
+    const railBackdrop = document.getElementById('rail-backdrop');
+    const collapseBtn = document.getElementById('collapse-btn');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+
+    collapseBtn.addEventListener('click', () => {
       const collapsed = shell.classList.toggle('is-collapsed');
-      document.getElementById('collapse-btn').setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.setAttribute('aria-label', collapsed ? 'Expand navigation rail' : 'Collapse navigation rail');
+      collapseBtn.title = collapsed ? 'Expand navigation rail' : 'Collapse navigation rail';
     });
 
-    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
-      document.getElementById('rail').classList.toggle('is-mobile-open');
-    });
+    function openMobileRail() {
+      rail.classList.add('is-mobile-open');
+      railBackdrop.classList.add('is-open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      const firstBtn = rail.querySelector('.nav-btn');
+      if (firstBtn) firstBtn.focus();
+    }
 
+    function closeMobileRail(restoreFocus = true) {
+      if (!rail.classList.contains('is-mobile-open')) return;
+      rail.classList.remove('is-mobile-open');
+      railBackdrop.classList.remove('is-open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) mobileMenuBtn.focus();
+    }
+
+    mobileMenuBtn.addEventListener('click', () => {
+      if (rail.classList.contains('is-mobile-open')) closeMobileRail(true);
+      else openMobileRail();
+    });
+    railBackdrop.addEventListener('click', () => closeMobileRail(true));
+
+    // Keyboard Shortcuts: J/K select, R retry, / search, Esc close
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') document.getElementById('rail').classList.remove('is-mobile-open');
+      if (e.key === 'Escape') {
+        if (rail.classList.contains('is-mobile-open')) closeMobileRail(true);
+        else if (document.activeElement && document.activeElement.id === 'search-input') document.activeElement.blur();
+        return;
+      }
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === '/' && activeView === 'queue') {
+        e.preventDefault();
+        const s = document.getElementById('search-input');
+        if (s) s.focus();
+      } else if ((e.key === 'j' || e.key === 'J' || e.key === 'k' || e.key === 'K') && activeView === 'queue') {
+        const idx = jobs.findIndex((j) => j.id === selectedId);
+        const delta = (e.key === 'j' || e.key === 'J') ? 1 : -1;
+        const next = Math.max(0, Math.min(jobs.length - 1, idx + delta));
+        selectedId = jobs[next].id;
+        render();
+      } else if ((e.key === 'r' || e.key === 'R') && activeView === 'queue') {
+        const sel = jobs.find((j) => j.id === selectedId);
+        if (sel && sel.status === 'failed') retryJob(sel.id);
+      }
     });
 
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Contract
     window.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
@@ -319,6 +1515,7 @@
           root.style.setProperty('--tf-accent', p.colors.accent);
           root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
           root.style.setProperty('--tf-border', p.colors.border);
+          applySemanticColors(p.colors.bg);
         }
         if (p.radius) root.style.setProperty('--tf-radius', p.radius);
         if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
@@ -329,18 +1526,26 @@
           if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
         }
         if (p.brandName) {
-          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
         }
       }
       if (msg.type === 'TASTEFILE_REPLAY') {
-        jobs[0].status = 'failed';
-        jobs[0].reason = 'Upstream 504 timeout on invoice sync';
-        jobs[1].status = 'failed';
+        jobs = structuredClone(INITIAL_JOBS);
+        activeView = 'queue';
         activeFilter = 'all';
+        query = '';
+        hasFeedError = false;
+        isLoading = false;
+        selectedId = jobs[0].id;
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          const isAct = b.dataset.nav === 'queue';
+          b.classList.toggle('is-active', isAct);
+        });
         render();
       }
     });
 
+    applySemanticColors('#0d0f12');
     render();
   </script>
 </body>

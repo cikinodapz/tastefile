@@ -1,17 +1,20 @@
 Build the {{brand}} editorial studio landing page using the Atelier Mono design system.
 
 ### Direction
-- Aesthetic: Warm archival paper Swiss editorial (`{{bg}}` canvas, `{{ink}}` typography, `{{accent}}` focal accent, `1px solid {{border}}` hairlines).
-- Fonts: `{{displayFont}}` for display headlines and index titles, `{{bodyFont}}` for body copy, `{{monoFont}}` for section coordinates and dates.
+- Dial: ENERGY 2 / RHYTHM 3 / MOTION 2
+- Aesthetic: Warm archival paper Swiss editorial (`{{bg}}` canvas with subtle `0.035` SVG paper grain, `{{ink}}` typography, `{{accent}}` focal accent, `1px solid {{border}}` hairlines, folio numbering `FOLIO 01` to `FOLIO 04`).
+- Fonts: `{{displayFont}}` for display headlines and index titles, `{{bodyFont}}` for body copy, `{{monoFont}}` for folio coordinates, grid ratios, and token labels.
 - Corner radius: `{{radius}}`.
 
 ### Page Sections
-1. **Top Bar:** Brand wordmark `{{brand}}`, three real section links (`Practice`, `Index`, `Engagements`), and a primary CTA button (`Book a Scope Call`).
-2. **Asymmetric Hero:** 8-column serif display headline with italicized emphasis paired with a 4-column studio statement and two clean actions. No decorative eyebrow pill or fake metrics.
-3. **Interactive Practice Index:** 4 expandable hairline rows (`01 Brand Architecture`, `02 Digital Product Systems`, `03 Editorial Web Engineering`, `04 Design Token Audits`). Clicking a row reveals scope deliverables and timeline.
-4. **Engagement Structure:** Two-column comparison (`Focused Sprint` vs `Quarterly Partner`) separated by a crisp vertical hairline, without "Most Popular" pills.
-5. **Colophon Footer:** Compact two-part bar with direct contact email and studio availability note.
+1. **Sticky Header & Mobile Drawer:** Brand wordmark `{{brand}}`, three real section links (`Specimen`, `Practice`, `Engagements`), a `Book Scope Call` CTA opening the Inquiry Sheet, and a `44px` mobile menu trigger opening a slide-over navigation drawer below `820px`.
+2. **FOLIO 01 Asymmetric Hero Spread:** Left column serif display headline with italicized accent word, concise studio statement, and two actions; right column interactive Type and Grid Specimen Plate featuring a toggleable 12-column editorial grid overlay, optical-size switcher (`Display` / `Editorial` / `Caption`), and live CSS token readouts.
+3. **FOLIO 02 Interactive Practice Index:** Discipline filter tabs (`All`, `Direction`, `Engineering`, `Systems`) above 4 expandable hairline rows using smooth CSS grid-row expansion (`0fr -> 1fr`) and hover hairline sweep. Each expanded panel includes deliverables and a direct button to open the Inquiry Sheet pre-filled with that scope.
+4. **FOLIO 03 Editorial Principles:** Contrasting asymmetric typographic band pairing a concise craft statement with 3 numbered studio rules in a borderless register (no uniform card grid).
+5. **FOLIO 04 Engagement Formats:** Two-column hairline comparison (`Focused Launch Sprint` vs `Embedded Design Partner`) with buttons that open the slide-over Inquiry Sheet pre-selected to the chosen format.
+6. **Slide-Over Inquiry Sheet (`role="dialog"`):** Real accessible form drawer with scope selector, visible labels, honest placeholders (`Your Name`, `name@studio.com`), client-side validation, confirmation state, Escape/backdrop close, and focus return.
+7. **Colophon Footer:** Compact semantic `<footer>` with brand wordmark, working `mailto:` link, and direct Inquiry Sheet trigger.
 
 ### Rules
-- Keep every interactive element functional (accordion rows, inquiry modal/feedback state).
-- Respect WCAG AA contrast, keyboard navigation, and `prefers-reduced-motion`.
+- Keep every interactive element functional (specimen controls, filter tabs, accordion rows, inquiry dialog, mobile menu).
+- Respect WCAG AA contrast across both light and dark polarities, keyboard navigation, `44px` tap targets, staggered `MOTION 2` reveals, and `prefers-reduced-motion`.

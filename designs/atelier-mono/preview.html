@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Atelier Mono Preview</title>
+  <title>Atelier Mono | Swiss Editorial Interface Practice</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
@@ -20,264 +20,1362 @@
       --tf-font-display: 'Instrument Serif', Georgia, serif;
       --tf-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
       --tf-font-mono: 'IBM Plex Mono', monospace;
+      --tf-guide-alpha: 0.42;
+      --tf-scrim: rgba(20, 20, 19, 0.48);
+      --tf-error: #b83227;
+      --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
     body {
       background: var(--tf-bg);
       color: var(--tf-ink);
       font-family: var(--tf-font-body);
-      line-height: 1.55;
+      line-height: 1.58;
+      overflow-x: hidden;
       transition: background-color 220ms ease, color 220ms ease;
+      position: relative;
+      min-height: 100vh;
     }
-    a, button { font: inherit; color: inherit; cursor: pointer; }
-    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px); }
-    header {
-      position: sticky; top: 0; z-index: 20;
+
+    /* Archival paper grain overlay: subtle tactile texture matching warm monograph stock */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Hairline Swiss vertical column guides framing the typographic canvas */
+    .swiss-guides {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 48px);
+    }
+    .swiss-guides-inner {
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-left: 1px solid var(--tf-border);
+      opacity: var(--tf-guide-alpha);
+    }
+    .swiss-guides-inner span {
+      border-right: 1px solid var(--tf-border);
+    }
+
+    a, button, select, input, textarea { font: inherit; color: inherit; }
+    a[href], button, select, label[for] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 48px);
+    }
+
+    /* Sticky Editorial Header */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       background: var(--tf-bg);
       border-bottom: 1px solid var(--tf-border);
+      transition: background-color 220ms ease, border-color 220ms ease;
     }
     .nav-bar {
-      display: flex; align-items: center; justify-content: space-between;
-      min-height: 68px; gap: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 70px;
+      gap: 16px;
+    }
+    .brand-group {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
     }
     .brand {
       font-family: var(--tf-font-display);
-      font-size: 1.5rem; letter-spacing: -0.02em; text-decoration: none;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      line-height: 1;
     }
-    .nav-links { display: flex; gap: 24px; font-size: 0.9rem; color: var(--tf-muted); }
-    .nav-links a { text-decoration: none; }
-    .nav-links a:hover { color: var(--tf-ink); }
-    .btn-primary {
-      background: var(--tf-accent); color: var(--tf-accent-ink);
-      border: 1px solid var(--tf-accent);
+    .brand-folio {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.04em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.88rem;
+      color: var(--tf-muted);
+      padding: 10px 14px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
       border-radius: var(--tf-radius);
-      padding: 10px 18px; font-size: 0.875rem; font-weight: 500;
-      text-decoration: none; display: inline-flex; align-items: center; min-height: 44px;
-      transition: opacity 180ms ease;
+      transition: color 180ms ease, background-color 180ms ease;
     }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-outline {
-      background: transparent; color: var(--tf-ink);
-      border: 1px solid var(--tf-border);
-      border-radius: var(--tf-radius);
-      padding: 10px 18px; font-size: 0.875rem; font-weight: 500;
-      text-decoration: none; display: inline-flex; align-items: center; min-height: 44px;
-    }
-    .btn-outline:hover { background: var(--tf-surface); border-color: var(--tf-ink); }
-    .hero {
-      padding: clamp(48px, 8vw, 96px) 0 48px;
-      border-bottom: 1px solid var(--tf-border);
-    }
-    .hero-grid {
-      display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-      gap: clamp(28px, 4vw, 56px); align-items: end;
-    }
-    .hero h1 {
-      font-family: var(--tf-font-display);
-      font-size: clamp(2.8rem, 6.2vw, 5.1rem);
-      font-weight: 400; line-height: 0.98; letter-spacing: -0.025em;
-    }
-    .hero h1 em { font-style: italic; color: var(--tf-accent); }
-    .hero-side p { color: var(--tf-muted); font-size: 0.98rem; margin-bottom: 24px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .spec-strip {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
-      padding: 14px 0; font-family: var(--tf-font-mono); font-size: 0.78rem;
-      color: var(--tf-muted); border-bottom: 1px solid var(--tf-border);
-    }
-    section.block { padding: clamp(44px, 6vw, 76px) 0; border-bottom: 1px solid var(--tf-border); }
-    .sec-head {
-      display: flex; justify-content: space-between; align-items: baseline;
-      gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
-    }
-    .sec-head h2 {
-      font-family: var(--tf-font-display); font-size: clamp(1.9rem, 3vw, 2.6rem);
-      font-weight: 400; letter-spacing: -0.02em;
-    }
-    .mono-label { font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-muted); }
-    .index-list { border-top: 1px solid var(--tf-border); }
-    .index-item { border-bottom: 1px solid var(--tf-border); }
-    .index-trigger {
-      width: 100%; background: transparent; border: none; text-align: left;
-      padding: 20px 0; display: grid; grid-template-columns: 56px 1fr auto auto;
-      gap: 16px; align-items: center;
-    }
-    .index-trigger:hover .idx-title { color: var(--tf-accent); }
-    .idx-title {
-      font-family: var(--tf-font-display); font-size: clamp(1.35rem, 2.4vw, 1.85rem);
-      transition: color 180ms ease;
-    }
-    .idx-panel {
-      display: none; padding: 0 0 22px 56px;
-      grid-template-columns: 1.5fr 1fr; gap: 24px; color: var(--tf-muted); font-size: 0.94rem;
-    }
-    .index-item.is-open .idx-panel { display: grid; }
-    .engagements {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+    .nav-links a:hover {
+      color: var(--tf-ink);
       background: var(--tf-surface);
     }
-    .eng-col { padding: clamp(24px, 3vw, 38px); }
-    .eng-col:first-child { border-right: 1px solid var(--tf-border); }
-    .eng-col h3 { font-family: var(--tf-font-display); font-size: 1.8rem; font-weight: 400; margin: 8px 0 10px; }
-    .eng-col p { color: var(--tf-muted); font-size: 0.94rem; margin-bottom: 18px; }
-    .eng-list { list-style: none; display: grid; gap: 8px; font-size: 0.9rem; margin-bottom: 24px; }
-    .eng-list li::before { content: "/ "; color: var(--tf-accent); font-family: var(--tf-font-mono); }
-    .toast {
-      position: fixed; right: 20px; bottom: 20px; background: var(--tf-ink); color: var(--tf-bg);
-      padding: 12px 16px; border-radius: var(--tf-radius); font-size: 0.85rem;
-      display: none; z-index: 40;
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .toast.show { display: block; }
-    footer { padding: 28px 0 40px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; font-size: 0.86rem; color: var(--tf-muted); }
-    .fade-item { animation: tfReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @keyframes tfReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    @media (max-width: 780px) {
-      .nav-links { display: none; }
-      .hero-grid, .engagements { grid-template-columns: 1fr; }
-      .eng-col:first-child { border-right: none; border-bottom: 1px solid var(--tf-border); }
-      .index-trigger { grid-template-columns: 40px 1fr auto; }
-      .idx-meta { display: none; }
-      .idx-panel { padding-left: 0; grid-template-columns: 1fr; }
+    .mobile-menu-trigger {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 14px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      color: var(--tf-ink);
+    }
+    .mobile-menu-trigger:hover {
+      border-color: var(--tf-ink);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 20px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      transition: filter 180ms ease, transform 160ms var(--tf-ease);
+    }
+    .btn-primary:hover { filter: brightness(0.92); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      transition: background-color 180ms ease, border-color 180ms ease, transform 160ms var(--tf-ease);
+    }
+    .btn-outline:hover {
+      background: var(--tf-surface);
+      border-color: var(--tf-ink);
+    }
+    .btn-outline:active { transform: translateY(1px); }
+
+    .mono-label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.75rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.03em;
+    }
+    .folio-tag {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-accent);
+      letter-spacing: 0.06em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .folio-tag::before {
+      content: "";
+      width: 14px;
+      height: 1px;
+      background: var(--tf-accent);
+    }
+
+    /* FOLIO 01: Asymmetric Hero Spread + Live Specimen Plate */
+    .hero {
+      padding: clamp(36px, 6vw, 76px) 0 clamp(36px, 5vw, 56px);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .hero-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: clamp(20px, 3vw, 32px);
+    }
+    .hero-spread {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+      gap: clamp(28px, 4.5vw, 56px);
+      align-items: start;
+    }
+    .hero-copy h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.85rem, 5.8vw, 5.15rem);
+      font-weight: 400;
+      line-height: 0.96;
+      letter-spacing: -0.025em;
+      margin-bottom: 24px;
+    }
+    .hero-copy h1 em {
+      font-style: italic;
+      color: var(--tf-accent);
+    }
+    .hero-lead {
+      color: var(--tf-muted);
+      font-size: 1.02rem;
+      max-width: 52ch;
+      margin-bottom: 28px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Interactive Type & Grid Specimen Plate */
+    .specimen-plate {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      display: grid;
+      overflow: hidden;
+      position: relative;
+    }
+    .specimen-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+    }
+    .specimen-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .spec-btn {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 6px 11px;
+      min-height: 36px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    }
+    .spec-btn:hover {
+      border-color: var(--tf-ink);
+      color: var(--tf-ink);
+    }
+    .spec-btn[aria-pressed="true"] {
+      background: var(--tf-ink);
+      color: var(--tf-bg);
+      border-color: var(--tf-ink);
+    }
+    .specimen-stage {
+      position: relative;
+      padding: 26px 22px 24px;
+      min-height: 256px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      overflow: hidden;
+    }
+    .specimen-grid-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 6px;
+      padding: 0 14px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms var(--tf-ease);
+    }
+    .specimen-plate.has-grid .specimen-grid-overlay {
+      opacity: 1;
+    }
+    .specimen-grid-overlay span {
+      background: var(--tf-accent);
+      opacity: 0.09;
+      border-left: 1px solid var(--tf-accent);
+      border-right: 1px solid var(--tf-accent);
+    }
+    .specimen-glyph-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--tf-border);
+      padding-bottom: 14px;
+    }
+    .specimen-sample {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.6rem, 4.4vw, 3.8rem);
+      line-height: 0.98;
+      letter-spacing: -0.025em;
+      transition: font-size 220ms var(--tf-ease), letter-spacing 220ms var(--tf-ease);
+    }
+    .specimen-sample em {
+      font-style: italic;
+      color: var(--tf-accent);
+    }
+    .specimen-sample[data-size="editorial"] {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+      line-height: 1.15;
+    }
+    .specimen-sample[data-size="caption"] {
+      font-family: var(--tf-font-body);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      letter-spacing: 0;
+    }
+    .specimen-metrics {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .swatch-cell {
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 10px;
+      display: grid;
+      gap: 4px;
+      background: var(--tf-bg);
+    }
+    .swatch-chip {
+      height: 14px;
+      border-radius: 1px;
+      border: 1px solid var(--tf-border);
+    }
+    .swatch-name {
+      font-family: var(--tf-font-mono);
+      font-size: 0.68rem;
+      color: var(--tf-muted);
+    }
+    .swatch-hex {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-ink);
+    }
+    .specimen-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--tf-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      color: var(--tf-muted);
+    }
+
+    /* Register Metadata Strip */
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 20px;
+      padding: 14px 0;
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+      border-bottom: 1px solid var(--tf-border);
+    }
+
+    /* Sections */
+    section.block {
+      padding: clamp(44px, 6vw, 76px) 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .sec-head-left {
+      display: grid;
+      gap: 8px;
+    }
+    .sec-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2rem, 3.2vw, 2.75rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    /* FOLIO 02: Filter Tabs + Smooth CSS Grid-Row Expansion Practice Index */
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-tab {
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 14px;
+      min-height: 44px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-muted);
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .filter-tab:hover {
+      border-color: var(--tf-ink);
+      color: var(--tf-ink);
+    }
+    .filter-tab[aria-selected="true"] {
+      background: var(--tf-ink);
+      color: var(--tf-bg);
+      border-color: var(--tf-ink);
+    }
+
+    .index-list {
+      border-top: 1px solid var(--tf-border);
+    }
+    .index-item {
+      border-bottom: 1px solid var(--tf-border);
+      position: relative;
+    }
+    .index-item[hidden] {
+      display: none;
+    }
+    .index-item::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 1px;
+      width: 100%;
+      background: var(--tf-accent);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 280ms var(--tf-ease);
+      pointer-events: none;
+    }
+    .index-item:hover::after,
+    .index-item.is-open::after {
+      transform: scaleX(1);
+    }
+
+    .index-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 20px 0;
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: 52px 1fr auto auto auto;
+      gap: 16px;
+      align-items: center;
+    }
+    .index-trigger:hover .idx-title {
+      color: var(--tf-accent);
+    }
+    .idx-title {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.38rem, 2.3vw, 1.9rem);
+      font-weight: 400;
+      transition: color 180ms ease;
+    }
+    .idx-disc {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 3px 8px;
+      background: var(--tf-surface);
+    }
+    .idx-sign {
+      font-family: var(--tf-font-mono);
+      font-size: 1rem;
+      color: var(--tf-ink);
+      width: 24px;
+      text-align: center;
+    }
+
+    /* Smooth CSS grid-row 0fr -> 1fr expansion */
+    .idx-panel-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 280ms var(--tf-ease), opacity 220ms ease;
+    }
+    .index-item.is-open .idx-panel-wrap {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .idx-panel-inner {
+      overflow: hidden;
+    }
+    .idx-panel {
+      padding: 2px 0 24px 52px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 20px 32px;
+      align-items: start;
+      color: var(--tf-muted);
+      font-size: 0.94rem;
+    }
+    .idx-deliverables {
+      display: grid;
+      gap: 12px;
+      justify-items: start;
+    }
+
+    /* FOLIO 03: Contrasting Asymmetric Principles Band (RHYTHM 3) */
+    .principles-band {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+      gap: clamp(24px, 5vw, 64px);
+      align-items: start;
+    }
+    .principles-lead p {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      margin-top: 12px;
+    }
+    .principles-list {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--tf-border);
+    }
+    .principle-row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--tf-border);
+      align-items: baseline;
+    }
+    .principle-row h3 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .principle-row p {
+      color: var(--tf-muted);
+      font-size: 0.9rem;
+    }
+
+    /* FOLIO 04: Engagement Formats */
+    .engagements {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-surface);
+    }
+    .eng-col {
+      padding: clamp(24px, 3.2vw, 40px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .eng-col:first-child {
+      border-right: 1px solid var(--tf-border);
+    }
+    .eng-col h3 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.7rem, 2.4vw, 2.1rem);
+      font-weight: 400;
+      margin: 10px 0 10px;
+      line-height: 1.08;
+    }
+    .eng-col p {
+      color: var(--tf-muted);
+      font-size: 0.94rem;
+      margin-bottom: 18px;
+    }
+    .eng-list {
+      list-style: none;
+      display: grid;
+      gap: 9px;
+      font-size: 0.9rem;
+      margin-bottom: 26px;
+    }
+    .eng-list li::before {
+      content: "/ ";
+      color: var(--tf-accent);
+      font-family: var(--tf-font-mono);
+    }
+    .eng-col-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 18px;
+      border-top: 1px solid var(--tf-border);
+    }
+
+    /* Footer Colophon */
+    footer.site-footer {
+      padding: 28px 0 42px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.86rem;
+      color: var(--tf-muted);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links a,
+    .footer-link-btn {
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      color: var(--tf-ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      background: transparent;
+      border: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .footer-links a:hover,
+    .footer-link-btn:hover {
+      color: var(--tf-accent);
+    }
+
+    /* Slide-over Drawers (Inquiry Sheet & Mobile Navigation) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--tf-scrim);
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 240ms ease, visibility 240ms ease;
+    }
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .sheet-dialog {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(480px, 100vw);
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform 300ms var(--tf-ease), visibility 300ms ease;
+      overflow-y: auto;
+    }
+    .sheet-dialog.is-open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+    .sheet-head {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--tf-bg);
+    }
+    .sheet-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 1.7rem;
+      font-weight: 400;
+      line-height: 1.05;
+    }
+    .sheet-close {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      color: var(--tf-ink);
+    }
+    .sheet-close:hover {
+      border-color: var(--tf-ink);
+    }
+    .sheet-body {
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      flex: 1;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-ink);
+      letter-spacing: 0.03em;
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 11px 13px;
+      font-size: 0.92rem;
+      min-height: 44px;
+      color: var(--tf-ink);
+    }
+    .field textarea {
+      min-height: 104px;
+      resize: vertical;
+    }
+    .field input[aria-invalid="true"],
+    .field textarea[aria-invalid="true"] {
+      border-color: var(--tf-error);
+    }
+    .field-error {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-error);
+      min-height: 16px;
+    }
+    .sheet-confirm {
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      border-radius: var(--tf-radius);
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    .sheet-confirm h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.55rem;
+      font-weight: 400;
+    }
+    .sheet-confirm p {
+      font-size: 0.9rem;
+      color: var(--tf-muted);
+    }
+
+    /* Mobile Navigation Drawer */
+    .mobile-nav-list {
+      display: grid;
+      gap: 4px;
+    }
+    .mobile-nav-list a {
+      text-decoration: none;
+      padding: 14px 12px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--tf-border);
+      font-family: var(--tf-font-display);
+      font-size: 1.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mobile-nav-list a:hover {
+      color: var(--tf-accent);
+    }
+
+    /* MOTION 2 Staggered Choreography */
+    .reveal-item {
+      animation: tfEditorialReveal 540ms var(--tf-ease) both;
+      animation-delay: var(--stagger, 0ms);
+    }
+    @keyframes tfEditorialReveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sr-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    @media (max-width: 960px) {
+      .hero-spread,
+      .principles-band {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 820px) {
+      .nav-links,
+      .desktop-cta {
+        display: none;
+      }
+      .mobile-menu-trigger {
+        display: inline-flex;
+      }
+      .engagements {
+        grid-template-columns: 1fr;
+      }
+      .eng-col:first-child {
+        border-right: none;
+        border-bottom: 1px solid var(--tf-border);
+      }
+      .index-trigger {
+        grid-template-columns: 38px 1fr auto;
+      }
+      .idx-meta,
+      .idx-disc {
+        display: none;
+      }
+      .idx-panel {
+        padding-left: 0;
+        grid-template-columns: 1fr;
+      }
+      .spec-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+      .swiss-guides-inner {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .swiss-guides-inner span:nth-child(n+3) {
+        display: none;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
-      .fade-item { animation: none !important; }
+      html { scroll-behavior: auto; }
+      .reveal-item { animation: none !important; }
+      .idx-panel-wrap,
+      .sheet-dialog,
+      .drawer-backdrop,
+      .index-item::after {
+        transition: none !important;
+      }
     }
   </style>
 </head>
 <body>
-  <header>
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="swiss-guides" aria-hidden="true">
+    <div class="swiss-guides-inner">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <header class="site-header">
     <div class="wrap nav-bar">
-      <a class="brand" href="#top" data-tf-brand>Atelier Mono</a>
-      <nav class="nav-links" aria-label="Primary">
+      <a class="brand-group" href="#top">
+        <span class="brand" data-tf-brand>Atelier Mono</span>
+        <span class="brand-folio">FOLIO 01/04</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#specimen">Specimen</a>
         <a href="#index">Practice</a>
         <a href="#engagements">Engagements</a>
-        <a href="#contact">Contact</a>
       </nav>
-      <button type="button" class="btn-primary" id="inquire-btn">Book Scope Call</button>
+      <div class="header-actions">
+        <button type="button" class="btn-primary desktop-cta" data-open-sheet="General Scope Inquiry">Book Scope Call</button>
+        <button type="button" class="mobile-menu-trigger" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open navigation menu">Menu</button>
+      </div>
     </div>
   </header>
 
   <main id="top" class="wrap">
-    <section class="hero fade-item">
-      <div class="hero-grid">
-        <h1>Editorial systems for software that refuses to look <em>interchangeable.</em></h1>
-        <div class="hero-side">
-          <p><span data-tf-brand>Atelier Mono</span> pairs typographic discipline with production frontend engineering for product teams shipping high-conviction interfaces.</p>
+    <!-- FOLIO 01: Asymmetric Hero Spread & Live Specimen Plate -->
+    <section id="specimen" class="hero">
+      <div class="hero-top-meta reveal-item" style="--stagger: 0ms;">
+        <span class="folio-tag">FOLIO 01 / ARCHIVAL SPREAD</span>
+        <span class="mono-label">DIAL: E2 / R3 / M2</span>
+      </div>
+
+      <div class="hero-spread">
+        <div class="hero-copy reveal-item" style="--stagger: 90ms;">
+          <h1>Editorial systems for software that refuses to look <em>interchangeable.</em></h1>
+          <p class="hero-lead"><span data-tf-brand>Atelier Mono</span> pairs typographic discipline with production frontend engineering for product teams shipping high-conviction interfaces.</p>
           <div class="hero-actions">
-            <a href="#index" class="btn-primary">Inspect Capabilities</a>
-            <a href="#engagements" class="btn-outline">Review Terms</a>
+            <a href="#index" class="btn-primary">Inspect Practice</a>
+            <button type="button" class="btn-outline" data-open-sheet="General Scope Inquiry">Open Scope Sheet</button>
           </div>
         </div>
+
+        <aside class="specimen-plate has-grid reveal-item" id="specimen-plate" style="--stagger: 180ms;" aria-label="Interactive type and grid specimen plate">
+          <div class="specimen-bar">
+            <span class="mono-label">SPECIMEN / 12-COL</span>
+            <div class="specimen-controls">
+              <button type="button" class="spec-btn" id="grid-toggle-btn" aria-pressed="true">Grid Overlay</button>
+              <button type="button" class="spec-btn" data-opt-size="display" aria-pressed="true">Display</button>
+              <button type="button" class="spec-btn" data-opt-size="editorial" aria-pressed="false">Editorial</button>
+              <button type="button" class="spec-btn" data-opt-size="caption" aria-pressed="false">Caption</button>
+            </div>
+          </div>
+
+          <div class="specimen-stage">
+            <div class="specimen-grid-overlay" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="specimen-glyph-row">
+              <div class="specimen-sample" id="specimen-sample" data-size="display">Aa <em>Swiss</em> Grid</div>
+              <span class="mono-label" id="specimen-scale-readout">DISPLAY / 0.98</span>
+            </div>
+
+            <div class="specimen-metrics">
+              <div class="swatch-cell">
+                <div class="swatch-chip" style="background: var(--tf-bg);"></div>
+                <span class="swatch-name">CANVAS</span>
+                <span class="swatch-hex" id="hex-bg">#f5f2eb</span>
+              </div>
+              <div class="swatch-cell">
+                <div class="swatch-chip" style="background: var(--tf-ink);"></div>
+                <span class="swatch-name">INK</span>
+                <span class="swatch-hex" id="hex-ink">#141413</span>
+              </div>
+              <div class="swatch-cell">
+                <div class="swatch-chip" style="background: var(--tf-accent);"></div>
+                <span class="swatch-name">ACCENT</span>
+                <span class="swatch-hex" id="hex-accent">#b83227</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specimen-foot">
+            <span id="specimen-font-readout">Instrument Serif + Plus Jakarta Sans</span>
+            <span>WCAG AA VERIFIED</span>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <div class="spec-strip">
+    <div class="spec-strip reveal-item" style="--stagger: 240ms;">
       <span>PRACTICE / BRAND + INTERFACE ARCHITECTURE</span>
-      <span>FORMAT / DESIGN TOKENS + PRODUCTION CODE</span>
-      <span>AVAILABILITY / Q1 SPRINT OPEN</span>
+      <span>DELIVERY / DESIGN TOKENS + PRODUCTION CODE</span>
+      <span>FOLIO INDEX / 01 TO 04</span>
     </div>
 
-    <section id="index" class="block fade-item">
+    <!-- FOLIO 02: Interactive Practice Index -->
+    <section id="index" class="block reveal-item" style="--stagger: 280ms;">
       <div class="sec-head">
-        <h2>Practice Index</h2>
-        <span class="mono-label">SELECT A ROW TO INSPECT SCOPE</span>
+        <div class="sec-head-left">
+          <span class="folio-tag">FOLIO 02 / CAPABILITIES</span>
+          <h2>Practice Index</h2>
+        </div>
+        <div class="filter-tabs" role="tablist" aria-label="Filter disciplines" id="discipline-tabs">
+          <button type="button" role="tab" class="filter-tab" data-disc="all" aria-selected="true">All (4)</button>
+          <button type="button" role="tab" class="filter-tab" data-disc="direction" aria-selected="false">Direction</button>
+          <button type="button" role="tab" class="filter-tab" data-disc="engineering" aria-selected="false">Engineering</button>
+          <button type="button" role="tab" class="filter-tab" data-disc="systems" aria-selected="false">Systems</button>
+        </div>
       </div>
+
       <div class="index-list" id="practice-list">
-        <div class="index-item is-open">
-          <button type="button" class="index-trigger" aria-expanded="true">
+        <div class="index-item is-open" data-category="direction">
+          <button type="button" class="index-trigger" aria-expanded="true" aria-controls="panel-01">
             <span class="mono-label">01</span>
             <span class="idx-title">Visual Direction and Identity</span>
+            <span class="idx-disc">DIRECTION</span>
             <span class="mono-label idx-meta">2 WEEKS</span>
-            <span class="mono-label idx-sign">-</span>
+            <span class="idx-sign" aria-hidden="true">-</span>
           </button>
-          <div class="idx-panel">
-            <p>Typography pairing, contrast-audited color palettes, grid rules, and editorial voice tailored to your product category.</p>
-            <p class="mono-label">Deliverables: DESIGN.md, token tables, specimen pages.</p>
+          <div class="idx-panel-wrap" id="panel-01">
+            <div class="idx-panel-inner">
+              <div class="idx-panel">
+                <p>Typography pairing, contrast-audited color palettes, Swiss column geometry, and editorial tone tailored to your product category.</p>
+                <div class="idx-deliverables">
+                  <span class="mono-label">DELIVERABLES: DESIGN.md, token JSON, live specimen sheet.</span>
+                  <button type="button" class="btn-outline" data-open-sheet="Visual Direction and Identity">Inquire on this scope</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="index-item">
-          <button type="button" class="index-trigger" aria-expanded="false">
+
+        <div class="index-item" data-category="engineering">
+          <button type="button" class="index-trigger" aria-expanded="false" aria-controls="panel-02">
             <span class="mono-label">02</span>
             <span class="idx-title">Production Flagship Web</span>
+            <span class="idx-disc">ENGINEERING</span>
             <span class="mono-label idx-meta">3 WEEKS</span>
-            <span class="mono-label idx-sign">+</span>
+            <span class="idx-sign" aria-hidden="true">+</span>
           </button>
-          <div class="idx-panel">
-            <p>Responsive marketing architecture built directly in Next.js or Astro with accessible keyboard navigation and zero template bloat.</p>
-            <p class="mono-label">Deliverables: Live repo PR, responsive QA, SEO metadata.</p>
+          <div class="idx-panel-wrap" id="panel-02">
+            <div class="idx-panel-inner">
+              <div class="idx-panel">
+                <p>Responsive marketing architecture built directly in Next.js or Astro with accessible keyboard navigation, semantic landmarks, and zero template bloat.</p>
+                <div class="idx-deliverables">
+                  <span class="mono-label">DELIVERABLES: Production repository PR, responsive QA, token parity.</span>
+                  <button type="button" class="btn-outline" data-open-sheet="Production Flagship Web">Inquire on this scope</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="index-item">
-          <button type="button" class="index-trigger" aria-expanded="false">
+
+        <div class="index-item" data-category="systems">
+          <button type="button" class="index-trigger" aria-expanded="false" aria-controls="panel-03">
             <span class="mono-label">03</span>
             <span class="idx-title">Application Interface System</span>
+            <span class="idx-disc">SYSTEMS</span>
             <span class="mono-label idx-meta">4 WEEKS</span>
-            <span class="mono-label idx-sign">+</span>
+            <span class="idx-sign" aria-hidden="true">+</span>
           </button>
-          <div class="idx-panel">
-            <p>Navigation shells, tables, empty states, and data-dense workflows engineered around the primary operator decision.</p>
-            <p class="mono-label">Deliverables: Component contracts, state matrix, theme parity.</p>
+          <div class="idx-panel-wrap" id="panel-03">
+            <div class="idx-panel-inner">
+              <div class="idx-panel">
+                <p>Navigation shells, structured tables, empty and error states, and operator-first workflows engineered around the primary user decision.</p>
+                <div class="idx-deliverables">
+                  <span class="mono-label">DELIVERABLES: Component contracts, state matrix, light/dark polarity parity.</span>
+                  <button type="button" class="btn-outline" data-open-sheet="Application Interface System">Inquire on this scope</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="index-item">
-          <button type="button" class="index-trigger" aria-expanded="false">
+
+        <div class="index-item" data-category="systems">
+          <button type="button" class="index-trigger" aria-expanded="false" aria-controls="panel-04">
             <span class="mono-label">04</span>
             <span class="idx-title">Agent Design Rules Audit</span>
+            <span class="idx-disc">SYSTEMS</span>
             <span class="mono-label idx-meta">1 WEEK</span>
-            <span class="mono-label idx-sign">+</span>
+            <span class="idx-sign" aria-hidden="true">+</span>
           </button>
-          <div class="idx-panel">
-            <p>Convert an existing brand into deterministic CLAUDE.md, Cursor .mdc, and DESIGN.md specs so engineering teams ship consistently.</p>
-            <p class="mono-label">Deliverables: Multi-agent rule pack and token validator.</p>
+          <div class="idx-panel-wrap" id="panel-04">
+            <div class="idx-panel-inner">
+              <div class="idx-panel">
+                <p>Convert an established brand into deterministic CLAUDE.md, Cursor rules, and DESIGN.md contracts so engineering teams ship consistent UI.</p>
+                <div class="idx-deliverables">
+                  <span class="mono-label">DELIVERABLES: Multi-agent rule pack and automated token contrast validator.</span>
+                  <button type="button" class="btn-outline" data-open-sheet="Agent Design Rules Audit">Inquire on this scope</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="engagements" class="block fade-item">
+    <!-- FOLIO 03: Contrasting Asymmetric Principles Band -->
+    <section class="block reveal-item" style="--stagger: 330ms;" aria-labelledby="principles-heading">
+      <div class="principles-band">
+        <div class="principles-lead">
+          <span class="folio-tag">FOLIO 03 / METHOD</span>
+          <h2 id="principles-heading" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Editorial Method</h2>
+          <p>Structure carries weight when every hairline, column proportion, and surface shift answers a real reading hierarchy.</p>
+        </div>
+
+        <div class="principles-list">
+          <div class="principle-row">
+            <span class="mono-label">R.01</span>
+            <div>
+              <h3>Scale contrast over decoration</h3>
+              <p>Large display serifs paired with compact monospace metadata establish hierarchy without drop shadows or decorative pills.</p>
+            </div>
+          </div>
+          <div class="principle-row">
+            <span class="mono-label">R.02</span>
+            <div>
+              <h3>Single deliberate accent</h3>
+              <p>Vermilion ink marks only focal actions and active coordinates, preserving calm reading rhythm across dense specification tables.</p>
+            </div>
+          </div>
+          <div class="principle-row">
+            <span class="mono-label">R.03</span>
+            <div>
+              <h3>Polarity-safe token architecture</h3>
+              <p>Every surface, border, and ink channel is audited for WCAG AA contrast in both warm archival light and deep carbon inverted modes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOLIO 04: Engagement Formats -->
+    <section id="engagements" class="block reveal-item" style="--stagger: 380ms;">
       <div class="sec-head">
-        <h2>Engagement Formats</h2>
+        <div class="sec-head-left">
+          <span class="folio-tag">FOLIO 04 / STRUCTURE</span>
+          <h2>Engagement Formats</h2>
+        </div>
         <span class="mono-label">FIXED SCOPE, TRANSPARENT CADENCE</span>
       </div>
+
       <div class="engagements">
         <div class="eng-col">
-          <span class="mono-label">FORMAT A / 3 WEEKS</span>
-          <h3>Focused Launch Sprint</h3>
-          <p>For founders preparing a flagship release who need visual authority and shipped frontend code fast.</p>
-          <ul class="eng-list">
-            <li>Complete visual direction and DESIGN.md</li>
-            <li>Responsive flagship landing page in production code</li>
-            <li>WCAG contrast and keyboard pass</li>
-          </ul>
-          <button type="button" class="btn-primary eng-btn" data-plan="Focused Launch Sprint">Request Sprint Slot</button>
+          <div>
+            <span class="mono-label">FORMAT A / 3 WEEKS</span>
+            <h3>Focused Launch Sprint</h3>
+            <p>For founders preparing a flagship release who need distinct visual authority and shipped frontend code without agency handoff friction.</p>
+            <ul class="eng-list">
+              <li>Complete visual direction and DESIGN.md specification</li>
+              <li>Responsive flagship landing page in production code</li>
+              <li>WCAG AA contrast, keyboard, and mobile audit</li>
+            </ul>
+          </div>
+          <div class="eng-col-foot">
+            <span class="mono-label">DIRECT STUDIO ACCESS</span>
+            <button type="button" class="btn-primary" data-open-sheet="Focused Launch Sprint">Request Sprint Slot</button>
+          </div>
         </div>
+
         <div class="eng-col">
-          <span class="mono-label">FORMAT B / QUARTERLY</span>
-          <h3>Embedded Design Partner</h3>
-          <p>Ongoing design direction and component engineering alongside your internal product team.</p>
-          <ul class="eng-list">
-            <li>Weekly design and frontend pull requests</li>
-            <li>Multi-page app shell and token governance</li>
-            <li>Direct async critique inside your issue tracker</li>
-          </ul>
-          <button type="button" class="btn-outline eng-btn" data-plan="Embedded Design Partner">Request Partner Brief</button>
+          <div>
+            <span class="mono-label">FORMAT B / QUARTERLY</span>
+            <h3>Embedded Design Partner</h3>
+            <p>Ongoing design direction and component engineering embedded directly alongside your internal product engineering team.</p>
+            <ul class="eng-list">
+              <li>Weekly design and frontend pull requests</li>
+              <li>Multi-page application shell and token governance</li>
+              <li>Direct async critique inside your issue tracker</li>
+            </ul>
+          </div>
+          <div class="eng-col-foot">
+            <span class="mono-label">LIMITED ACTIVE SEATS</span>
+            <button type="button" class="btn-outline" data-open-sheet="Embedded Design Partner">Request Partner Brief</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer id="contact" class="wrap">
-    <span><strong data-tf-brand>Atelier Mono</strong> &middot; Editorial Interface Practice</span>
-    <span class="mono-label">hello@example.com</span>
+  <footer id="contact" class="wrap site-footer">
+    <span><strong data-tf-brand>Atelier Mono</strong> &middot; Swiss Editorial Interface Practice</span>
+    <div class="footer-links">
+      <a href="mailto:studio@ateliermono.example">studio@ateliermono.example</a>
+      <button type="button" class="footer-link-btn" data-open-sheet="General Scope Inquiry">Open Inquiry Sheet</button>
+    </div>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- Shared Backdrop -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="sheet-dialog" id="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-nav-title" aria-hidden="true">
+    <div class="sheet-head">
+      <h2 id="mobile-nav-title" data-tf-brand>Atelier Mono</h2>
+      <button type="button" class="sheet-close" id="close-mobile-drawer" aria-label="Close navigation menu">Close</button>
+    </div>
+    <div class="sheet-body">
+      <nav class="mobile-nav-list" aria-label="Mobile navigation">
+        <a href="#specimen" data-mobile-link><span>Specimen</span><span class="mono-label">01</span></a>
+        <a href="#index" data-mobile-link><span>Practice Index</span><span class="mono-label">02</span></a>
+        <a href="#engagements" data-mobile-link><span>Engagements</span><span class="mono-label">04</span></a>
+      </nav>
+      <button type="button" class="btn-primary" id="mobile-open-sheet">Book Scope Call</button>
+    </div>
+  </div>
+
+  <!-- Slide-Over Scope Inquiry Sheet -->
+  <div class="sheet-dialog" id="inquiry-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+    <div class="sheet-head">
+      <div>
+        <span class="mono-label">SCOPE BRIEF</span>
+        <h2 id="sheet-title">Request a Scope Call</h2>
+      </div>
+      <button type="button" class="sheet-close" id="close-inquiry-sheet" aria-label="Close inquiry sheet">Esc</button>
+    </div>
+
+    <div class="sheet-body">
+      <form id="inquiry-form" novalidate>
+        <div style="display: grid; gap: 16px;">
+          <div class="field">
+            <label for="inq-scope">ENGAGEMENT OR PRACTICE SCOPE</label>
+            <select id="inq-scope" name="scope">
+              <option value="General Scope Inquiry">General Scope Inquiry</option>
+              <option value="Focused Launch Sprint">Focused Launch Sprint (3 Weeks)</option>
+              <option value="Embedded Design Partner">Embedded Design Partner (Quarterly)</option>
+              <option value="Visual Direction and Identity">01 Visual Direction and Identity</option>
+              <option value="Production Flagship Web">02 Production Flagship Web</option>
+              <option value="Application Interface System">03 Application Interface System</option>
+              <option value="Agent Design Rules Audit">04 Agent Design Rules Audit</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="inq-name">YOUR NAME</label>
+            <input type="text" id="inq-name" name="name" placeholder="Your Name" autocomplete="name" required />
+            <span class="field-error" id="err-name" role="alert"></span>
+          </div>
+
+          <div class="field">
+            <label for="inq-email">WORK EMAIL</label>
+            <input type="email" id="inq-email" name="email" placeholder="name@studio.com" autocomplete="email" required />
+            <span class="field-error" id="err-email" role="alert"></span>
+          </div>
+
+          <div class="field">
+            <label for="inq-brief">PROJECT CONTEXT</label>
+            <textarea id="inq-brief" name="brief" placeholder="Share your product URL, timeline, and goals..." required></textarea>
+            <span class="field-error" id="err-brief" role="alert"></span>
+          </div>
+
+          <button type="submit" class="btn-primary" id="inq-submit-btn">Send Scope Brief</button>
+          <span class="mono-label">Direct reply within two studio business days. No mailing lists.</span>
+        </div>
+      </form>
+
+      <div class="sheet-confirm" id="inquiry-confirm" hidden>
+        <span class="folio-tag">BRIEF LOGGED</span>
+        <h3>Scope inquiry prepared</h3>
+        <p id="confirm-summary"></p>
+        <button type="button" class="btn-outline" id="reset-inquiry-btn">Prepare Another Brief</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sr-live" id="live-announcer" aria-live="polite"></div>
 
   <script>
-    const list = document.getElementById('practice-list');
-    list.addEventListener('click', (e) => {
+    const announcer = document.getElementById('live-announcer');
+    function announce(text) {
+      announcer.textContent = '';
+      requestAnimationFrame(() => { announcer.textContent = text; });
+    }
+
+    function getVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function hexToLum(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return 0.9;
+      const rgb = [0, 2, 4].map((i) => {
+        const s = parseInt(cleaned.slice(i, i + 2), 16) / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function syncSpecimenReadouts() {
+      const bg = getVar('--tf-bg') || '#f5f2eb';
+      const ink = getVar('--tf-ink') || '#141413';
+      const accent = getVar('--tf-accent') || '#b83227';
+      const disp = (getVar('--tf-font-display') || 'Instrument Serif').split(',')[0].replace(/['"]/g, '');
+      const body = (getVar('--tf-font-body') || 'Plus Jakarta Sans').split(',')[0].replace(/['"]/g, '');
+
+      document.getElementById('hex-bg').textContent = bg;
+      document.getElementById('hex-ink').textContent = ink;
+      document.getElementById('hex-accent').textContent = accent;
+      document.getElementById('specimen-font-readout').textContent = disp + ' + ' + body;
+
+      const isLight = hexToLum(bg) > 0.4;
+      document.documentElement.style.setProperty('--tf-guide-alpha', isLight ? '0.42' : '0.32');
+      document.documentElement.style.setProperty('--tf-scrim', isLight ? 'rgba(20, 20, 19, 0.48)' : 'rgba(0, 0, 0, 0.68)');
+      document.documentElement.style.setProperty('--tf-error', isLight ? '#b83227' : '#f26c6c');
+    }
+
+    // Specimen Plate Interactions
+    const specimenPlate = document.getElementById('specimen-plate');
+    const gridToggleBtn = document.getElementById('grid-toggle-btn');
+    const specimenSample = document.getElementById('specimen-sample');
+    const scaleReadout = document.getElementById('specimen-scale-readout');
+
+    const specimenSamples = {
+      display: { html: 'Aa <em>Swiss</em> Grid', label: 'DISPLAY / 0.98' },
+      editorial: { html: 'Typographic clarity <em>without ornament.</em>', label: 'EDITORIAL / 1.15' },
+      caption: { html: 'Twelve-column vertical hairlines establish measurable proportion across desktop spreads and compact mobile viewports.', label: 'CAPTION / 1.55' }
+    };
+
+    gridToggleBtn.addEventListener('click', () => {
+      const active = specimenPlate.classList.toggle('has-grid');
+      gridToggleBtn.setAttribute('aria-pressed', String(active));
+      announce(active ? '12-column editorial grid overlay enabled.' : '12-column editorial grid overlay hidden.');
+    });
+
+    document.querySelectorAll('[data-opt-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const size = btn.dataset.optSize;
+        document.querySelectorAll('[data-opt-size]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        specimenSample.dataset.size = size;
+        specimenSample.innerHTML = specimenSamples[size].html;
+        scaleReadout.textContent = specimenSamples[size].label;
+      });
+    });
+
+    // Practice Index Filter Tabs + Accordion Rows
+    const practiceList = document.getElementById('practice-list');
+    practiceList.addEventListener('click', (e) => {
       const btn = e.target.closest('.index-trigger');
       if (!btn) return;
       const item = btn.closest('.index-item');
@@ -286,22 +1384,163 @@
       btn.querySelector('.idx-sign').textContent = isOpen ? '-' : '+';
     });
 
-    const toast = document.getElementById('toast');
-    let toastTimer;
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    document.getElementById('discipline-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-disc]');
+      if (!tab) return;
+      const disc = tab.dataset.disc;
+      document.querySelectorAll('#discipline-tabs [data-disc]').forEach((t) => {
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      let visibleCount = 0;
+      document.querySelectorAll('#practice-list .index-item').forEach((item) => {
+        const match = disc === 'all' || item.dataset.category === disc;
+        item.hidden = !match;
+        if (match) visibleCount++;
+      });
+      announce('Showing ' + visibleCount + ' practice rows.');
+    });
+
+    // Dialog Management (Inquiry Sheet & Mobile Drawer)
+    const backdrop = document.getElementById('drawer-backdrop');
+    const inquirySheet = document.getElementById('inquiry-sheet');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const scopeSelect = document.getElementById('inq-scope');
+    const inquiryForm = document.getElementById('inquiry-form');
+    const inquiryConfirm = document.getElementById('inquiry-confirm');
+    let activeDialog = null;
+    let lastTrigger = null;
+
+    function openDialog(dialog, triggerEl) {
+      if (activeDialog && activeDialog !== dialog) {
+        closeActiveDialog(false);
+      }
+      lastTrigger = triggerEl || document.activeElement;
+      activeDialog = dialog;
+      backdrop.classList.add('is-open');
+      dialog.classList.add('is-open');
+      dialog.setAttribute('aria-hidden', 'false');
+      if (dialog === mobileDrawer) {
+        mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      }
+      const firstFocusable = dialog.querySelector('button, [href], input, select, textarea');
+      if (firstFocusable) firstFocusable.focus();
     }
 
-    document.getElementById('inquire-btn').addEventListener('click', () => {
-      showToast('Scope inquiry drawer triggered (interactive preview).');
-    });
-    document.querySelectorAll('.eng-btn').forEach((b) => {
-      b.addEventListener('click', () => showToast('Selected: ' + b.dataset.plan));
+    function closeActiveDialog(restoreFocus = true) {
+      if (!activeDialog) return;
+      activeDialog.classList.remove('is-open');
+      activeDialog.setAttribute('aria-hidden', 'true');
+      if (activeDialog === mobileDrawer) {
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+      backdrop.classList.remove('is-open');
+      activeDialog = null;
+      if (restoreFocus && lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const sheetTrigger = e.target.closest('[data-open-sheet]');
+      if (sheetTrigger) {
+        const preselect = sheetTrigger.dataset.openSheet;
+        if (preselect) scopeSelect.value = preselect;
+        inquiryForm.hidden = false;
+        inquiryConfirm.hidden = true;
+        openDialog(inquirySheet, sheetTrigger);
+        return;
+      }
     });
 
+    mobileMenuBtn.addEventListener('click', () => {
+      if (activeDialog === mobileDrawer) closeActiveDialog(true);
+      else openDialog(mobileDrawer, mobileMenuBtn);
+    });
+    document.getElementById('close-mobile-drawer').addEventListener('click', () => closeActiveDialog(true));
+    document.getElementById('close-inquiry-sheet').addEventListener('click', () => closeActiveDialog(true));
+    backdrop.addEventListener('click', () => closeActiveDialog(true));
+
+    document.querySelectorAll('[data-mobile-link]').forEach((link) => {
+      link.addEventListener('click', () => closeActiveDialog(false));
+    });
+    document.getElementById('mobile-open-sheet').addEventListener('click', () => {
+      scopeSelect.value = 'General Scope Inquiry';
+      inquiryForm.hidden = false;
+      inquiryConfirm.hidden = true;
+      openDialog(inquirySheet, mobileMenuBtn);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeDialog) {
+        closeActiveDialog(true);
+      }
+    });
+
+    // Inquiry Form Validation & Submission
+    inquiryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById('inq-name');
+      const emailEl = document.getElementById('inq-email');
+      const briefEl = document.getElementById('inq-brief');
+      const errName = document.getElementById('err-name');
+      const errEmail = document.getElementById('err-email');
+      const errBrief = document.getElementById('err-brief');
+
+      let valid = true;
+      errName.textContent = '';
+      errEmail.textContent = '';
+      errBrief.textContent = '';
+      nameEl.setAttribute('aria-invalid', 'false');
+      emailEl.setAttribute('aria-invalid', 'false');
+      briefEl.setAttribute('aria-invalid', 'false');
+
+      if (!nameEl.value.trim()) {
+        errName.textContent = 'Please enter your name.';
+        nameEl.setAttribute('aria-invalid', 'true');
+        valid = false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim())) {
+        errEmail.textContent = 'Enter a valid work email address.';
+        emailEl.setAttribute('aria-invalid', 'true');
+        valid = false;
+      }
+      if (briefEl.value.trim().length < 10) {
+        errBrief.textContent = 'Add a short project summary (at least 10 characters).';
+        briefEl.setAttribute('aria-invalid', 'true');
+        valid = false;
+      }
+
+      if (!valid) {
+        const firstBad = inquiryForm.querySelector('[aria-invalid="true"]');
+        if (firstBad) firstBad.focus();
+        announce('Please fix the highlighted form fields.');
+        return;
+      }
+
+      const submitBtn = document.getElementById('inq-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Logging brief...';
+
+      setTimeout(() => {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Scope Brief';
+        document.getElementById('confirm-summary').textContent =
+          'Prepared for ' + nameEl.value.trim() + ' (' + emailEl.value.trim() + ') under "' + scopeSelect.value + '". Your studio team can connect this form endpoint to your CRM or mail API.';
+        inquiryForm.hidden = true;
+        inquiryConfirm.hidden = false;
+        announce('Scope inquiry brief confirmed.');
+      }, 240);
+    });
+
+    document.getElementById('reset-inquiry-btn').addEventListener('click', () => {
+      inquiryForm.reset();
+      inquiryForm.hidden = false;
+      inquiryConfirm.hidden = true;
+      document.getElementById('inq-name').focus();
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Contract
     window.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
@@ -330,15 +1569,18 @@
             el.textContent = p.brandName;
           });
         }
+        syncSpecimenReadouts();
       }
       if (msg.type === 'TASTEFILE_REPLAY') {
-        document.querySelectorAll('.fade-item').forEach((el) => {
+        document.querySelectorAll('.reveal-item').forEach((el) => {
           el.style.animation = 'none';
           void el.offsetWidth;
           el.style.animation = '';
         });
       }
     });
+
+    syncSpecimenReadouts();
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Instrument_Serif, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Archivo, DM_Sans, Fraunces, IBM_Plex_Mono } from "next/font/google";
 import "@/app/globals.css";
 import { isValidLocale, LOCALES, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
@@ -10,18 +10,25 @@ import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
-const instrumentSerif = Instrument_Serif({
+const archivo = Archivo({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const fraunces = Fraunces({
   subsets: ["latin"],
   weight: ["400"],
   style: ["normal", "italic"],
   variable: "--font-serif",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
   display: "swap",
 });
 
@@ -76,17 +83,18 @@ export default async function LocaleLayout({
   return (
     <html
       lang={typedLocale}
+      data-theme="dark"
       suppressHydrationWarning
-      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${ibmPlexMono.variable}`}
+      className={`${archivo.variable} ${dmSans.variable} ${fraunces.variable} ${ibmPlexMono.variable}`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('tf_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('tf_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();`,
           }}
         />
       </head>
-      <body className="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <body className="flex min-h-dvh flex-col bg-[var(--bg)] pb-24 text-[var(--ink)] md:pb-0">
         <ThemeProvider>
           <Navbar locale={typedLocale} dict={dict} designs={designs} />
           <main className="flex-1">{children}</main>

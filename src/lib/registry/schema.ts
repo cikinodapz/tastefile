@@ -23,7 +23,6 @@ export const DesignMetaSchema = z.object({
     "design-system",
   ]),
   vibe: z.string().min(2),
-  tier: z.enum(["free", "pro"]),
   themeMode: z.enum(["light", "dark"]),
   publishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   tags: z.array(z.string().min(1)).min(2),
@@ -33,7 +32,7 @@ export const DesignMetaSchema = z.object({
     rhythm: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     motion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   }),
-});
+}).strict();
 
 export const DesignTokensSchema = z.object({
   colors: z.object({

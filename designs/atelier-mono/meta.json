@@ -2,8 +2,8 @@
   "slug": "atelier-mono",
   "title": "Atelier Mono",
   "tagline": {
-    "en": "Warm archival paper editorial landing page with asymmetric Swiss grids and serif hierarchy.",
-    "id": "Landing page editorial bernuansa kertas hangat dengan grid Swiss asimetris dan hierarki serif."
+    "en": "Warm archival paper editorial landing page with asymmetric Swiss grids, live type specimen, and serif hierarchy.",
+    "id": "Landing page editorial bernuansa kertas hangat dengan grid Swiss asimetris, spesimen tipografi langsung, dan hierarki serif."
   },
   "niche": {
     "en": "Design Studio / Creative Practice",
@@ -11,7 +11,6 @@
   },
   "category": "landing-page",
   "vibe": "Swiss Editorial",
-  "tier": "free",
   "themeMode": "light",
   "publishedAt": "2026-12-10",
   "tags": ["editorial", "swiss", "serif", "studio", "light-mode"],

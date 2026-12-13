@@ -335,6 +335,15 @@ export function compileSectionPrompt(
   ].join("\n");
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export function applyRemixToPreviewHtml(
   html: string,
   design: DesignRecord,
@@ -364,11 +373,15 @@ export function applyRemixToPreviewHtml(
   } else {
     output = output.replace("</head>", `${overrideStyle}\n</head>`);
   }
-  return output;
-}
 
-export function truncateForProPreview(text: string): string {
-  const lines = text.split("\n");
-  const keepCount = Math.max(12, Math.floor(lines.length * 0.3));
-  return lines.slice(0, keepCount).join("\n");
+  if (remix.brandName.trim()) {
+    const escapedBrand = escapeHtml(resolved.brandName);
+    output = output.replace(
+      /(<[a-zA-Z0-9-]+\b[^>]*\bdata-tf-brand(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?[^>]*>)([^<]*)(<\/[a-zA-Z0-9-]+>)/g,
+      (_match, openTag: string, _inner: string, closeTag: string) =>
+        `${openTag}${escapedBrand}${closeTag}`
+    );
+  }
+
+  return output;
 }

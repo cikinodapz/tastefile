@@ -1,4 +1,4 @@
-Build only the **Interactive Allocation Split Widget** for {{brand}}.
-- Card surface `{{surface}}` with `1px solid {{border}}` and `{{radius}}` corners.
-- Two range sliders (`Operating Cash %` and `Short-Term Treasury %`) that dynamically compute the remaining `Index Reserve %` so total always equals 100%.
-- Display a crisp horizontal segmented bar and tabular numeric breakdown (`font-variant-numeric: tabular-nums`), plus a transparent note stating the numbers are illustrative.
+Build only the **Interactive Liquidity Sleeve & Maturity Ladder Widget** for {{brand}}.
+- Architectural double-hairline card (`{{surface}}`, `1px solid {{border}}`, `{{radius}}` corners) with subtle brass corner register marks and an explicit `Illustrative schedule only` header caption.
+- Mandate Preset buttons (`Conservative`, `Balanced`, `Reserve-Heavy`, `44px` min-height, `aria-pressed`) plus two custom-styled brass range sliders (`Operating Cash %` and `Short-Term Treasury %`) that dynamically compute `Index Reserve %` so total always equals 100%.
+- Display a smoothly transitioning horizontal segmented bar, tabular numeric readouts (`font-variant-numeric: tabular-nums`), and an interactive **SVG Maturity Ladder (30d / 90d / 180d)** driven by the Treasury sleeve percentage. Respect `prefers-reduced-motion`.
