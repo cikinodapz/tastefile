@@ -40,10 +40,10 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Color Palette & Live WCAG Audit */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <div className="space-y-5">
+      {/* Unified Color Palette & Live WCAG Audit Panel */}
+      <div className="glass-surface rounded-[18px] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-base font-semibold text-[var(--ink)]">
             {dict.detail.dnaPaletteTitle}
           </h3>
@@ -52,7 +52,7 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
           </span>
         </div>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {colorEntries.map((item) => {
             const ratio = contrastRatio(item.hex, resolved.colors.bg);
             const grade = wcagGrade(ratio);
@@ -62,31 +62,32 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
             return (
               <div
                 key={item.key}
-                className="glass-surface flex flex-col justify-between gap-3 rounded-[16px] p-4"
+                className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] p-3.5"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5">
                     <span
-                      className="h-10 w-10 shrink-0 rounded-[10px] border border-[var(--hairline-strong,var(--border-strong))]"
+                      className="h-9 w-9 shrink-0 rounded-[8px] border border-[var(--border-strong)]"
                       style={{ backgroundColor: item.hex }}
                     />
                     <div>
                       <div className="text-sm font-semibold text-[var(--ink)]">
                         {item.label}
                       </div>
-                      <div className="font-spec text-xs text-[var(--ink-muted)]">
+                      <div className="font-spec text-[11px] text-[var(--ink-muted)]">
                         {item.key}
                       </div>
                     </div>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => void handleCopyHex(item.hex)}
                     aria-label={`Copy ${item.label} ${item.hex}`}
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors ${
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border transition-colors md:h-9 md:w-9 ${
                       copiedHex === item.hex
-                        ? "border border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                        : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+                        : "border-[var(--border-strong)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {copiedHex === item.hex ? (
@@ -97,12 +98,12 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
                   </button>
                 </div>
 
-                <div className="space-y-1.5 border-t border-[var(--hairline,var(--border))] pt-3">
+                <div className="space-y-1 border-t border-[var(--hairline)] pt-2.5">
                   <div className="font-spec flex items-center justify-between gap-2 text-xs text-[var(--ink)] tabular-nums">
                     <span>{item.hex}</span>
                     {!isBg && (
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-[6px] border px-2 py-0.5 text-[10px] font-medium ${
                           grade === "LOW"
                             ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
                             : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
@@ -129,74 +130,53 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
 
       {/* Typography & Geometry */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="glass-surface rounded-[16px] p-5 sm:p-6">
+        <div className="glass-surface rounded-[18px] p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
             {dict.detail.dnaTypeTitle}
           </h3>
-          <div className="space-y-4">
-            <div className="border-b border-[var(--hairline,var(--border))] pb-3.5">
-              <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
-                DISPLAY / {resolved.displayFont} ({design.tokens.typography.scale.display})
-              </div>
-              <div className="text-2xl leading-tight text-[var(--ink)]">
-                {resolved.brandName}: Crisp editorial hierarchy.
-              </div>
+          <dl className="divide-y divide-[var(--hairline)] text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="font-spec text-xs text-[var(--ink-muted)]">DISPLAY</dt>
+              <dd className="font-spec text-right text-xs text-[var(--ink)]">
+                {resolved.displayFont} ({design.tokens.typography.scale.display})
+              </dd>
             </div>
-            <div className="border-b border-[var(--hairline,var(--border))] pb-3.5">
-              <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
-                BODY / {resolved.bodyFont} ({design.tokens.typography.scale.body})
-              </div>
-              <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
-                Readable body copy tuned for contrast-verified surfaces and structured rhythm across desktop and mobile.
-              </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="font-spec text-xs text-[var(--ink-muted)]">BODY</dt>
+              <dd className="font-spec text-right text-xs text-[var(--ink)]">
+                {resolved.bodyFont} ({design.tokens.typography.scale.body})
+              </dd>
             </div>
-            <div>
-              <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
-                MONO / {resolved.monoFont} ({design.tokens.typography.scale.mono})
-              </div>
-              <div className="glass-tile font-spec rounded-[10px] px-3 py-2 text-xs text-[var(--ink)] tabular-nums">
-                --tf-accent: {resolved.colors.accent}; --tf-radius: {resolved.radius};
-              </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="font-spec text-xs text-[var(--ink-muted)]">MONO</dt>
+              <dd className="font-spec text-right text-xs text-[var(--ink)]">
+                {resolved.monoFont} ({design.tokens.typography.scale.mono})
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
 
-        <div className="glass-surface rounded-[16px] p-5 sm:p-6">
+        <div className="glass-surface rounded-[18px] p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
             {dict.detail.dnaGeometryTitle}
           </h3>
-          <dl className="divide-y divide-[var(--hairline,var(--border))] text-sm">
+          <dl className="divide-y divide-[var(--hairline)] text-sm">
             <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[var(--ink-muted)]">Corner Radius</dt>
+              <dt className="text-[var(--ink-muted)]">Radius</dt>
               <dd className="font-spec text-[var(--ink)] tabular-nums">
                 {resolved.radius}
               </dd>
             </div>
             <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[var(--ink-muted)]">Container Max</dt>
+              <dt className="text-[var(--ink-muted)]">Container</dt>
               <dd className="font-spec text-[var(--ink)] tabular-nums">
                 {design.tokens.geometry.containerMax}
               </dd>
             </div>
             <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[var(--ink-muted)]">Border Stroke</dt>
-              <dd className="font-spec text-[var(--ink)] tabular-nums">
-                {design.tokens.geometry.borderWidth}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[var(--ink-muted)]">Motion Curve</dt>
+              <dt className="text-[var(--ink-muted)]">Border / Motion</dt>
               <dd className="font-spec text-right text-xs text-[var(--ink)] tabular-nums">
-                {design.tokens.geometry.motionDuration} /{" "}
-                {design.tokens.geometry.motionEase}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[var(--ink-muted)]">Liveliness Dials</dt>
-              <dd className="font-spec text-[var(--ink)] tabular-nums">
-                ENERGY {design.meta.dials.energy}/3 / RHYTHM{" "}
-                {design.meta.dials.rhythm}/3 / MOTION{" "}
-                {design.meta.dials.motion}/3
+                {design.tokens.geometry.borderWidth} · {design.tokens.geometry.motionDuration}
               </dd>
             </div>
           </dl>

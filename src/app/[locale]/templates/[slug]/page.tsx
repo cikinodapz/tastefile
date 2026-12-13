@@ -27,7 +27,7 @@ export default async function DesignDetailPage({
   const dict = getDictionary(locale);
   const related = getAllDesigns()
     .filter((d) => d.meta.slug !== design.meta.slug)
-    .slice(0, 4);
+    .slice(0, 3);
 
   return (
     <div className="relative overflow-x-clip">
@@ -44,7 +44,7 @@ export default async function DesignDetailPage({
           >
             {dict.detail.relatedHeading}
           </h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (
               <DesignCard
                 key={item.meta.slug}

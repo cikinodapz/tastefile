@@ -20,10 +20,16 @@ export interface DesignCardProps {
   dict: Dictionary;
 }
 
-function PlayInspectIcon() {
+function InspectArrowIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M7 4.75L15.25 10L7 15.25V4.75Z" fill="currentColor" />
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M6 14L14 6M14 6H7.5M14 6V12.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -480,9 +486,9 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
         <PosterArtwork design={design} />
       </div>
 
-      {/* Top corner glass controls */}
+      {/* Top corner controls */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
-        <span className="font-spec rounded-full border border-white/20 bg-black/62 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-[#f5f7f8] backdrop-blur-md">
+        <span className="font-spec rounded-[6px] border border-white/25 bg-[#0d1417]/88 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-[#f5f7f8]">
           {design.meta.themeMode}
         </span>
 
@@ -491,26 +497,27 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
           onClick={() => toggleBookmark(design.meta.slug)}
           aria-label={isSaved ? dict.detail.bookmarkSaved : dict.detail.bookmarkSave}
           aria-pressed={isSaved}
-          className={`pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors sm:h-9 sm:w-9 ${
+          className={`pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-[10px] border transition-colors sm:h-9 sm:w-9 ${
             isSaved
-              ? "border-[#ff8a92] bg-[#b82218]/85 text-white"
-              : "border-white/20 bg-black/58 text-[#f5f7f8] hover:border-white/40 hover:bg-black/75"
+              ? "border-[#ff8a92] bg-[#b82218]/92 text-white"
+              : "border-white/25 bg-[#0d1417]/82 text-[#f5f7f8] hover:border-white/45 hover:bg-[#0d1417]"
           }`}
         >
           <BookmarkIcon filled={isSaved} size={15} />
         </button>
       </div>
 
-      {/* Full-poster clickable inspect overlay with frosted Play trigger on hover/focus */}
+      {/* Full-poster clickable inspect overlay with frosted Workbench pill on hover/focus */}
       <Link
         href={href}
         aria-label={`${dict.home.heroPrimaryCta}: ${design.meta.title}`}
-        className="group/inspect absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 pb-20 opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
+        className="group/inspect absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/28 pb-20 opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
       >
-        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/35 bg-white/18 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-transform duration-200 group-hover/inspect:scale-105 group-hover/inspect:bg-white/28">
-          <PlayInspectIcon />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-[#0d1417]/88 px-4 py-2 text-xs font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover/inspect:scale-[1.03]">
+          <span>{dict.home.heroInspectLink}</span>
+          <InspectArrowIcon />
         </span>
-        <span className="font-spec rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8] backdrop-blur-md">
+        <span className="font-spec rounded-[6px] border border-white/25 bg-[#0d1417]/88 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8]">
           {ratio}:1 WCAG · {design.sections.length} {dict.designMd.sectionsLabel}
         </span>
       </Link>
@@ -552,10 +559,10 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
           <button
             type="button"
             onClick={handleCopyDesignMd}
-            className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md transition-colors sm:min-h-[34px] ${
+            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-2.5 text-[11px] font-medium transition-colors active:scale-[0.98] sm:min-h-[36px] ${
               copied
-                ? "border-[#56dfa0]/70 bg-[#0f2c22]/85 text-[#56dfa0]"
-                : "border-white/20 bg-white/12 text-[#f5f7f8] hover:border-white/35 hover:bg-white/22"
+                ? "border-[#56dfa0]/75 bg-[#0f2c22] text-[#56dfa0]"
+                : "border-white/25 bg-white/12 text-[#f5f7f8] hover:border-white/40 hover:bg-white/22"
             }`}
           >
             {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
@@ -569,14 +576,14 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
             onClick={handleDownloadMd}
             aria-label={`${dict.catalog.downloadMd}: ${design.meta.title}`}
             title={dict.catalog.downloadMd}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/12 text-[#f5f7f8] backdrop-blur-md transition-colors hover:border-white/35 hover:bg-white/22 sm:h-[34px] sm:w-[34px]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-white/25 bg-white/12 text-[#f5f7f8] transition-colors hover:border-white/40 hover:bg-white/22 active:scale-[0.97] sm:h-9 sm:w-9"
           >
             <DownloadIcon size={13} />
           </button>
 
           <Link
             href={href}
-            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3.5 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white sm:min-h-[34px]"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3.5 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white active:scale-[0.97] sm:min-h-[36px]"
           >
             Remix
           </Link>
