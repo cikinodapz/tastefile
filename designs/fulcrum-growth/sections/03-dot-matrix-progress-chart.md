@@ -1,0 +1,11 @@
+Build only the **Progress Dot-Matrix Waffle Bar Chart Card** for {{brand}}.
+- Card header row:
+  - Left: `Progress` heading (`0.95rem` semibold).
+  - Center: Two interactive legend toggles: `Total` (cobalt blue square swatch, active white border pill) and `Impact` (subtle neutral square swatch). Clicking toggles the active dataset.
+  - Right: Two compact selector dropdown pills (`Total ⌄` metric mode and `Daily ⌄` granularity).
+- Dot-matrix grid visualization:
+  - Y-axis scale labels on the left (`$300K`, `$200K`, `$100K`, `$0` in `11px` muted `tabular-nums`).
+  - 48 vertical columns x 13 horizontal rows of crisp micro-squares (`6px`–`7px` size, `2px` border-radius, `3px` grid gap).
+  - Unfilled matrix cells use subtle neutral gray (`#eef0f4` in light mode, `#1f2735` in dark mode); active values fill bottom-up in `{{accent}}`.
+  - X-axis ticks aligned cleanly across the 28-day range (`Mar 10`, `Mar 16`, `Mar 23`, `Mar 30`, `Apr 6`).
+- Hovering or focusing any column reveals a compact readout tooltip with the exact date, activated users count, and revenue impact.

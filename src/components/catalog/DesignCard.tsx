@@ -40,6 +40,124 @@ function PosterArtwork({ design }: { design: DesignRecord }) {
   const cat = design.meta.category;
   const accentInk = pickReadableInk(colors.accent);
 
+  if (slug === "fulcrum-growth") {
+    const dotHeights = [2, 5, 4, 2, 6, 8, 5, 3, 7, 4, 6, 3];
+    return (
+      <div
+        className="flex h-full w-full flex-col justify-between p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
+      >
+        <div
+          className="flex items-center justify-between border-b pb-2 pt-8"
+          style={{ borderColor: colors.border }}
+        >
+          <span className="font-spec text-[9.5px] font-semibold uppercase tracking-wider opacity-85">
+            FULCRUM / GOALS
+          </span>
+          <span
+            className="font-spec rounded-full px-2 py-0.5 text-[8.5px] font-semibold"
+            style={{ backgroundColor: colors.accent, color: accentInk }}
+          >
+            + AI AGENT
+          </span>
+        </div>
+
+        <div className="my-2.5 grid flex-1 grid-cols-[26px_1fr_44px] gap-1.5">
+          {/* Mini Left Rail */}
+          <div
+            className="flex flex-col justify-between p-1.5"
+            style={{
+              backgroundColor: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <div className="space-y-1.5">
+              <span className="block h-2 w-full rounded-[2px]" style={{ backgroundColor: colors.accent }} />
+              <span className="block h-1.5 w-full rounded-[2px] opacity-35" style={{ backgroundColor: colors.muted }} />
+              <span className="block h-1.5 w-3/4 rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
+              <span className="block h-1.5 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
+            </div>
+            <span className="block h-2.5 w-full rounded-[3px] opacity-60" style={{ backgroundColor: colors.accent }} />
+          </div>
+
+          {/* Mini Center Workspace: Dual KPIs + Dot-Matrix Progress */}
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { label: "TOTAL", val: "15,612" },
+                { label: "IMPACT", val: "$780K" },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="p-2"
+                  style={{
+                    backgroundColor: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: geometry.radius,
+                  }}
+                >
+                  <div className="font-spec text-[7px] opacity-70">{kpi.label}</div>
+                  <div className="mt-0.5 text-[12px] font-bold tracking-tight tabular-nums">
+                    {kpi.val}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Dot-Matrix Progress Grid */}
+            <div
+              className="flex flex-1 items-end justify-between gap-1 p-2"
+              style={{
+                backgroundColor: colors.surface,
+                border: `1px solid ${colors.border}`,
+                borderRadius: geometry.radius,
+              }}
+            >
+              {dotHeights.map((count, colIdx) => (
+                <div key={colIdx} className="flex flex-1 flex-col gap-[2px]">
+                  {[7, 6, 5, 4, 3, 2, 1, 0].map((row) => (
+                    <span
+                      key={row}
+                      className="block h-[4px] w-full rounded-[1px]"
+                      style={{
+                        backgroundColor: row < count ? colors.accent : colors.border,
+                        opacity: row < count ? 1 : 0.45,
+                      }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Mini Right AI Agent Panel */}
+          <div
+            className="flex flex-col items-center justify-between p-1.5"
+            style={{
+              backgroundColor: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <span
+              className="mt-2 h-3.5 w-3.5 rounded-full"
+              style={{ backgroundColor: "#e8593c" }}
+            />
+            <div className="w-full space-y-1">
+              <span className="block h-1.5 w-full rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
+              <span className="block h-1.5 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
+            </div>
+            <span
+              className="h-3.5 w-full rounded-[4px]"
+              style={{ backgroundColor: colors.accent }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (slug === "pulse-ops" || cat === "dashboard") {
     return (
       <div

@@ -1,0 +1,23 @@
+{
+  "slug": "fulcrum-growth",
+  "title": "Fulcrum",
+  "tagline": {
+    "en": "Crisp light-mode SaaS product activation console with dot-matrix progress telemetry, attribution ledger, and docked AI copilot drawer.",
+    "id": "Konsol aktivasi produk SaaS bernuansa terang presisi dengan grafik progress dot-matrix, tabel atribusi, dan panel copilot AI."
+  },
+  "niche": {
+    "en": "SaaS Product Analytics / Activation & Onboarding",
+    "id": "Analitik Produk SaaS / Aktivasi & Onboarding"
+  },
+  "category": "dashboard",
+  "vibe": "Crisp Cobalt Telemetry",
+  "themeMode": "light",
+  "publishedAt": "2026-12-13",
+  "tags": ["dashboard", "saas", "analytics", "ai-agent", "light-mode", "dot-matrix"],
+  "featured": true,
+  "dials": {
+    "energy": 1,
+    "rhythm": 2,
+    "motion": 1
+  }
+}
