@@ -12,7 +12,7 @@ export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]">
+      <div className="glass-surface overflow-hidden rounded-[20px]">
         <div className="relative min-h-[340px] sm:min-h-[370px]">
           {/* AFTER: Tastefile DESIGN.md Guided Output (full underneath) */}
           <div className="grid h-full min-h-[340px] content-between bg-[#f5f2eb] p-6 text-[#141413] sm:min-h-[370px] sm:p-8">
@@ -103,13 +103,13 @@ export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
             style={{ left: `${split}%` }}
             aria-hidden="true"
           >
-            <div className="font-spec absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[6px] bg-[var(--accent-btn)] px-2 py-1 text-[10px] font-semibold text-[var(--accent-btn-ink)]">
+            <div className="font-spec absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--accent-btn)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-btn-ink)]">
               {split}%
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] px-4 py-3">
           <label
             htmlFor="antislop-range"
             className="font-spec text-xs text-[var(--ink)]"
@@ -131,7 +131,7 @@ export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
       </div>
 
       <div className="grid gap-3 text-xs sm:grid-cols-2">
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
+        <div className="glass-surface rounded-[14px] px-4 py-3.5">
           <div className="font-spec mb-1 text-[11px] uppercase text-[var(--ink-muted)]">
             {dict.home.compareBeforeLabel}
           </div>
@@ -139,7 +139,7 @@ export function AntiSlopSlider({ dict }: AntiSlopSliderProps) {
             {dict.home.compareBeforeDesc}
           </p>
         </div>
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
+        <div className="glass-surface rounded-[14px] px-4 py-3.5">
           <div className="font-spec mb-1 text-[11px] uppercase text-[var(--accent)]">
             {dict.home.compareAfterLabel}
           </div>

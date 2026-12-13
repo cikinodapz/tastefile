@@ -223,21 +223,21 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
   return (
     <div className="relative space-y-8">
-      {/* Subtle atmospheric top accent radial wash fading into var(--bg) */}
+      {/* Subtle atmospheric top accent radial wash tinted by live remixed accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-14 left-1/2 -z-10 h-[340px] w-full max-w-[1160px] -translate-x-1/2 opacity-[0.11] transition-[background] duration-300"
+        className="pointer-events-none absolute -top-14 left-1/2 -z-10 h-[360px] w-full max-w-[1200px] -translate-x-1/2 opacity-[0.14] transition-[background] duration-300"
         style={{
           background: `radial-gradient(ellipse 68% 60% at 50% 0%, ${resolved.colors.accent} 0%, transparent 72%)`,
         }}
       />
 
       {/* Header Bar */}
-      <header className="space-y-4 border-b border-[var(--border)] pb-6">
+      <header className="space-y-4 border-b border-[var(--hairline,var(--border))] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={localeHref(locale, "/templates")}
-            className="font-spec inline-flex min-h-[44px] items-center rounded-[10px] px-1 text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+            className="glass-tile font-spec inline-flex min-h-[44px] items-center rounded-full px-4 text-xs text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
           >
             &larr; {dict.detail.backToCatalog}
           </Link>
@@ -247,10 +247,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               type="button"
               onClick={() => toggleBookmark(design.meta.slug)}
               aria-pressed={isSaved}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ${
                 isSaved
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--border-strong)]"
+                  ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                  : "glass-tile text-[var(--ink)]"
               }`}
             >
               <BookmarkIcon filled={isSaved} size={14} />
@@ -262,7 +262,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <button
               type="button"
               onClick={handleShareUrl}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
+              className="glass-tile inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium text-[var(--ink)] transition-colors"
             >
               {copiedId === "share-url" ? (
                 <CheckIcon size={14} />
@@ -284,7 +284,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
                 {design.meta.title}
               </h1>
-              <span className="font-spec rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--ink-muted)]">
+              <span className="glass-tile font-spec rounded-full px-3 py-1 text-xs text-[var(--ink-muted)]">
                 {modeLabel}
               </span>
             </div>
@@ -293,8 +293,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </p>
           </div>
 
-          <div className="font-spec flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-            <span>{categoryLabel}</span>
+          <div className="glass-tile font-spec flex flex-wrap items-center gap-2 rounded-full px-4 py-2 text-xs text-[var(--ink-muted)]">
+            <span className="text-[var(--ink)]">{categoryLabel}</span>
             <span aria-hidden="true">/</span>
             <span>{design.meta.vibe}</span>
             <span aria-hidden="true">/</span>
@@ -307,13 +307,13 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         </p>
       </header>
 
-      {/* Main Stage: Live Sandbox + Live Brand Remix Panel */}
+      {/* Main Stage: Frosted Live Sandbox + Frosted Live Brand Remix Panel */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_350px] xl:items-start">
         {/* Live Interactive Sandbox */}
-        <div className="overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2,var(--surface-subtle))] px-3.5 py-2.5">
+        <div className="glass-surface overflow-hidden rounded-[16px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline,var(--border))] bg-white/[0.03] px-3.5 py-2.5">
             <div
-              className="flex flex-wrap items-center gap-1"
+              className="glass-tile inline-flex flex-wrap items-center gap-1 rounded-full p-1"
               role="group"
               aria-label="Viewport size"
             >
@@ -323,10 +323,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   type="button"
                   aria-pressed={viewport === mode}
                   onClick={() => setViewport(mode)}
-                  className={`font-spec min-h-[44px] rounded-[10px] border px-3 text-xs font-medium transition-colors ${
+                  className={`font-spec min-h-[44px] rounded-full px-3.5 text-xs font-medium transition-colors ${
                     viewport === mode
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                      ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                      : "text-[var(--ink-muted)] hover:bg-white/[0.08] hover:text-[var(--ink)]"
                   }`}
                 >
                   {mode === "desktop"
@@ -338,12 +338,12 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleReplay}
                 aria-label={dict.detail.replayMotion}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
+                className="glass-tile font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--ink)] transition-colors"
               >
                 <ReplayIcon size={14} />
                 <span>{dict.detail.replayMotion}</span>
@@ -353,7 +353,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 type="button"
                 onClick={() => setFullscreen(true)}
                 aria-label={dict.detail.fullscreen}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
+                className="glass-tile font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--ink)] transition-colors"
               >
                 <ExpandIcon size={14} />
                 <span className="hidden sm:inline">{dict.detail.fullscreen}</span>
@@ -361,9 +361,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
           </div>
 
-          <div className="flex justify-center bg-[var(--bg)]/60 p-2 sm:p-4">
+          <div className="flex justify-center p-2.5 sm:p-4">
             <div
-              className={`relative w-full overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)] transition-[max-width] duration-200 ${viewportWidthClass}`}
+              className={`relative w-full overflow-hidden rounded-[12px] border border-[var(--hairline,var(--border))] bg-[var(--surface)] transition-[max-width] duration-200 ${viewportWidthClass}`}
             >
               {!iframeLoaded && (
                 <div
@@ -406,9 +406,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         {/* Live Brand Remix Panel */}
         <aside
           aria-label={dict.detail.remixTitle}
-          className="space-y-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5"
+          className="glass-surface space-y-5 rounded-[16px] p-5"
         >
-          <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-[var(--hairline,var(--border))] pb-3.5">
             <div>
               <h2 className="text-base font-semibold text-[var(--ink)]">
                 {dict.detail.remixTitle}
@@ -421,7 +421,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={() => setRemix(DEFAULT_REMIX_STATE)}
-                className="font-spec inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-2 text-xs text-[var(--accent)] underline underline-offset-4"
+                className="font-spec inline-flex min-h-[44px] shrink-0 items-center rounded-[10px] px-2 text-xs text-[var(--accent)] underline underline-offset-4"
               >
                 {dict.detail.remixReset}
               </button>
@@ -444,7 +444,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 setRemix((prev) => ({ ...prev, brandName: e.target.value }))
               }
               placeholder={dict.detail.remixBrandPlaceholder}
-              className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)]"
+              className="glass-tile min-h-[44px] w-full rounded-[12px] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors"
             />
           </div>
 
@@ -469,14 +469,14 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                     onClick={() =>
                       setRemix((prev) => ({ ...prev, accentHex: preset.hex }))
                     }
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3 text-xs transition-colors ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[12px] px-3 text-xs transition-colors ${
                       active
-                        ? "border-[var(--ink)] bg-[var(--surface-2,var(--surface-subtle))] font-semibold text-[var(--ink)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                        ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                        : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     <span
-                      className="h-3.5 w-3.5 rounded-[4px] border border-[var(--border-strong)]"
+                      className="h-3.5 w-3.5 rounded-[5px] border border-[var(--hairline-strong,var(--border-strong))]"
                       style={{ backgroundColor: swatchBg }}
                     />
                     <span>{preset.label}</span>
@@ -498,7 +498,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 onChange={(e) =>
                   setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
                 }
-                className="h-11 w-12 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-1"
+                className="glass-tile h-11 w-12 rounded-[12px] p-1"
               />
               <span className="font-spec text-xs text-[var(--ink)] tabular-nums">
                 {resolved.colors.accent}
@@ -520,10 +520,14 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               onChange={(e) =>
                 setRemix((prev) => ({ ...prev, fontPairingId: e.target.value }))
               }
-              className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
+              className="glass-tile min-h-[44px] w-full rounded-[12px] px-3.5 text-xs text-[var(--ink)] transition-colors"
             >
               {FONT_PAIRINGS.map((fp) => (
-                <option key={fp.id} value={fp.id}>
+                <option
+                  key={fp.id}
+                  value={fp.id}
+                  className="bg-[var(--surface)] text-[var(--ink)]"
+                >
                   {fp.label}
                 </option>
               ))}
@@ -560,10 +564,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                         radiusPreset: rad as RadiusPreset | "original",
                       }))
                     }
-                    className={`min-h-[44px] rounded-[10px] border px-2 text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] rounded-[12px] px-2 text-xs font-medium transition-colors ${
                       remix.radiusPreset === rad
-                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                        ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                        : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {label}
@@ -589,10 +593,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   type="button"
                   aria-pressed={remix.polarity === pol}
                   onClick={() => setRemix((prev) => ({ ...prev, polarity: pol }))}
-                  className={`min-h-[44px] rounded-[10px] border text-xs font-medium transition-colors ${
+                  className={`min-h-[44px] rounded-[12px] text-xs font-medium transition-colors ${
                     remix.polarity === pol
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                      ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                      : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >
                   {pol === "default"
@@ -608,7 +612,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       {/* Lower Workbench Tabs: Export & .md Files | Design DNA X-Ray | Section Prompts */}
       <section className="space-y-6">
         <div
-          className="inline-flex max-w-full flex-wrap gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-1.5"
+          className="glass-surface inline-flex max-w-full flex-wrap gap-1.5 rounded-full p-1.5"
           role="tablist"
           aria-label="Design workbench views"
         >
@@ -632,10 +636,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 aria-selected={selected}
                 aria-controls={`workbench-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[44px] rounded-[10px] px-4 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] rounded-full px-5 text-sm font-medium transition-colors ${
                   selected
-                    ? "bg-[var(--ink)] text-[var(--bg)]"
-                    : "text-[var(--ink-muted)] hover:bg-[var(--surface-2,var(--surface-subtle))] hover:text-[var(--ink)]"
+                    ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                    : "text-[var(--ink-muted)] hover:bg-white/[0.08] hover:text-[var(--ink)]"
                 }`}
               >
                 {tab.label}
@@ -650,7 +654,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             id="workbench-panel-export"
             role="tabpanel"
             aria-labelledby="workbench-tab-export"
-            className="space-y-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+            className="glass-surface space-y-5 rounded-[16px] p-5 sm:p-6"
           >
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-end">
               <div className="space-y-2">
@@ -673,10 +677,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                       type="button"
                       aria-pressed={format === f.id}
                       onClick={() => setFormat(f.id)}
-                      className={`font-spec min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
+                      className={`font-spec min-h-[44px] rounded-[12px] px-3.5 text-xs font-medium transition-colors ${
                         format === f.id
-                          ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                          ? "bg-[var(--primary-pill-bg,var(--ink))] font-semibold text-[var(--primary-pill-ink,var(--bg))]"
+                          : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                       }`}
                     >
                       {f.label}
@@ -696,10 +700,14 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   id="export-stack-select"
                   value={stack}
                   onChange={(e) => setStack(e.target.value as TargetStack)}
-                  className="min-h-[44px] w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)]"
+                  className="glass-tile min-h-[44px] w-full rounded-[12px] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors"
                 >
                   {TARGET_STACKS.map((st) => (
-                    <option key={st.id} value={st.id}>
+                    <option
+                      key={st.id}
+                      value={st.id}
+                      className="bg-[var(--surface)] text-[var(--ink)]"
+                    >
                       {st.label}
                     </option>
                   ))}
@@ -708,11 +716,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
 
             {/* Direct Export Actions (100% Unlocked for All Templates) */}
-            <div className="flex flex-wrap items-center gap-2.5 border-y border-[var(--border)] py-4">
+            <div className="flex flex-wrap items-center gap-2.5 border-y border-[var(--hairline,var(--border))] py-4">
               <button
                 type="button"
                 onClick={() => void copyText("compiled-main", compiled.content)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent-btn)] px-5 text-xs font-semibold text-[var(--accent-btn-ink)] transition-colors hover:bg-[var(--accent-btn-hover,var(--accent-btn))]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-5 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
               >
                 {copiedId === "compiled-main" ? (
                   <CheckIcon size={15} />
@@ -731,7 +739,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 onClick={() =>
                   triggerDownload(compiled.filename, compiled.content)
                 }
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                className="glass-tile inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium text-[var(--ink)] transition-colors"
               >
                 <DownloadIcon size={15} />
                 <span>
@@ -743,7 +751,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 type="button"
                 disabled={downloadingHtml}
                 onClick={handleDownloadSourceHtml}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                className="glass-tile inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium text-[var(--ink)] transition-colors"
               >
                 <DownloadIcon size={15} />
                 <span>
@@ -757,7 +765,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             {downloadError && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--warn)] bg-[var(--warn-soft)] px-4 py-3 text-xs text-[var(--warn)]"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--warn)] bg-[var(--warn-soft)] px-4 py-3 text-xs text-[var(--warn)]"
               >
                 <span>{downloadError}</span>
                 <button
@@ -771,12 +779,12 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             )}
 
             {/* Full Untruncated Compiled Output */}
-            <pre className="font-spec max-h-[440px] overflow-auto rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4 text-xs leading-relaxed text-[var(--ink)]">
+            <pre className="glass-tile font-spec max-h-[440px] overflow-auto rounded-[12px] bg-[var(--bg)]/65 p-4 text-xs leading-relaxed text-[var(--ink)]">
               {compiled.content}
             </pre>
 
             {/* CLI Command Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2,var(--surface-subtle))] px-4 py-3">
+            <div className="glass-tile flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3">
               <div className="min-w-0 space-y-0.5">
                 <div className="font-spec text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
                   {dict.detail.cliLabel}
@@ -789,7 +797,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 type="button"
                 onClick={() => void copyText("cli-cmd", cliCommand)}
                 aria-label={`${dict.detail.cliLabel}: ${cliCommand}`}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-4 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
               >
                 {copiedId === "cli-cmd" ? (
                   <CheckIcon size={13} />
@@ -838,7 +846,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 return (
                   <article
                     key={section.id}
-                    className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5"
+                    className="glass-surface flex flex-col justify-between gap-4 rounded-[16px] p-5"
                   >
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -849,7 +857,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                           type="button"
                           onClick={() => void copyText(copyKey, compiledSection)}
                           aria-label={`${dict.detail.copySection}: ${section.label}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-4 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
                         >
                           {copiedId === copyKey ? (
                             <CheckIcon size={13} />
@@ -863,7 +871,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                           </span>
                         </button>
                       </div>
-                      <pre className="font-spec max-h-56 overflow-auto rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                      <pre className="glass-tile font-spec max-h-56 overflow-auto rounded-[12px] bg-[var(--bg)]/65 p-3.5 text-xs leading-relaxed text-[var(--ink-muted)]">
                         {compiledSection}
                       </pre>
                     </div>
@@ -883,7 +891,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
           aria-modal="true"
           aria-label={`${design.meta.title} fullscreen preview`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+          <div className="glass-popover flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline,var(--border))] px-4 py-2.5">
             <span className="text-sm font-semibold text-[var(--ink)]">
               {resolved.brandName} ({design.meta.title})
             </span>
@@ -891,7 +899,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={handleReplay}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
+                className="glass-tile font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[var(--ink)]"
               >
                 <ReplayIcon size={14} />
                 <span>{dict.detail.replayMotion}</span>
@@ -900,7 +908,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 ref={fullscreenCloseRef}
                 type="button"
                 onClick={closeFullscreen}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--bg)] hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-5 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
               >
                 <CloseIcon size={14} />
                 <span>{dict.detail.exitFullscreen}</span>

@@ -20,205 +20,414 @@ export interface DesignCardProps {
   dict: Dictionary;
 }
 
-function DesignSpecimenThumb({
-  design,
-  categoryLabel,
-}: {
-  design: DesignRecord;
-  categoryLabel: string;
-}) {
+function PlayInspectIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M7 4.75L15.25 10L7 15.25V4.75Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function PosterArtwork({ design }: { design: DesignRecord }) {
   const { colors, geometry } = design.tokens;
+  const slug = design.meta.slug;
   const cat = design.meta.category;
   const accentInk = pickReadableInk(colors.accent);
 
-  return (
-    <div
-      className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--border)] p-4 transition-transform duration-300 group-hover:scale-[1.015]"
-      style={{ backgroundColor: colors.bg, color: colors.ink }}
-    >
-      {/* Sleek corner mono chip (watched.cx poster-card badge) */}
-      <div className="pointer-events-none absolute right-2.5 bottom-2.5 z-20 flex items-center gap-1.5">
-        <span className="font-spec rounded-[4px] bg-black/75 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#f5f5f5]">
-          {design.meta.themeMode} · {categoryLabel}
-        </span>
-      </div>
-
-      {/* Top chrome bar inside miniature */}
+  if (slug === "pulse-ops" || cat === "dashboard") {
+    return (
       <div
-        className="mb-3 flex items-center justify-between border-b pb-2"
-        style={{ borderColor: colors.border }}
+        className="flex h-full w-full flex-col justify-between p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
       >
-        <span className="text-[11px] font-semibold tracking-tight">
-          {design.meta.title}
-        </span>
-        <span
-          className="h-2.5 w-8"
-          style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }}
-        />
-      </div>
+        <div
+          className="flex items-center justify-between border-b pb-2.5 pt-8"
+          style={{ borderColor: colors.border }}
+        >
+          <span className="font-spec text-[10px] uppercase tracking-wider opacity-80">
+            QUEUE / LIVE OPS
+          </span>
+          <span
+            className="font-spec rounded-[4px] px-1.5 py-0.5 text-[9px] font-semibold"
+            style={{ backgroundColor: colors.accent, color: accentInk }}
+          >
+            4 WORKERS
+          </span>
+        </div>
 
-      {/* Category-specific architectural miniature */}
-      {cat === "dashboard" ? (
-        <div className="grid h-[calc(100%-34px)] grid-cols-[44px_1fr] gap-2.5">
+        <div className="my-3 grid grid-cols-[36px_1fr] gap-2.5">
           <div
-            className="flex flex-col gap-1.5 p-1.5"
+            className="flex flex-col gap-2 p-1.5"
             style={{
               backgroundColor: colors.surface,
               border: `1px solid ${colors.border}`,
               borderRadius: geometry.radius,
             }}
           >
-            <div className="h-2 w-full" style={{ backgroundColor: colors.accent }} />
-            <div className="h-2 w-3/4 opacity-45" style={{ backgroundColor: colors.muted }} />
-            <div className="h-2 w-2/3 opacity-30" style={{ backgroundColor: colors.muted }} />
+            <span className="h-2.5 w-full rounded-[2px]" style={{ backgroundColor: colors.accent }} />
+            <span className="h-2 w-full rounded-[2px] opacity-40" style={{ backgroundColor: colors.muted }} />
+            <span className="h-2 w-3/4 rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
+            <span className="h-2 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
           </div>
-          <div
-            className="flex flex-col justify-between p-2.5"
-            style={{
-              backgroundColor: colors.surface,
-              border: `1px solid ${colors.border}`,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <div className="space-y-1.5">
-              {[0, 1, 2].map((row) => (
-                <div
-                  key={row}
-                  className="flex items-center justify-between border-b pb-1 text-[9px]"
-                  style={{ borderColor: colors.border }}
-                >
-                  <span className="font-spec opacity-80">job_884{row}</span>
-                  <span
-                    className="font-spec px-1.5 py-0.5 text-[8px]"
-                    style={{
-                      border: `1px solid ${row === 0 ? colors.accent : colors.border}`,
-                      color: row === 0 ? colors.accent : colors.muted,
-                    }}
-                  >
-                    {row === 0 ? "retry" : "ok"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : cat === "hero-shader" ? (
-        <div className="relative flex h-[calc(100%-34px)] flex-col justify-end overflow-hidden p-2">
-          <svg
-            viewBox="0 0 320 120"
-            className="absolute inset-0 h-full w-full"
-            fill="none"
-            aria-hidden="true"
-          >
-            {[18, 36, 54, 72, 90, 106].map((y, idx) => (
-              <path
-                key={y}
-                d={`M0 ${y} Q 80 ${y - 18}, 160 ${y + 6} T 320 ${y - 8}`}
-                stroke={idx % 2 === 0 ? colors.accent : colors.border}
-                strokeWidth={idx % 2 === 0 ? "1.6" : "1"}
-                strokeOpacity={idx % 2 === 0 ? "0.78" : "0.55"}
-              />
-            ))}
-          </svg>
-          <div className="relative z-10 max-w-[75%] space-y-1">
-            <div className="font-display text-base font-bold leading-tight">
-              Lightfield Hero
-            </div>
-            <div className="font-spec text-[9px]" style={{ color: colors.muted }}>
-              CANVAS CONTOUR / 0 DEPS
-            </div>
-          </div>
-        </div>
-      ) : cat === "ecommerce" ? (
-        <div className="grid h-[calc(100%-34px)] grid-cols-3 gap-2">
-          {[0, 1, 2].map((item) => (
+
+          <div className="space-y-2.5">
+            {/* Stepped throughput bars */}
             <div
-              key={item}
-              className="flex flex-col justify-between p-2"
+              className="flex h-16 items-end gap-1 p-2"
               style={{
                 backgroundColor: colors.surface,
                 border: `1px solid ${colors.border}`,
                 borderRadius: geometry.radius,
               }}
             >
-              <div
-                className="h-10 w-full"
-                style={{
-                  backgroundColor: colors.bg,
-                  border: `1px solid ${colors.border}`,
-                }}
-              />
-              <div className="flex items-center justify-between pt-1.5">
+              {[35, 58, 42, 76, 64, 92, 48, 84, 70, 52].map((h, i) => (
                 <span
-                  className="h-1.5 w-8 opacity-65"
-                  style={{ backgroundColor: colors.ink }}
-                />
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  key={i}
+                  className="flex-1 rounded-t-[2px]"
                   style={{
-                    backgroundColor: item === 1 ? colors.accent : colors.muted,
+                    height: `${h}%`,
+                    backgroundColor: i === 5 || i === 7 ? colors.accent : colors.border,
                   }}
                 />
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid h-[calc(100%-34px)] grid-cols-[1.35fr_0.9fr] items-end gap-3">
-          <div className="space-y-2 pb-2">
+
+            {/* Job queue rows */}
             <div
-              className="text-lg leading-tight"
+              className="space-y-1.5 p-2.5"
               style={{
-                fontFamily:
-                  design.meta.slug === "atelier-mono" ||
-                  design.meta.slug === "meridian-wealth"
-                    ? "var(--font-serif), Georgia, serif"
-                    : "var(--font-display), var(--font-sans), sans-serif",
-              }}
-            >
-              {design.meta.vibe}
-            </div>
-            <div
-              className="h-1.5 w-3/4 opacity-50"
-              style={{ backgroundColor: colors.muted }}
-            />
-            <div
-              className="h-1.5 w-1/2 opacity-30"
-              style={{ backgroundColor: colors.muted }}
-            />
-          </div>
-          <div
-            className="flex h-full flex-col justify-between p-2.5"
-            style={{
-              backgroundColor: colors.surface,
-              border: `1px solid ${colors.border}`,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <div className="flex gap-1">
-              <span className="h-2.5 w-2.5" style={{ backgroundColor: colors.ink }} />
-              <span
-                className="h-2.5 w-2.5"
-                style={{ backgroundColor: colors.accent }}
-              />
-              <span
-                className="h-2.5 w-2.5"
-                style={{ backgroundColor: colors.muted }}
-              />
-            </div>
-            <div
-              className="flex h-5 w-full items-center justify-center font-spec text-[8px] font-semibold"
-              style={{
-                backgroundColor: colors.accent,
-                color: accentInk,
+                backgroundColor: colors.surface,
+                border: `1px solid ${colors.border}`,
                 borderRadius: geometry.radius,
               }}
             >
-              DESIGN.md
+              {[
+                { id: "job_9041", st: "retry", active: true },
+                { id: "job_9042", st: "ok", active: false },
+                { id: "job_9043", st: "ok", active: false },
+              ].map((row) => (
+                <div
+                  key={row.id}
+                  className="flex items-center justify-between border-b pb-1 last:border-b-0 last:pb-0"
+                  style={{ borderColor: colors.border }}
+                >
+                  <span className="font-spec text-[9px] opacity-85">{row.id}</span>
+                  <span
+                    className="font-spec px-1.5 py-0.5 text-[8px] uppercase"
+                    style={{
+                      border: `1px solid ${row.active ? colors.accent : colors.border}`,
+                      color: row.active ? colors.accent : colors.muted,
+                    }}
+                  >
+                    {row.st}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      )}
+      </div>
+    );
+  }
+
+  if (slug === "prism-drift" || cat === "hero-shader") {
+    return (
+      <div
+        className="relative flex h-full w-full flex-col justify-between overflow-hidden p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
+      >
+        <svg
+          viewBox="0 0 280 340"
+          className="absolute inset-0 h-full w-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          {[36, 62, 88, 114, 140, 166, 192, 218, 244].map((y, idx) => (
+            <path
+              key={y}
+              d={`M-10 ${y} C 65 ${y - 34}, 145 ${y + 38}, 290 ${y - 16}`}
+              stroke={idx % 3 === 1 ? colors.accent : colors.border}
+              strokeWidth={idx % 3 === 1 ? "1.9" : "1.1"}
+              strokeOpacity={idx % 3 === 1 ? "0.9" : "0.55"}
+            />
+          ))}
+        </svg>
+
+        <div className="relative z-10 pt-9">
+          <div className="font-spec text-[10px] uppercase tracking-widest" style={{ color: colors.accent }}>
+            LIGHTFIELD / 0 DEPS
+          </div>
+          <div className="font-display mt-2 text-2xl font-bold leading-[1.02] tracking-tight">
+            Topographic Canvas Hero
+          </div>
+        </div>
+
+        <div
+          className="relative z-10 flex items-center justify-between border-t pt-2.5 font-spec text-[9px]"
+          style={{ borderColor: colors.border, color: colors.muted }}
+        >
+          <span>60FPS CONTOUR</span>
+          <span>REMIX REACTIVE</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (slug === "meridian-wealth") {
+    return (
+      <div
+        className="flex h-full w-full flex-col justify-between p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
+      >
+        <div
+          className="mt-8 flex h-full flex-col justify-between border p-3.5"
+          style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+        >
+          <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: colors.border }}>
+            <span className="font-editorial text-sm">Meridian</span>
+            <span className="font-spec text-[9px] uppercase" style={{ color: colors.accent }}>
+              TREASURY
+            </span>
+          </div>
+
+          <div className="my-3 space-y-2">
+            <div className="font-editorial text-xl leading-[1.08]">
+              Capital allocation with institutional restraint.
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 pt-2">
+              {[
+                { label: "30D", val: "44%" },
+                { label: "90D", val: "36%" },
+                { label: "180D", val: "20%" },
+              ].map((b) => (
+                <div
+                  key={b.label}
+                  className="border p-1.5 text-center"
+                  style={{ borderColor: colors.border, backgroundColor: colors.bg }}
+                >
+                  <div className="font-spec text-[8px]" style={{ color: colors.muted }}>
+                    {b.label}
+                  </div>
+                  <div className="font-spec mt-0.5 text-[11px] font-semibold" style={{ color: colors.accent }}>
+                    {b.val}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-end gap-1.5 pt-1">
+            {[45, 72, 58, 88, 66].map((h, i) => (
+              <span
+                key={i}
+                className="flex-1"
+                style={{
+                  height: `${Math.round(h * 0.36)}px`,
+                  backgroundColor: i === 3 ? colors.accent : colors.border,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slug === "forge-cli") {
+    return (
+      <div
+        className="flex h-full w-full flex-col justify-between p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
+      >
+        <div
+          className="mt-8 flex items-center justify-between border-b pb-2"
+          style={{ borderColor: colors.border }}
+        >
+          <span className="font-spec text-[10px] font-semibold">FORGE CLI</span>
+          <span className="font-spec text-[9px]" style={{ color: colors.accent }}>
+            REV 04.2
+          </span>
+        </div>
+
+        <div className="my-3 space-y-2.5">
+          <div
+            className="border p-2.5 font-spec text-[10px]"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <span style={{ color: colors.accent }}>$</span> forge run --fast --json
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {["--concurrency=8", "--cache", "--dag"].map((flag, i) => (
+              <span
+                key={flag}
+                className="font-spec px-1.5 py-0.5 text-[8.5px]"
+                style={{
+                  backgroundColor: i === 0 ? colors.accent : colors.surface,
+                  color: i === 0 ? accentInk : colors.muted,
+                  border: `1px solid ${i === 0 ? colors.accent : colors.border}`,
+                  borderRadius: geometry.radius,
+                }}
+              >
+                {flag}
+              </span>
+            ))}
+          </div>
+
+          {/* Mini DAG flow */}
+          <div
+            className="flex items-center justify-between border p-2.5"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: geometry.radius,
+            }}
+          >
+            {["PARSE", "BUILD", "SHIP"].map((node, i) => (
+              <React.Fragment key={node}>
+                <span
+                  className="font-spec px-1.5 py-1 text-[8px] font-medium"
+                  style={{
+                    border: `1px solid ${i === 1 ? colors.accent : colors.border}`,
+                    color: i === 1 ? colors.accent : colors.ink,
+                  }}
+                >
+                  {node}
+                </span>
+                {i < 2 && (
+                  <span className="h-px flex-1 mx-1" style={{ backgroundColor: colors.border }} />
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slug === "kanso-commerce" || cat === "ecommerce") {
+    return (
+      <div
+        className="flex h-full w-full flex-col justify-between p-4 pb-32"
+        style={{ backgroundColor: colors.bg, color: colors.ink }}
+      >
+        <div
+          className="mt-8 flex items-center justify-between border-b pb-2"
+          style={{ borderColor: colors.border }}
+        >
+          <span className="font-editorial text-sm">Kanso Objects</span>
+          <span className="font-spec text-[9px]" style={{ color: colors.muted }}>
+            ARCHIVE 06
+          </span>
+        </div>
+
+        <div className="my-3 grid flex-1 grid-cols-2 gap-2">
+          <div
+            className="col-span-2 flex items-center justify-between border p-3"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <div className="space-y-1">
+              <div className="font-editorial text-base leading-tight">
+                Stoneware Carafe
+              </div>
+              <div className="flex gap-1.5 pt-1">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.ink }} />
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.accent }} />
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.muted }} />
+              </div>
+            </div>
+            <svg width="46" height="58" viewBox="0 0 46 58" fill="none" aria-hidden="true">
+              <ellipse cx="23" cy="52" rx="14" ry="3" fill={colors.border} />
+              <path
+                d="M17 10H29L33 24C35 32 33 48 23 48C13 48 11 32 13 24L17 10Z"
+                fill={colors.accent}
+                fillOpacity="0.82"
+              />
+            </svg>
+          </div>
+
+          {[0, 1].map((idx) => (
+            <div
+              key={idx}
+              className="flex flex-col justify-between border p-2"
+              style={{
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: geometry.radius,
+              }}
+            >
+              <div
+                className="h-10 w-full"
+                style={{ backgroundColor: colors.bg, border: `1px solid ${colors.border}` }}
+              />
+              <div className="mt-2 h-1.5 w-2/3 opacity-60" style={{ backgroundColor: colors.ink }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  /* Default: Editorial Swiss specimen (atelier-mono & editorial landing pages) */
+  return (
+    <div
+      className="flex h-full w-full flex-col justify-between p-4 pb-32"
+      style={{ backgroundColor: colors.bg, color: colors.ink }}
+    >
+      <div
+        className="mt-8 flex items-center justify-between border-b pb-2"
+        style={{ borderColor: colors.border }}
+      >
+        <span className="font-spec text-[9px] uppercase tracking-wider" style={{ color: colors.muted }}>
+          FOLIO 01 / SWISS GRID
+        </span>
+        <span
+          className="h-2.5 w-6"
+          style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }}
+        />
+      </div>
+
+      <div className="my-3 space-y-3">
+        <div className="font-editorial text-2xl leading-[1.03] tracking-tight">
+          {design.meta.vibe}
+        </div>
+        <div className="grid grid-cols-[1.2fr_0.8fr] gap-2">
+          <div
+            className="space-y-1.5 border p-2.5"
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <div className="font-spec text-[8.5px]" style={{ color: colors.muted }}>
+              SPECIMEN
+            </div>
+            <div className="h-1.5 w-full opacity-75" style={{ backgroundColor: colors.ink }} />
+            <div className="h-1.5 w-4/5 opacity-45" style={{ backgroundColor: colors.muted }} />
+            <div className="h-1.5 w-3/5 opacity-30" style={{ backgroundColor: colors.muted }} />
+          </div>
+          <div
+            className="flex flex-col justify-between p-2.5"
+            style={{
+              backgroundColor: colors.accent,
+              color: accentInk,
+              borderRadius: geometry.radius,
+            }}
+          >
+            <span className="font-spec text-[8px] uppercase opacity-85">INK</span>
+            <span className="font-spec text-[10px] font-semibold">{colors.accent}</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -236,10 +445,7 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
   const handleCopyDesignMd = async () => {
     try {
       await navigator.clipboard.writeText(design.designMd);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback for restricted clipboard contexts
       const textarea = document.createElement("textarea");
       textarea.value = design.designMd;
       textarea.style.position = "fixed";
@@ -248,9 +454,9 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
       textarea.select();
       document.execCommand("copy");
       document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const handleDownloadMd = () => {
@@ -268,78 +474,91 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
   };
 
   return (
-    <article className="poster-card group flex flex-col overflow-hidden rounded-[12px]">
-      <Link href={href} className="block overflow-hidden">
-        <DesignSpecimenThumb design={design} categoryLabel={categoryLabel} />
-      </Link>
+    <article className="poster-card group relative aspect-[4/5] w-full overflow-hidden rounded-[14px]">
+      {/* Full-bleed poster miniature artwork */}
+      <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.02]">
+        <PosterArtwork design={design} />
+      </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-4 p-4">
-        <div className="space-y-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <Link
-                href={href}
-                className="font-display block truncate text-base font-bold tracking-tight text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
-              >
-                {design.meta.title}
-              </Link>
-              <div className="truncate text-xs text-[var(--ink-muted)]">
-                {design.meta.vibe} · {design.meta.niche[locale]}
-              </div>
-            </div>
+      {/* Top corner glass controls */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
+        <span className="font-spec rounded-full border border-white/20 bg-black/62 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-[#f5f7f8] backdrop-blur-md">
+          {design.meta.themeMode}
+        </span>
 
-            <button
-              type="button"
-              onClick={() => toggleBookmark(design.meta.slug)}
-              aria-label={isSaved ? dict.detail.bookmarkSaved : dict.detail.bookmarkSave}
-              aria-pressed={isSaved}
-              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border transition-colors sm:h-9 sm:w-9 ${
-                isSaved
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
-              }`}
-            >
-              <BookmarkIcon filled={isSaved} size={15} />
-            </button>
-          </div>
+        <button
+          type="button"
+          onClick={() => toggleBookmark(design.meta.slug)}
+          aria-label={isSaved ? dict.detail.bookmarkSaved : dict.detail.bookmarkSave}
+          aria-pressed={isSaved}
+          className={`pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors sm:h-9 sm:w-9 ${
+            isSaved
+              ? "border-[#ff8a92] bg-[#b82218]/85 text-white"
+              : "border-white/20 bg-black/58 text-[#f5f7f8] hover:border-white/40 hover:bg-black/75"
+          }`}
+        >
+          <BookmarkIcon filled={isSaved} size={15} />
+        </button>
+      </div>
 
-          <p className="line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-            {design.meta.tagline[locale]}
-          </p>
+      {/* Centered frosted Play/Inspect glass trigger + metadata pill on hover/focus (screenshot signature) */}
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 pb-20 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+        <Link
+          href={href}
+          aria-label={`${dict.home.heroPrimaryCta}: ${design.meta.title}`}
+          className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/35 bg-white/18 text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-transform duration-200 hover:scale-105 hover:bg-white/28"
+        >
+          <PlayInspectIcon />
+        </Link>
+        <span className="font-spec rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8] backdrop-blur-md">
+          {ratio}:1 WCAG · {design.sections.length} {dict.designMd.sectionsLabel}
+        </span>
+      </div>
 
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <div className="flex items-center gap-1.5" aria-label="Color tokens">
-              {[
-                design.tokens.colors.bg,
-                design.tokens.colors.surface,
-                design.tokens.colors.ink,
-                design.tokens.colors.accent,
-              ].map((hex, i) => (
-                <span
-                  key={`${hex}-${i}`}
-                  className="h-3.5 w-3.5 rounded-[3px] border border-[var(--border-strong)]"
-                  style={{ backgroundColor: hex }}
-                  title={hex}
-                />
-              ))}
-            </div>
-            <span className="font-spec text-[11px] text-[var(--ink-muted)]">
-              {ratio}:1 WCAG
-            </span>
+      {/* Bottom dark frosted scrim with title, palette swatches & always-accessible 1-click actions */}
+      <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#081012]/96 via-[#081012]/86 to-transparent px-3.5 pt-10 pb-3.5 text-[#f5f7f8]">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="font-spec truncate text-[10px] uppercase tracking-wider text-[#b8c7cc]">
+            {categoryLabel}
+          </span>
+          <div className="flex shrink-0 items-center gap-1" aria-label="Color tokens">
+            {[
+              design.tokens.colors.bg,
+              design.tokens.colors.surface,
+              design.tokens.colors.ink,
+              design.tokens.colors.accent,
+            ].map((hex, i) => (
+              <span
+                key={`${hex}-${i}`}
+                className="h-2.5 w-2.5 rounded-full border border-white/35"
+                style={{ backgroundColor: hex }}
+                title={hex}
+              />
+            ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-3">
+        <Link
+          href={href}
+          className="font-display block truncate text-[16px] font-bold leading-snug tracking-tight text-[#f5f7f8] transition-colors hover:text-white"
+        >
+          {design.meta.title}
+        </Link>
+        <p className="truncate text-[11.5px] text-[#c3d2d6]">
+          {design.meta.niche[locale]}
+        </p>
+
+        <div className="mt-2.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleCopyDesignMd}
-            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border px-2.5 text-xs font-medium transition-colors sm:min-h-[36px] ${
+            className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium backdrop-blur-md transition-colors sm:min-h-[34px] ${
               copied
-                ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
+                ? "border-[#56dfa0]/70 bg-[#0f2c22]/85 text-[#56dfa0]"
+                : "border-white/20 bg-white/12 text-[#f5f7f8] hover:border-white/35 hover:bg-white/22"
             }`}
           >
-            {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+            {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
             <span className="truncate">
               {copied ? dict.catalog.copied : dict.catalog.copyDesignMd}
             </span>
@@ -350,16 +569,16 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
             onClick={handleDownloadMd}
             aria-label={`${dict.catalog.downloadMd}: ${design.meta.title}`}
             title={dict.catalog.downloadMd}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)] sm:min-h-[36px] sm:min-w-[36px]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/12 text-[#f5f7f8] backdrop-blur-md transition-colors hover:border-white/35 hover:bg-white/22 sm:h-[34px] sm:w-[34px]"
           >
-            <DownloadIcon size={14} />
+            <DownloadIcon size={13} />
           </button>
 
           <Link
             href={href}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--primary-pill-bg)] px-3 text-xs font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)] sm:min-h-[36px]"
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white sm:min-h-[34px]"
           >
-            {dict.home.heroPrimaryCta}
+            {dict.home.heroInspectLink.split(" ")[0]}
           </Link>
         </div>
       </div>

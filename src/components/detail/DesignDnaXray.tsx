@@ -62,12 +62,12 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
             return (
               <div
                 key={item.key}
-                className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                className="glass-surface flex flex-col justify-between gap-3 rounded-[16px] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span
-                      className="h-10 w-10 shrink-0 rounded-[8px] border border-[var(--border-strong)]"
+                      className="h-10 w-10 shrink-0 rounded-[10px] border border-[var(--hairline-strong,var(--border-strong))]"
                       style={{ backgroundColor: item.hex }}
                     />
                     <div>
@@ -83,10 +83,10 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
                     type="button"
                     onClick={() => void handleCopyHex(item.hex)}
                     aria-label={`Copy ${item.label} ${item.hex}`}
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border transition-colors ${
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors ${
                       copiedHex === item.hex
-                        ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                        ? "border border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+                        : "glass-tile text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {copiedHex === item.hex ? (
@@ -97,12 +97,12 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
                   </button>
                 </div>
 
-                <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+                <div className="space-y-1.5 border-t border-[var(--hairline,var(--border))] pt-3">
                   <div className="font-spec flex items-center justify-between gap-2 text-xs text-[var(--ink)] tabular-nums">
                     <span>{item.hex}</span>
                     {!isBg && (
                       <span
-                        className={`rounded-[6px] border px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                           grade === "LOW"
                             ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
                             : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
@@ -129,12 +129,12 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
 
       {/* Typography & Geometry */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="glass-surface rounded-[16px] p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
             {dict.detail.dnaTypeTitle}
           </h3>
           <div className="space-y-4">
-            <div className="border-b border-[var(--border)] pb-3.5">
+            <div className="border-b border-[var(--hairline,var(--border))] pb-3.5">
               <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
                 DISPLAY / {resolved.displayFont} ({design.tokens.typography.scale.display})
               </div>
@@ -142,7 +142,7 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
                 {resolved.brandName}: Crisp editorial hierarchy.
               </div>
             </div>
-            <div className="border-b border-[var(--border)] pb-3.5">
+            <div className="border-b border-[var(--hairline,var(--border))] pb-3.5">
               <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
                 BODY / {resolved.bodyFont} ({design.tokens.typography.scale.body})
               </div>
@@ -154,18 +154,18 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
               <div className="font-spec mb-1 text-[11px] text-[var(--ink-muted)]">
                 MONO / {resolved.monoFont} ({design.tokens.typography.scale.mono})
               </div>
-              <div className="font-spec rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--ink)] tabular-nums">
+              <div className="glass-tile font-spec rounded-[10px] px-3 py-2 text-xs text-[var(--ink)] tabular-nums">
                 --tf-accent: {resolved.colors.accent}; --tf-radius: {resolved.radius};
               </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="glass-surface rounded-[16px] p-5 sm:p-6">
           <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
             {dict.detail.dnaGeometryTitle}
           </h3>
-          <dl className="divide-y divide-[var(--border)] text-sm">
+          <dl className="divide-y divide-[var(--hairline,var(--border))] text-sm">
             <div className="flex justify-between gap-4 py-2.5">
               <dt className="text-[var(--ink-muted)]">Corner Radius</dt>
               <dd className="font-spec text-[var(--ink)] tabular-nums">

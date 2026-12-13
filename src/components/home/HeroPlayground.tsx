@@ -66,301 +66,263 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   };
 
   return (
-    <section className="relative overflow-x-clip">
-      {/* Subtle atmospheric ambient wash tied to the selected featured specimen's accent, fading seamlessly into --bg */}
+    <section className="relative mx-auto max-w-[1320px] px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8">
+      {/* Subtle specimen-tinted radial aura layered over the misty slate-teal canvas */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[640px] transition-[background] duration-500"
+        className="pointer-events-none absolute -inset-x-8 -top-12 bottom-0 -z-10 transition-[background] duration-500"
         style={{
-          background: `radial-gradient(68% 58% at 76% 18%, rgba(${r}, ${g}, ${b}, 0.22) 0%, rgba(${r}, ${g}, ${b}, 0.06) 48%, transparent 78%), radial-gradient(48% 44% at 14% 26%, rgba(${r}, ${g}, ${b}, 0.11) 0%, transparent 70%)`,
-          maskImage: "linear-gradient(180deg, black 0%, black 48%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(180deg, black 0%, black 48%, transparent 100%)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
-        style={{
-          background:
-            "linear-gradient(180deg, transparent 0%, var(--bg) 100%)",
+          background: `radial-gradient(52% 52% at 78% 36%, rgba(${r}, ${g}, ${b}, 0.16) 0%, transparent 72%)`,
         }}
       />
 
-      <div className="relative mx-auto max-w-[1280px] px-4 pt-10 pb-14 sm:px-6 md:pt-32 md:pb-18 lg:px-8 lg:pt-36 lg:pb-20">
-        <div className="grid gap-10 lg:grid-cols-[1.04fr_1.12fr] lg:items-end lg:gap-12">
-          {/* Bottom-left editorial lead */}
-          <div className="space-y-6">
-            {/* Crisp metadata row separated by 4px dots (no decorative pill badge above H1) */}
-            <div className="font-spec flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
-              <span className="text-[var(--ink)]">{active.meta.title}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-1 w-1 rounded-full bg-[var(--border-strong)]"
-              />
-              <span>{categoryLabel}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-1 w-1 rounded-full bg-[var(--border-strong)]"
-              />
-              <span>{active.meta.vibe}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-1 w-1 rounded-full bg-[var(--border-strong)]"
-              />
-              <span className="uppercase">{active.meta.themeMode}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block h-1 w-1 rounded-full bg-[var(--border-strong)]"
-              />
-              <span>{ratio}:1 WCAG</span>
-            </div>
+      <div className="grid gap-8 lg:grid-cols-[1.06fr_1.08fr] lg:items-center lg:gap-10">
+        {/* Left: Compact editorial showcase lead */}
+        <div className="space-y-5">
+          <div className="font-spec flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
+            <span className="font-medium text-[var(--ink)]">{active.meta.title}</span>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+            <span>{categoryLabel}</span>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+            <span>{active.meta.vibe}</span>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+            <span className="uppercase">{active.meta.themeMode}</span>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+            <span>{ratio}:1 WCAG</span>
+          </div>
 
-            <h1 className="font-display text-[clamp(2.25rem,4.8vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--ink)]">
-              {dict.home.heroTitleLead}{" "}
-              <span className="font-editorial font-normal italic text-[var(--accent)]">
-                {dict.home.heroTitleAccent}
+          <h1 className="font-display text-[clamp(2.1rem,4.4vw,3.65rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[var(--ink)]">
+            {dict.home.heroTitleLead}{" "}
+            <span className="font-editorial font-normal italic text-[var(--accent)]">
+              {dict.home.heroTitleAccent}
+            </span>
+          </h1>
+
+          <p className="max-w-[540px] text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-base">
+            {dict.home.heroSubtitle}
+          </p>
+
+          {/* Iconic crisp white pill primary CTA + frosted glass secondary controls */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <Link
+              href={localeHref(locale, `/templates/${active.meta.slug}`)}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-7 text-sm font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
+            >
+              {dict.home.heroPrimaryCta}
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleCopyDesignMd}
+              className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
+                isCopied
+                  ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+                  : "glass-tile text-[var(--ink)]"
+              }`}
+            >
+              {isCopied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
+              <span>
+                {isCopied ? dict.catalog.copied : dict.home.heroSecondaryCta}
               </span>
-            </h1>
+            </button>
 
-            <p className="max-w-[560px] text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-base">
-              {dict.home.heroSubtitle}
-            </p>
+            <button
+              type="button"
+              onClick={handleDownloadDesignMd}
+              aria-label={`${dict.catalog.downloadMd}: ${active.meta.title}`}
+              className="glass-tile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-[var(--ink)]"
+            >
+              <DownloadIcon size={15} />
+              <span>{dict.catalog.downloadMd}</span>
+            </button>
+          </div>
 
-            {/* Iconic high-contrast off-white rounded-full primary CTA + matte dark secondary controls */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={localeHref(locale, `/templates/${active.meta.slug}`)}
-                className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-[var(--primary-pill-bg)] px-7 text-sm font-semibold text-[var(--primary-pill-ink)] transition-colors hover:bg-[var(--primary-pill-bg-hover)]"
+          {/* Frosted glass featured specimen switcher */}
+          <div className="space-y-2 pt-2">
+            <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-subtle)]">
+              {dict.home.heroFeaturedLabel}
+            </div>
+            <div
+              className="flex flex-wrap gap-2"
+              role="tablist"
+              aria-label={dict.home.heroPlaygroundLabel}
+            >
+              {specimens.map((item, idx) => {
+                const selected = idx === activeIndex;
+                return (
+                  <button
+                    key={item.meta.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveIndex(idx)}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-colors ${
+                      selected
+                        ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                        : "glass-tile text-[var(--ink)]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
+                      style={{ backgroundColor: item.tokens.colors.accent }}
+                    />
+                    <span>{item.meta.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Frosted glass framed specimen preview + synchronized DESIGN.md pane */}
+        <div className="glass-surface overflow-hidden rounded-[20px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
+            <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+              {dict.home.heroPlaygroundLabel} · {active.meta.slug}
+            </span>
+            <Link
+              href={localeHref(locale, `/templates/${active.meta.slug}`)}
+              className="font-spec text-xs font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)]"
+            >
+              {dict.home.heroInspectLink}
+            </Link>
+          </div>
+
+          {/* Live specimen miniature rendered with exact tokens */}
+          <div
+            className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] p-5 transition-colors duration-300 sm:p-6"
+            style={{
+              backgroundColor: colors.bg,
+              color: colors.ink,
+            }}
+          >
+            <div
+              className="flex items-center justify-between gap-3 border-b pb-3"
+              style={{ borderColor: colors.border }}
+            >
+              <span className="font-display text-sm font-bold tracking-tight">
+                {active.meta.title}
+              </span>
+              <span
+                className="font-spec px-2 py-0.5 text-[10px] uppercase"
+                style={{
+                  border: `1px solid ${colors.border}`,
+                  color: colors.muted,
+                  borderRadius: geometry.radius,
+                }}
               >
-                {dict.home.heroPrimaryCta}
-              </Link>
-
-              <button
-                type="button"
-                onClick={handleCopyDesignMd}
-                className={`inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] border px-5 text-sm font-medium transition-colors ${
-                  isCopied
-                    ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                    : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)]"
-                }`}
-              >
-                {isCopied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                <span>
-                  {isCopied ? dict.catalog.copied : dict.home.heroSecondaryCta}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadDesignMd}
-                aria-label={`${dict.catalog.downloadMd}: ${active.meta.title}`}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]"
-              >
-                <DownloadIcon size={15} />
-                <span>{dict.catalog.downloadMd}</span>
-              </button>
+                {active.meta.vibe}
+              </span>
             </div>
 
-            {/* Interactive Featured Specimen Switcher */}
-            <div className="space-y-2.5 pt-3">
-              <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                {dict.home.heroFeaturedLabel}
-              </div>
+            <div className="space-y-4">
               <div
-                className="flex flex-wrap gap-2"
-                role="tablist"
-                aria-label={dict.home.heroPlaygroundLabel}
+                className="text-xl leading-snug sm:text-2xl"
+                style={{
+                  fontFamily:
+                    active.meta.slug === "atelier-mono" ||
+                    active.meta.slug === "meridian-wealth"
+                      ? "var(--font-serif), Georgia, serif"
+                      : "var(--font-display), var(--font-sans), sans-serif",
+                }}
               >
-                {specimens.map((item, idx) => {
-                  const selected = idx === activeIndex;
-                  return (
-                    <button
-                      key={item.meta.slug}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveIndex(idx)}
-                      className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
-                        selected
-                          ? "border-[var(--ink)] bg-[var(--surface-2)] text-[var(--ink)]"
-                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-white/15"
-                        style={{ backgroundColor: item.tokens.colors.accent }}
-                      />
-                      <span>{item.meta.title}</span>
-                    </button>
-                  );
-                })}
+                {active.meta.tagline[locale]}
               </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div
+                  className="p-2.5"
+                  style={{
+                    backgroundColor: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: geometry.radius,
+                  }}
+                >
+                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                    BG
+                  </div>
+                  <div className="font-spec mt-0.5 truncate text-xs font-medium">
+                    {colors.bg}
+                  </div>
+                </div>
+
+                <div
+                  className="p-2.5"
+                  style={{
+                    backgroundColor: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: geometry.radius,
+                  }}
+                >
+                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                    ACCENT
+                  </div>
+                  <div
+                    className="font-spec mt-0.5 truncate text-xs font-medium"
+                    style={{ color: colors.accent }}
+                  >
+                    {colors.accent}
+                  </div>
+                </div>
+
+                <div
+                  className="p-2.5"
+                  style={{
+                    backgroundColor: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: geometry.radius,
+                  }}
+                >
+                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                    CONTRAST
+                  </div>
+                  <div className="font-spec mt-0.5 text-xs font-medium">
+                    {ratio}:1
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span
+                className="inline-flex min-h-[32px] items-center px-3 text-xs font-semibold"
+                style={{
+                  backgroundColor: colors.accent,
+                  color: accentInk,
+                  borderRadius: geometry.radius,
+                }}
+              >
+                {categoryLabel}
+              </span>
+              <span className="font-spec text-[11px]" style={{ color: colors.muted }}>
+                E{active.meta.dials.energy} / R{active.meta.dials.rhythm} / M
+                {active.meta.dials.motion}
+              </span>
             </div>
           </div>
 
-          {/* Right: Live Framed Specimen Preview + Synchronized DESIGN.md Excerpt */}
-          <div className="overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5">
-              <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                {dict.home.heroPlaygroundLabel} · {active.meta.slug}
+          {/* Synchronized frosted DESIGN.md token pane */}
+          <div className="p-4 sm:p-5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="font-spec text-xs font-medium text-[var(--ink)]">
+                DESIGN.md
               </span>
-              <Link
-                href={localeHref(locale, `/templates/${active.meta.slug}`)}
-                className="font-spec text-xs font-medium text-[var(--ink)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)]"
-              >
-                {dict.home.heroInspectLink}
-              </Link>
+              <span className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2.5 py-0.5 text-[10px] uppercase text-[var(--ink-muted)]">
+                {active.meta.themeMode} · {ratio}:1
+              </span>
             </div>
 
-            {/* Live miniature specimen rendered with exact tokens */}
-            <div
-              className="flex flex-col justify-between gap-5 border-b border-[var(--border)] p-5 transition-colors duration-300 sm:p-6"
-              style={{
-                backgroundColor: colors.bg,
-                color: colors.ink,
-              }}
-            >
-              <div
-                className="flex items-center justify-between gap-3 border-b pb-3"
-                style={{ borderColor: colors.border }}
-              >
-                <span className="font-display text-sm font-bold tracking-tight">
-                  {active.meta.title}
-                </span>
-                <span
-                  className="font-spec px-2 py-0.5 text-[10px] uppercase"
-                  style={{
-                    border: `1px solid ${colors.border}`,
-                    color: colors.muted,
-                    borderRadius: geometry.radius,
-                  }}
-                >
-                  {active.meta.vibe}
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                <div
-                  className="text-xl leading-snug sm:text-2xl"
-                  style={{
-                    fontFamily:
-                      active.meta.slug === "atelier-mono" ||
-                      active.meta.slug === "meridian-wealth"
-                        ? "var(--font-serif), Georgia, serif"
-                        : "var(--font-display), var(--font-sans), sans-serif",
-                  }}
-                >
-                  {active.meta.tagline[locale]}
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div
-                    className="p-2.5"
-                    style={{
-                      backgroundColor: colors.surface,
-                      border: `1px solid ${colors.border}`,
-                      borderRadius: geometry.radius,
-                    }}
-                  >
-                    <div
-                      className="font-spec text-[10px]"
-                      style={{ color: colors.muted }}
-                    >
-                      BG
-                    </div>
-                    <div className="font-spec mt-0.5 truncate text-xs font-medium">
-                      {colors.bg}
-                    </div>
-                  </div>
-
-                  <div
-                    className="p-2.5"
-                    style={{
-                      backgroundColor: colors.surface,
-                      border: `1px solid ${colors.border}`,
-                      borderRadius: geometry.radius,
-                    }}
-                  >
-                    <div
-                      className="font-spec text-[10px]"
-                      style={{ color: colors.muted }}
-                    >
-                      ACCENT
-                    </div>
-                    <div
-                      className="font-spec mt-0.5 truncate text-xs font-medium"
-                      style={{ color: colors.accent }}
-                    >
-                      {colors.accent}
-                    </div>
-                  </div>
-
-                  <div
-                    className="p-2.5"
-                    style={{
-                      backgroundColor: colors.surface,
-                      border: `1px solid ${colors.border}`,
-                      borderRadius: geometry.radius,
-                    }}
-                  >
-                    <div
-                      className="font-spec text-[10px]"
-                      style={{ color: colors.muted }}
-                    >
-                      CONTRAST
-                    </div>
-                    <div className="font-spec mt-0.5 text-xs font-medium">
-                      {ratio}:1
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span
-                  className="inline-flex min-h-[34px] items-center px-3 text-xs font-semibold"
-                  style={{
-                    backgroundColor: colors.accent,
-                    color: accentInk,
-                    borderRadius: geometry.radius,
-                  }}
-                >
-                  {categoryLabel}
-                </span>
-                <span
-                  className="font-spec text-[11px]"
-                  style={{ color: colors.muted }}
-                >
-                  E{active.meta.dials.energy} / R{active.meta.dials.rhythm} / M
-                  {active.meta.dials.motion}
-                </span>
-              </div>
-            </div>
-
-            {/* Synchronized DESIGN.md token excerpt */}
-            <div className="bg-[var(--surface)] p-4 sm:p-5">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <span className="font-spec text-xs font-medium text-[var(--ink)]">
-                  DESIGN.md
-                </span>
-                <span className="font-spec rounded-[4px] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] uppercase text-[var(--ink-muted)]">
-                  {active.meta.themeMode} · {ratio}:1
-                </span>
-              </div>
-
-              <pre className="font-spec overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-3 text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
+            <pre className="font-spec overflow-x-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--glass-tile-bg)] p-3 text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
 {`# ${active.meta.title}
 --tf-bg: ${colors.bg}   --tf-surface: ${colors.surface}
 --tf-ink: ${colors.ink}  --tf-accent: ${colors.accent}
 --tf-radius: ${geometry.radius}  --tf-font: ${typography.displayFont.split(",")[0]}`}
-              </pre>
+            </pre>
 
-              <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-                {dict.home.heroPlaygroundHint}
-              </p>
-            </div>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+              {dict.home.heroPlaygroundHint}
+            </p>
           </div>
         </div>
       </div>

@@ -94,10 +94,14 @@ export default async function LocaleLayout({
           }}
         />
       </head>
-      <body className="flex min-h-dvh flex-col bg-[var(--bg)] pb-24 text-[var(--ink)] md:pb-0">
+      <body className="relative flex min-h-dvh flex-col bg-[var(--bg)] pb-24 text-[var(--ink)] md:pb-0">
+        {/* Fixed misty deep slate-teal atmospheric layers */}
+        <div aria-hidden="true" className="mist-backdrop" />
+        <div aria-hidden="true" className="mist-grain" />
+
         <ThemeProvider>
           <Navbar locale={typedLocale} dict={dict} designs={designs} />
-          <main className="flex-1">{children}</main>
+          <main className="relative z-10 flex-1">{children}</main>
           <Footer locale={typedLocale} dict={dict} />
         </ThemeProvider>
       </body>

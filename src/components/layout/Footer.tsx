@@ -11,7 +11,7 @@ interface FooterProps {
 
 export function Footer({ locale, dict }: FooterProps) {
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--bg)]">
+    <footer className="relative z-10 border-t border-[var(--hairline)]">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-4 py-8 text-[13px] text-[var(--ink-muted)] sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
@@ -23,7 +23,10 @@ export function Footer({ locale, dict }: FooterProps) {
               Tastefile
             </span>
           </Link>
-          <span className="hidden h-3.5 w-px bg-[var(--border)] sm:inline-block" aria-hidden="true" />
+          <span
+            className="hidden h-3.5 w-px bg-[var(--hairline-strong)] sm:inline-block"
+            aria-hidden="true"
+          />
           <span className="text-xs leading-relaxed text-[var(--ink-muted)]">
             {dict.footer.rights}
           </span>

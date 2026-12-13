@@ -81,17 +81,17 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={dict.nav.search}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-[16px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]"
+        className="glass-popover w-full max-w-xl overflow-hidden rounded-[20px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-4 py-3.5">
           <SearchIcon className="shrink-0 text-[var(--ink-muted)]" />
           <input
             ref={inputRef}
@@ -106,7 +106,7 @@ export function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label={dict.nav.menuClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+            className="glass-tile inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)]"
           >
             <CloseIcon />
           </button>
@@ -135,7 +135,7 @@ export function CommandPalette({
                             onClick={() =>
                               navigate(localeHref(locale, `/templates/${design.slug}`))
                             }
-                            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-2)]"
+                            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[12px] border border-transparent px-3 py-2 text-left transition-colors hover:border-[var(--hairline)] hover:bg-[var(--glass-tile-hover)]"
                           >
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium text-[var(--ink)]">
@@ -145,7 +145,7 @@ export function CommandPalette({
                                 {catLabel} · {design.vibe} · {design.niche[locale]}
                               </div>
                             </div>
-                            <span className="font-spec shrink-0 rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] uppercase text-[var(--ink-muted)]">
+                            <span className="font-spec shrink-0 rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2.5 py-0.5 text-[11px] uppercase text-[var(--ink-muted)]">
                               {design.themeMode}
                             </span>
                           </button>
@@ -167,7 +167,7 @@ export function CommandPalette({
                         <button
                           type="button"
                           onClick={() => navigate(page.href)}
-                          className="flex min-h-[44px] w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]"
+                          className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
                         >
                           <span>{page.label}</span>
                           <span className="font-spec text-xs text-[var(--ink-muted)]">
@@ -183,7 +183,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-xs text-[var(--ink-muted)]">
+        <div className="flex items-center justify-between border-t border-[var(--hairline)] px-4 py-2.5 text-xs text-[var(--ink-muted)]">
           <span className="font-spec">Tastefile Open Index</span>
           <span className="font-spec">{dict.commandPalette.closeHint}</span>
         </div>

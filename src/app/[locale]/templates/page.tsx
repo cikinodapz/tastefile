@@ -10,7 +10,7 @@ export default async function TemplatesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ category?: string; mode?: string }>;
+  searchParams: Promise<{ category?: string; mode?: string; saved?: string }>;
 }) {
   const { locale } = await params;
   if (!isValidLocale(locale)) notFound();
@@ -18,9 +18,10 @@ export default async function TemplatesPage({
   const sp = await searchParams;
   const dict = getDictionary(locale);
   const designs = getAllDesigns();
+  const initialSaved = sp.saved === "1" || sp.saved === "true";
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl space-y-2.5">
           <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
@@ -31,7 +32,7 @@ export default async function TemplatesPage({
           </p>
         </div>
 
-        <div className="font-spec inline-flex items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--ink-muted)] tabular-nums">
+        <div className="glass-tile font-spec inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-[var(--ink-muted)] tabular-nums">
           <span className="font-semibold text-[var(--ink)]">{designs.length}</span>
           <span>{dict.catalog.designsUnit}</span>
         </div>
@@ -43,6 +44,7 @@ export default async function TemplatesPage({
         dict={dict}
         initialCategory={sp.category}
         initialMode={sp.mode}
+        initialSaved={initialSaved}
       />
     </div>
   );

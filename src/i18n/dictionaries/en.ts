@@ -19,6 +19,13 @@ export const en = {
     menuLabel: "Menu",
     menuOpen: "Open navigation menu",
     menuClose: "Close navigation menu",
+    popoverTitle: "Open Live Workbench",
+    popoverSubtitle: "Remix tokens & export .md",
+    savedLists: "Saved templates",
+    themeRow: "Appearance",
+    languageRow: "Language",
+    browseAllPill: "Browse all",
+    mdPackPill: "DESIGN.md",
   },
   home: {
     heroTitleLead: "Design systems with",
@@ -85,6 +92,11 @@ export const en = {
       "Open any system in the live workbench, dial in your brand palette and typography, and drop the compiled .md file straight into your repository.",
     closingPrimaryCta: "Browse All Templates",
     closingSecondaryCta: "Open DESIGN.md Library",
+    railFeaturedHeading: "Featured Design Systems",
+    railAllHeading: "All Open Templates",
+    railCategoriesHeading: "Explore by Category & Agent",
+    scrollPrev: "Scroll left",
+    scrollNext: "Scroll right",
   },
   catalog: {
     title: "Templates Gallery",
@@ -289,6 +301,11 @@ export type Dictionary = {
     closingBody: string;
     closingPrimaryCta: string;
     closingSecondaryCta: string;
+    railFeaturedHeading: string;
+    railAllHeading: string;
+    railCategoriesHeading: string;
+    scrollPrev: string;
+    scrollNext: string;
   };
   catalog: {
     title: string;

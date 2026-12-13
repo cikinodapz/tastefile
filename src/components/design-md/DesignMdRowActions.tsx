@@ -65,10 +65,10 @@ export function DesignMdRowActions({
         type="button"
         onClick={handleCopy}
         aria-label={`${labels.copyDesignMd} (${title})`}
-        className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-3.5 text-xs font-medium transition-colors ${
+        className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium transition-colors ${
           copied
-            ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-            : "border-[var(--border-strong)] bg-[var(--surface-2,var(--surface-subtle))] text-[var(--ink)] hover:border-[var(--ink)]"
+            ? "border border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+            : "glass-tile text-[var(--ink)]"
         }`}
       >
         {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
@@ -79,7 +79,7 @@ export function DesignMdRowActions({
         type="button"
         onClick={handleDownload}
         aria-label={`${labels.downloadMd} (${slug}-DESIGN.md)`}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+        className="glass-tile inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs font-medium text-[var(--ink)] transition-colors"
       >
         <DownloadIcon size={14} />
         <span>{labels.downloadMd}</span>
@@ -87,7 +87,7 @@ export function DesignMdRowActions({
 
       <Link
         href={workbenchHref}
-        className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--ink)] px-5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90"
+        className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary-pill-bg,var(--ink))] px-5 text-xs font-semibold text-[var(--primary-pill-ink,var(--bg))] transition-opacity hover:opacity-90"
       >
         {labels.openFile}
       </Link>
