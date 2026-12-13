@@ -1,0 +1,24 @@
+{
+  "slug": "pulse-ops",
+  "title": "Pulse Ops",
+  "tagline": {
+    "en": "Decision-first SaaS observability and failed-job retry console built with high-contrast dark telemetry hierarchy.",
+    "id": "Konsol observabilitas SaaS dan retry job gagal yang dibangun untuk keputusan cepat dengan hierarki gelap berpresisi tinggi."
+  },
+  "niche": {
+    "en": "SaaS Operations / Worker Queue Console",
+    "id": "Operasional SaaS / Konsol Antrean Worker"
+  },
+  "category": "dashboard",
+  "vibe": "Precision Telemetry",
+  "tier": "free",
+  "themeMode": "dark",
+  "publishedAt": "2026-12-11",
+  "tags": ["dashboard", "saas", "app-shell", "table", "dark-mode"],
+  "featured": true,
+  "dials": {
+    "energy": 1,
+    "rhythm": 2,
+    "motion": 1
+  }
+}

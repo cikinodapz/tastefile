@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-subtle: #edeae1;
+  --ink: #111110;
+  --ink-muted: #57534b;
+  --border: #dcd6ca;
+  --border-strong: #bfb8aa;
+  --accent: #c72a1d;
+  --accent-btn: #c72a1d;
+  --accent-btn-hover: #a82116;
+  --accent-btn-ink: #ffffff;
+  --accent-soft: #f9e6e4;
+  --accent-ink: #8e1b12;
+  --ok: #146b43;
+  --ok-soft: #e3f2ea;
+  --warn: #9a5508;
+  --warn-soft: #faeedd;
+  --shadow-elevated: 0 18px 42px -18px rgba(17, 17, 16, 0.14);
+}
+
+[data-theme="dark"] {
+  --bg: #0c0c0d;
+  --surface: #141417;
+  --surface-subtle: #1c1c21;
+  --ink: #f3f1eb;
+  --ink-muted: #a39f96;
+  --border: #27272e;
+  --border-strong: #3d3d48;
+  --accent: #ff6252;
+  --accent-btn: #d43426;
+  --accent-btn-hover: #e44335;
+  --accent-btn-ink: #ffffff;
+  --accent-soft: #2d1614;
+  --accent-ink: #ff9488;
+  --ok: #4ad38d;
+  --ok-soft: #102a1d;
+  --warn: #f0ae4a;
+  --warn-soft: #2c2010;
+  --shadow-elevated: 0 24px 54px -18px rgba(0, 0, 0, 0.65);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-spec {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--border);
+}
+
+.hairline-t {
+  border-top: 1px solid var(--border);
+}
+
+.hairline-box {
+  border: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

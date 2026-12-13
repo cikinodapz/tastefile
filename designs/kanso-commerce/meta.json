@@ -1,0 +1,24 @@
+{
+  "slug": "kanso-commerce",
+  "title": "Kanso Object",
+  "tagline": {
+    "en": "Warm tactile furniture and architectural object storefront with finish selectors and a live slide-over bag drawer.",
+    "id": "Storefront furnitur dan objek arsitektural bernuansa hangat dengan pemilih material dan drawer keranjang interaktif."
+  },
+  "niche": {
+    "en": "E-commerce / Furniture & Objects",
+    "id": "E-commerce / Furnitur & Objek Desain"
+  },
+  "category": "ecommerce",
+  "vibe": "Warm Tactile",
+  "tier": "pro",
+  "themeMode": "light",
+  "publishedAt": "2026-12-13",
+  "tags": ["ecommerce", "storefront", "furniture", "cart", "light-mode"],
+  "featured": true,
+  "dials": {
+    "energy": 2,
+    "rhythm": 3,
+    "motion": 2
+  }
+}

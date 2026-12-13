@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atelier Mono Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f5f2eb;
+      --tf-surface: #ffffff;
+      --tf-ink: #141413;
+      --tf-muted: #5a564e;
+      --tf-accent: #b83227;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #dcd6c8;
+      --tf-radius: 2px;
+      --tf-font-display: 'Instrument Serif', Georgia, serif;
+      --tf-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --tf-font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      line-height: 1.55;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+    a, button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px); }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .nav-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 68px; gap: 16px;
+    }
+    .brand {
+      font-family: var(--tf-font-display);
+      font-size: 1.5rem; letter-spacing: -0.02em; text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 24px; font-size: 0.9rem; color: var(--tf-muted); }
+    .nav-links a { text-decoration: none; }
+    .nav-links a:hover { color: var(--tf-ink); }
+    .btn-primary {
+      background: var(--tf-accent); color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px; font-size: 0.875rem; font-weight: 500;
+      text-decoration: none; display: inline-flex; align-items: center; min-height: 44px;
+      transition: opacity 180ms ease;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-outline {
+      background: transparent; color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px; font-size: 0.875rem; font-weight: 500;
+      text-decoration: none; display: inline-flex; align-items: center; min-height: 44px;
+    }
+    .btn-outline:hover { background: var(--tf-surface); border-color: var(--tf-ink); }
+    .hero {
+      padding: clamp(48px, 8vw, 96px) 0 48px;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: clamp(28px, 4vw, 56px); align-items: end;
+    }
+    .hero h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.8rem, 6.2vw, 5.1rem);
+      font-weight: 400; line-height: 0.98; letter-spacing: -0.025em;
+    }
+    .hero h1 em { font-style: italic; color: var(--tf-accent); }
+    .hero-side p { color: var(--tf-muted); font-size: 0.98rem; margin-bottom: 24px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .spec-strip {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      padding: 14px 0; font-family: var(--tf-font-mono); font-size: 0.78rem;
+      color: var(--tf-muted); border-bottom: 1px solid var(--tf-border);
+    }
+    section.block { padding: clamp(44px, 6vw, 76px) 0; border-bottom: 1px solid var(--tf-border); }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .sec-head h2 {
+      font-family: var(--tf-font-display); font-size: clamp(1.9rem, 3vw, 2.6rem);
+      font-weight: 400; letter-spacing: -0.02em;
+    }
+    .mono-label { font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-muted); }
+    .index-list { border-top: 1px solid var(--tf-border); }
+    .index-item { border-bottom: 1px solid var(--tf-border); }
+    .index-trigger {
+      width: 100%; background: transparent; border: none; text-align: left;
+      padding: 20px 0; display: grid; grid-template-columns: 56px 1fr auto auto;
+      gap: 16px; align-items: center;
+    }
+    .index-trigger:hover .idx-title { color: var(--tf-accent); }
+    .idx-title {
+      font-family: var(--tf-font-display); font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+      transition: color 180ms ease;
+    }
+    .idx-panel {
+      display: none; padding: 0 0 22px 56px;
+      grid-template-columns: 1.5fr 1fr; gap: 24px; color: var(--tf-muted); font-size: 0.94rem;
+    }
+    .index-item.is-open .idx-panel { display: grid; }
+    .engagements {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      background: var(--tf-surface);
+    }
+    .eng-col { padding: clamp(24px, 3vw, 38px); }
+    .eng-col:first-child { border-right: 1px solid var(--tf-border); }
+    .eng-col h3 { font-family: var(--tf-font-display); font-size: 1.8rem; font-weight: 400; margin: 8px 0 10px; }
+    .eng-col p { color: var(--tf-muted); font-size: 0.94rem; margin-bottom: 18px; }
+    .eng-list { list-style: none; display: grid; gap: 8px; font-size: 0.9rem; margin-bottom: 24px; }
+    .eng-list li::before { content: "/ "; color: var(--tf-accent); font-family: var(--tf-font-mono); }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: var(--tf-ink); color: var(--tf-bg);
+      padding: 12px 16px; border-radius: var(--tf-radius); font-size: 0.85rem;
+      display: none; z-index: 40;
+    }
+    .toast.show { display: block; }
+    footer { padding: 28px 0 40px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; font-size: 0.86rem; color: var(--tf-muted); }
+    .fade-item { animation: tfReveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tfReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 780px) {
+      .nav-links { display: none; }
+      .hero-grid, .engagements { grid-template-columns: 1fr; }
+      .eng-col:first-child { border-right: none; border-bottom: 1px solid var(--tf-border); }
+      .index-trigger { grid-template-columns: 40px 1fr auto; }
+      .idx-meta { display: none; }
+      .idx-panel { padding-left: 0; grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fade-item { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav-bar">
+      <a class="brand" href="#top" data-tf-brand>Atelier Mono</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#index">Practice</a>
+        <a href="#engagements">Engagements</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <button type="button" class="btn-primary" id="inquire-btn">Book Scope Call</button>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero fade-item">
+      <div class="hero-grid">
+        <h1>Editorial systems for software that refuses to look <em>interchangeable.</em></h1>
+        <div class="hero-side">
+          <p><span data-tf-brand>Atelier Mono</span> pairs typographic discipline with production frontend engineering for product teams shipping high-conviction interfaces.</p>
+          <div class="hero-actions">
+            <a href="#index" class="btn-primary">Inspect Capabilities</a>
+            <a href="#engagements" class="btn-outline">Review Terms</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="spec-strip">
+      <span>PRACTICE / BRAND + INTERFACE ARCHITECTURE</span>
+      <span>FORMAT / DESIGN TOKENS + PRODUCTION CODE</span>
+      <span>AVAILABILITY / Q1 SPRINT OPEN</span>
+    </div>
+
+    <section id="index" class="block fade-item">
+      <div class="sec-head">
+        <h2>Practice Index</h2>
+        <span class="mono-label">SELECT A ROW TO INSPECT SCOPE</span>
+      </div>
+      <div class="index-list" id="practice-list">
+        <div class="index-item is-open">
+          <button type="button" class="index-trigger" aria-expanded="true">
+            <span class="mono-label">01</span>
+            <span class="idx-title">Visual Direction and Identity</span>
+            <span class="mono-label idx-meta">2 WEEKS</span>
+            <span class="mono-label idx-sign">-</span>
+          </button>
+          <div class="idx-panel">
+            <p>Typography pairing, contrast-audited color palettes, grid rules, and editorial voice tailored to your product category.</p>
+            <p class="mono-label">Deliverables: DESIGN.md, token tables, specimen pages.</p>
+          </div>
+        </div>
+        <div class="index-item">
+          <button type="button" class="index-trigger" aria-expanded="false">
+            <span class="mono-label">02</span>
+            <span class="idx-title">Production Flagship Web</span>
+            <span class="mono-label idx-meta">3 WEEKS</span>
+            <span class="mono-label idx-sign">+</span>
+          </button>
+          <div class="idx-panel">
+            <p>Responsive marketing architecture built directly in Next.js or Astro with accessible keyboard navigation and zero template bloat.</p>
+            <p class="mono-label">Deliverables: Live repo PR, responsive QA, SEO metadata.</p>
+          </div>
+        </div>
+        <div class="index-item">
+          <button type="button" class="index-trigger" aria-expanded="false">
+            <span class="mono-label">03</span>
+            <span class="idx-title">Application Interface System</span>
+            <span class="mono-label idx-meta">4 WEEKS</span>
+            <span class="mono-label idx-sign">+</span>
+          </button>
+          <div class="idx-panel">
+            <p>Navigation shells, tables, empty states, and data-dense workflows engineered around the primary operator decision.</p>
+            <p class="mono-label">Deliverables: Component contracts, state matrix, theme parity.</p>
+          </div>
+        </div>
+        <div class="index-item">
+          <button type="button" class="index-trigger" aria-expanded="false">
+            <span class="mono-label">04</span>
+            <span class="idx-title">Agent Design Rules Audit</span>
+            <span class="mono-label idx-meta">1 WEEK</span>
+            <span class="mono-label idx-sign">+</span>
+          </button>
+          <div class="idx-panel">
+            <p>Convert an existing brand into deterministic CLAUDE.md, Cursor .mdc, and DESIGN.md specs so engineering teams ship consistently.</p>
+            <p class="mono-label">Deliverables: Multi-agent rule pack and token validator.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="engagements" class="block fade-item">
+      <div class="sec-head">
+        <h2>Engagement Formats</h2>
+        <span class="mono-label">FIXED SCOPE, TRANSPARENT CADENCE</span>
+      </div>
+      <div class="engagements">
+        <div class="eng-col">
+          <span class="mono-label">FORMAT A / 3 WEEKS</span>
+          <h3>Focused Launch Sprint</h3>
+          <p>For founders preparing a flagship release who need visual authority and shipped frontend code fast.</p>
+          <ul class="eng-list">
+            <li>Complete visual direction and DESIGN.md</li>
+            <li>Responsive flagship landing page in production code</li>
+            <li>WCAG contrast and keyboard pass</li>
+          </ul>
+          <button type="button" class="btn-primary eng-btn" data-plan="Focused Launch Sprint">Request Sprint Slot</button>
+        </div>
+        <div class="eng-col">
+          <span class="mono-label">FORMAT B / QUARTERLY</span>
+          <h3>Embedded Design Partner</h3>
+          <p>Ongoing design direction and component engineering alongside your internal product team.</p>
+          <ul class="eng-list">
+            <li>Weekly design and frontend pull requests</li>
+            <li>Multi-page app shell and token governance</li>
+            <li>Direct async critique inside your issue tracker</li>
+          </ul>
+          <button type="button" class="btn-outline eng-btn" data-plan="Embedded Design Partner">Request Partner Brief</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact" class="wrap">
+    <span><strong data-tf-brand>Atelier Mono</strong> &middot; Editorial Interface Practice</span>
+    <span class="mono-label">hello@example.com</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const list = document.getElementById('practice-list');
+    list.addEventListener('click', (e) => {
+      const btn = e.target.closest('.index-trigger');
+      if (!btn) return;
+      const item = btn.closest('.index-item');
+      const isOpen = item.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(isOpen));
+      btn.querySelector('.idx-sign').textContent = isOpen ? '-' : '+';
+    });
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    document.getElementById('inquire-btn').addEventListener('click', () => {
+      showToast('Scope inquiry drawer triggered (interactive preview).');
+    });
+    document.querySelectorAll('.eng-btn').forEach((b) => {
+      b.addEventListener('click', () => showToast('Selected: ' + b.dataset.plan));
+    });
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => {
+            el.textContent = p.brandName;
+          });
+        }
+      }
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        document.querySelectorAll('.fade-item').forEach((el) => {
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
+    });
+  </script>
+</body>
+</html>

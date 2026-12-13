@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kanso Object Storefront Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f7f4ee;
+      --tf-surface: #ffffff;
+      --tf-ink: #181715;
+      --tf-muted: #5d5850;
+      --tf-accent: #913d22;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #dfd9cd;
+      --tf-radius: 4px;
+      --tf-font-display: 'Newsreader', Georgia, serif;
+      --tf-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --tf-font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--tf-bg); color: var(--tf-ink); font-family: var(--tf-font-body); line-height: 1.5; }
+    button, a { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
+    .mono { font-family: var(--tf-font-mono); font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+    header { position: sticky; top: 0; z-index: 20; background: var(--tf-bg); border-bottom: 1px solid var(--tf-border); }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 66px; gap: 14px; }
+    .brand { font-family: var(--tf-font-display); font-size: 1.45rem; text-decoration: none; }
+    .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-btn {
+      background: transparent; border: 1px solid transparent; border-radius: var(--tf-radius);
+      padding: 6px 12px; font-size: 0.86rem; color: var(--tf-muted); min-height: 38px;
+    }
+    .cat-btn.is-active { border-color: var(--tf-border); background: var(--tf-surface); color: var(--tf-ink); font-weight: 600; }
+    .bag-btn {
+      background: var(--tf-ink); color: var(--tf-bg); border: none; border-radius: var(--tf-radius);
+      padding: 8px 16px; font-size: 0.84rem; font-weight: 500; min-height: 40px;
+    }
+    .lead {
+      padding: clamp(32px, 5vw, 56px) 0;
+      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 32px; align-items: center; border-bottom: 1px solid var(--tf-border);
+    }
+    .lead-art {
+      background: var(--tf-surface); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 24px;
+    }
+    .lead h1 { font-family: var(--tf-font-display); font-size: clamp(2.1rem, 4.4vw, 3.4rem); font-weight: 400; line-height: 1.05; margin: 10px 0 14px; }
+    .lead p { color: var(--tf-muted); font-size: 0.96rem; margin-bottom: 22px; }
+    .btn-primary {
+      background: var(--tf-accent); color: var(--tf-accent-ink); border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius); padding: 11px 20px; font-size: 0.88rem; font-weight: 600; min-height: 44px;
+    }
+    .catalog { padding: 40px 0 64px; }
+    .catalog-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+    .catalog-head h2 { font-family: var(--tf-font-display); font-size: 1.75rem; font-weight: 400; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .card {
+      background: var(--tf-surface); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      padding: 18px; display: grid; gap: 14px; align-content: space-between;
+    }
+    .thumb {
+      background: var(--tf-bg); border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 16px;
+    }
+    .card h3 { font-family: var(--tf-font-display); font-size: 1.3rem; font-weight: 400; }
+    .meta-row { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--tf-muted); }
+    .swatches { display: flex; gap: 8px; align-items: center; }
+    .swatch {
+      width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--tf-border); padding: 0;
+    }
+    .swatch.is-active { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
+    .card-add {
+      width: 100%; background: transparent; border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      padding: 9px 12px; font-size: 0.84rem; font-weight: 500; min-height: 40px;
+    }
+    .card-add:hover { background: var(--tf-accent); color: var(--tf-accent-ink); border-color: var(--tf-accent); }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.42); z-index: 40; display: none;
+    }
+    .drawer-backdrop.is-open { display: block; }
+    .drawer {
+      position: fixed; inset: 0 0 0 auto; width: min(380px, 100%); background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border); z-index: 50; padding: 22px;
+      display: none; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .drawer.is-open { display: flex; }
+    .drawer-items { flex: 1; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
+    .bag-row {
+      border-bottom: 1px solid var(--tf-border); padding-bottom: 12px;
+      display: flex; justify-content: space-between; gap: 10px; align-items: start;
+    }
+    .remove-btn { background: none; border: none; color: var(--tf-muted); font-size: 0.78rem; text-decoration: underline; }
+    @media (max-width: 860px) {
+      .lead, .grid { grid-template-columns: 1fr; }
+      .cat-tabs { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top" data-tf-brand>Kanso Object</a>
+      <div class="cat-tabs" role="tablist" aria-label="Object category" id="cat-tabs">
+        <button type="button" class="cat-btn is-active" data-cat="all">All</button>
+        <button type="button" class="cat-btn" data-cat="seating">Seating</button>
+        <button type="button" class="cat-btn" data-cat="lighting">Lighting</button>
+        <button type="button" class="cat-btn" data-cat="objects">Objects</button>
+      </div>
+      <button type="button" class="bag-btn mono" id="open-bag">Bag (0)</button>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="lead">
+      <div class="lead-art">
+        <svg viewBox="0 0 280 170" width="240" height="145" fill="none" aria-hidden="true">
+          <rect x="42" y="110" width="196" height="14" stroke="currentColor" stroke-width="1.6" />
+          <line x1="62" y1="124" x2="54" y2="156" stroke="currentColor" stroke-width="1.6" />
+          <line x1="218" y1="124" x2="226" y2="156" stroke="currentColor" stroke-width="1.6" />
+          <path d="M58 110 C58 64, 222 64, 222 110" stroke="var(--tf-accent)" stroke-width="1.8" />
+          <line x1="140" y1="22" x2="140" y2="66" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 4" />
+        </svg>
+      </div>
+      <div>
+        <span class="mono" style="font-size:0.75rem;color:var(--tf-muted)">EDITION 04 / SOLID KILN-DRIED TIMBER</span>
+        <h1>Low-profile objects shaped for quiet rooms.</h1>
+        <p><span data-tf-brand>Kanso Object</span> produces small-batch seating, anodized lamps, and desk vessels finished in natural oil and brushed mineral steel.</p>
+        <button type="button" class="btn-primary" id="lead-add">Add Sori Bench ($480)</button>
+      </div>
+    </section>
+
+    <section class="catalog">
+      <div class="catalog-head">
+        <h2>Object Index</h2>
+        <span class="mono" style="font-size:0.76rem;color:var(--tf-muted)" id="catalog-count">6 objects</span>
+      </div>
+      <div class="grid" id="product-grid"></div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--tf-border);padding-bottom:12px">
+      <strong style="font-family:var(--tf-font-display);font-size:1.35rem;font-weight:400">Your Bag</strong>
+      <button type="button" class="remove-btn" id="close-bag">Close</button>
+    </div>
+    <div class="drawer-items" id="bag-items"></div>
+    <div style="border-top:1px solid var(--tf-border);padding-top:14px;display:grid;gap:10px">
+      <div style="display:flex;justify-content:space-between">
+        <span style="color:var(--tf-muted)">Subtotal</span>
+        <strong class="mono" id="bag-subtotal">$0</strong>
+      </div>
+      <button type="button" class="btn-primary" id="checkout-btn">Preview Checkout Summary</button>
+    </div>
+  </aside>
+
+  <script>
+    const products = [
+      { id: 'sori-bench', name: 'Sori Low Bench', cat: 'seating', dims: '140 x 38 cm', price: 480, finishes: [{ name: 'Smoked Oak', hex: '#4a3a2f' }, { name: 'Raw Ash', hex: '#d8cbb8' }], shape: '<rect x="26" y="64" width="108" height="12" stroke="currentColor" stroke-width="1.5"/><line x1="40" y1="76" x2="36" y2="108" stroke="currentColor" stroke-width="1.5"/><line x1="120" y1="76" x2="124" y2="108" stroke="currentColor" stroke-width="1.5"/>' },
+      { id: 'tama-lamp', name: 'Tama Desk Lamp', cat: 'lighting', dims: '24 x 42 cm', price: 290, finishes: [{ name: 'Terracotta', hex: '#913d22' }, { name: 'Brushed Steel', hex: '#8e9296' }], shape: '<path d="M46 56 A34 34 0 0 1 114 56 Z" stroke="var(--tf-accent)" stroke-width="1.6"/><line x1="80" y1="56" x2="80" y2="104" stroke="currentColor" stroke-width="1.5"/><line x1="54" y1="104" x2="106" y2="104" stroke="currentColor" stroke-width="1.5"/>' },
+      { id: 'kura-stool', name: 'Kura Stacking Stool', cat: 'seating', dims: '36 x 45 cm', price: 240, finishes: [{ name: 'Raw Ash', hex: '#d8cbb8' }, { name: 'Charcoal Stain', hex: '#282624' }], shape: '<ellipse cx="80" cy="48" rx="36" ry="10" stroke="currentColor" stroke-width="1.5"/><line x1="52" y1="54" x2="46" y2="106" stroke="currentColor" stroke-width="1.5"/><line x1="108" y1="54" x2="114" y2="106" stroke="currentColor" stroke-width="1.5"/>' },
+      { id: 'nori-tray', name: 'Nori Cast Tray', cat: 'objects', dims: '28 x 14 cm', price: 95, finishes: [{ name: 'Mineral Iron', hex: '#3d3f42' }, { name: 'Warm Brass', hex: '#b69054' }], shape: '<rect x="30" y="54" width="100" height="36" rx="4" stroke="currentColor" stroke-width="1.5"/><rect x="40" y="62" width="80" height="20" rx="2" stroke="var(--tf-accent)" stroke-width="1.2"/>' },
+      { id: 'haku-pendant', name: 'Haku Paper Pendant', cat: 'lighting', dims: '48 x 30 cm', price: 320, finishes: [{ name: 'Unbleached Washi', hex: '#ebe5d8' }, { name: 'Warm Sand', hex: '#d2c2a8' }], shape: '<line x1="80" y1="14" x2="80" y2="42" stroke="currentColor" stroke-width="1.4"/><ellipse cx="80" cy="68" rx="44" ry="26" stroke="currentColor" stroke-width="1.5"/>' },
+      { id: 'mori-vessel', name: 'Mori Stoneware Vessel', cat: 'objects', dims: '16 x 26 cm', price: 130, finishes: [{ name: 'Kiln Clay', hex: '#9c523b' }, { name: 'Chalk Glaze', hex: '#e5e0d5' }], shape: '<path d="M64 34 L96 34 L106 98 L54 98 Z" stroke="currentColor" stroke-width="1.5"/><line x1="60" y1="68" x2="100" y2="68" stroke="var(--tf-accent)" stroke-width="1.4"/>' }
+    ];
+
+    let activeCat = 'all';
+    const selectedFinish = Object.fromEntries(products.map(p => [p.id, p.finishes[0].name]));
+    const bag = [];
+
+    function renderGrid() {
+      const list = activeCat === 'all' ? products : products.filter(p => p.cat === activeCat);
+      document.getElementById('catalog-count').textContent = list.length + ' objects';
+      document.getElementById('product-grid').innerHTML = list.map(p => {
+        const fin = selectedFinish[p.id];
+        return '<article class="card">' +
+          '<div class="thumb"><svg viewBox="0 0 160 120" width="150" height="112" fill="none" aria-hidden="true">' + p.shape + '</svg></div>' +
+          '<div><h3>' + p.name + '</h3>' +
+          '<div class="meta-row"><span class="mono">' + p.dims + '</span><strong class="mono" style="color:var(--tf-ink)">$' + p.price + '</strong></div></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+            '<div class="swatches">' + p.finishes.map(f =>
+              '<button type="button" class="swatch ' + (fin === f.name ? 'is-active' : '') + '" style="background:' + f.hex + '" data-fin-prod="' + p.id + '" data-fin-name="' + f.name + '" aria-label="Select ' + f.name + '"></button>'
+            ).join('') + '</div>' +
+            '<span class="mono" style="font-size:0.74rem;color:var(--tf-muted)">' + fin + '</span>' +
+          '</div>' +
+          '<button type="button" class="card-add" data-add="' + p.id + '">Add to Bag</button>' +
+        '</article>';
+      }).join('');
+    }
+
+    function renderBag() {
+      document.getElementById('open-bag').textContent = 'Bag (' + bag.length + ')';
+      const sub = bag.reduce((sum, item) => sum + item.price, 0);
+      document.getElementById('bag-subtotal').textContent = '$' + sub;
+      const container = document.getElementById('bag-items');
+      if (bag.length === 0) {
+        container.innerHTML = '<p style="color:var(--tf-muted);font-size:0.88rem">Your bag is empty. Add an object from the catalog to preview totals.</p>';
+      } else {
+        container.innerHTML = bag.map((item, idx) =>
+          '<div class="bag-row"><div><strong>' + item.name + '</strong><div class="mono" style="font-size:0.75rem;color:var(--tf-muted)">' + item.finish + '</div></div>' +
+          '<div style="text-align:right"><div class="mono">$' + item.price + '</div><button type="button" class="remove-btn" data-remove="' + idx + '">Remove</button></div></div>'
+        ).join('');
+      }
+    }
+
+    function openDrawer(open) {
+      document.getElementById('backdrop').classList.toggle('is-open', open);
+      document.getElementById('drawer').classList.toggle('is-open', open);
+    }
+
+    function addProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      bag.push({ id: p.id, name: p.name, price: p.price, finish: selectedFinish[p.id] });
+      renderBag();
+      openDrawer(true);
+    }
+
+    document.addEventListener('click', (e) => {
+      const catBtn = e.target.closest('[data-cat]');
+      if (catBtn) {
+        activeCat = catBtn.dataset.cat;
+        document.querySelectorAll('[data-cat]').forEach(b => b.classList.remove('is-active'));
+        catBtn.classList.add('is-active');
+        renderGrid();
+        return;
+      }
+      const finBtn = e.target.closest('[data-fin-prod]');
+      if (finBtn) {
+        selectedFinish[finBtn.dataset.finProd] = finBtn.dataset.finName;
+        renderGrid();
+        return;
+      }
+      const addBtn = e.target.closest('[data-add]');
+      if (addBtn) { addProduct(addBtn.dataset.add); return; }
+      const remBtn = e.target.closest('[data-remove]');
+      if (remBtn) { bag.splice(Number(remBtn.dataset.remove), 1); renderBag(); return; }
+    });
+
+    document.getElementById('lead-add').addEventListener('click', () => addProduct('sori-bench'));
+    document.getElementById('open-bag').addEventListener('click', () => openDrawer(true));
+    document.getElementById('close-bag').addEventListener('click', () => openDrawer(false));
+    document.getElementById('backdrop').addEventListener('click', () => openDrawer(false));
+    document.getElementById('checkout-btn').addEventListener('click', () => {
+      document.getElementById('checkout-btn').textContent = bag.length ? 'Summary Ready (' + bag.length + ' items)' : 'Add an Object First';
+      setTimeout(() => { document.getElementById('checkout-btn').textContent = 'Preview Checkout Summary'; }, 1800);
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') openDrawer(false); });
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+        }
+      }
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        activeCat = 'all';
+        renderGrid();
+      }
+    });
+
+    renderGrid();
+    renderBag();
+  </script>
+</body>
+</html>

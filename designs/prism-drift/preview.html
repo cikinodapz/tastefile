@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prism Drift Hero Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #090a0f;
+      --tf-surface: #12141d;
+      --tf-ink: #f4f3ee;
+      --tf-muted: #a5a6b0;
+      --tf-accent: #e85d2c;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #262938;
+      --tf-radius: 8px;
+      --tf-font-display: 'Syne', system-ui, sans-serif;
+      --tf-font-body: 'Manrope', system-ui, sans-serif;
+      --tf-font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--tf-bg); color: var(--tf-ink);
+      font-family: var(--tf-font-body); min-height: 100vh;
+      overflow-x: hidden;
+    }
+    button, a { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--tf-accent); outline-offset: 2px; }
+    .stage {
+      position: relative; min-height: 100vh; display: flex; flex-direction: column;
+      justify-content: space-between; overflow: hidden;
+    }
+    canvas#field {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+    }
+    .scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(90deg, var(--tf-bg) 0%, transparent 72%);
+      opacity: 0.82;
+    }
+    .wrap {
+      position: relative; z-index: 2; max-width: 1180px; width: 100%;
+      margin: 0 auto; padding: 0 clamp(18px, 4vw, 44px);
+    }
+    header { padding: 22px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { font-family: var(--tf-font-display); font-weight: 700; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.02em; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    .hero-body { padding: clamp(32px, 6vw, 72px) 0; max-width: 720px; }
+    .hero-body h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.5rem, 6.2vw, 4.9rem);
+      line-height: 0.96; letter-spacing: -0.03em; font-weight: 700;
+      margin-bottom: 20px;
+    }
+    .hero-body p {
+      color: var(--tf-muted); font-size: clamp(1rem, 1.5vw, 1.15rem);
+      max-width: 540px; line-height: 1.6; margin-bottom: 28px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn-primary {
+      background: var(--tf-accent); color: var(--tf-accent-ink); border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius); padding: 12px 22px; font-weight: 600; font-size: 0.92rem;
+      min-height: 44px; text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .btn-surface {
+      background: var(--tf-surface); color: var(--tf-ink); border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius); padding: 12px 20px; font-weight: 500; font-size: 0.92rem;
+      min-height: 44px; text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .deck-wrap { padding-bottom: 28px; }
+    .deck {
+      background: var(--tf-surface); border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius); padding: 12px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .mono { font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-muted); }
+    .deck-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      background: transparent; border: 1px solid var(--tf-border); border-radius: var(--tf-radius);
+      padding: 6px 12px; font-family: var(--tf-font-mono); font-size: 0.75rem; color: var(--tf-muted);
+      min-height: 36px;
+    }
+    .chip.is-active { border-color: var(--tf-accent); color: var(--tf-ink); font-weight: 600; }
+    .notice {
+      margin-top: 12px; font-family: var(--tf-font-mono); font-size: 0.76rem; color: var(--tf-accent);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="wrap">
+      <header>
+        <a href="#stage" class="brand" data-tf-brand>Prism Drift</a>
+        <div class="nav-actions">
+          <button type="button" class="chip" id="pause-btn" aria-pressed="false">Pause Motion</button>
+        </div>
+      </header>
+    </div>
+
+    <main id="stage" class="wrap hero-body">
+      <h1>Procedural lightfields engineered for zero-bloat web headers.</h1>
+      <p><span data-tf-brand>Prism Drift</span> runs on raw 2D Canvas contours tinted directly by your CSS tokens. Move your pointer across the field or adjust wave density below.</p>
+      <div class="cta-row">
+        <button type="button" class="btn-primary" id="copy-note-btn">Inspect Canvas Spec</button>
+        <button type="button" class="btn-surface" id="pulse-wave-btn">Send Wave Impulse</button>
+      </div>
+      <div class="notice" id="action-note" role="status" aria-live="polite"></div>
+    </main>
+
+    <div class="wrap deck-wrap">
+      <div class="deck">
+        <span class="mono">CANVAS CONTOUR FIELD / 0 DEPENDENCIES</span>
+        <div class="deck-controls" role="group" aria-label="Wave density">
+          <button type="button" class="chip" data-density="12">Sparse</button>
+          <button type="button" class="chip is-active" data-density="22">Balanced</button>
+          <button type="button" class="chip" data-density="34">Dense</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('field');
+    const ctx = canvas.getContext('2d');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let paused = prefersReduced;
+    let density = 22;
+    let pointerX = 0.65;
+    let pointerY = 0.45;
+    let phase = 0;
+    let impulse = 0;
+    let rafId = 0;
+
+    function getVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
+    }
+
+    function drawFrame() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const bg = getVar('--tf-bg') || '#090a0f';
+      const accent = getVar('--tf-accent') || '#e85d2c';
+      const border = getVar('--tf-border') || '#262938';
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const ampBase = 24 + impulse * 34;
+      for (let i = 0; i < density; i++) {
+        const t = i / Math.max(density - 1, 1);
+        const yBase = h * (0.12 + t * 0.78);
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 18) {
+          const nx = x / w;
+          const dist = Math.hypot(nx - pointerX, (yBase / h) - pointerY);
+          const pull = Math.max(0, 1 - dist * 2.1) * 32;
+          const wave =
+            Math.sin(nx * 5.2 + phase + i * 0.32) * ampBase * (0.4 + t * 0.6) +
+            Math.cos(nx * 2.8 - phase * 0.7 + i * 0.18) * 14 -
+            pull;
+          const y = yBase + wave;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        const isAccentLine = i % 3 === 0;
+        ctx.strokeStyle = isAccentLine ? accent : border;
+        ctx.globalAlpha = isAccentLine ? 0.25 + t * 0.42 : 0.35;
+        ctx.lineWidth = isAccentLine ? 1.5 : 1;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function tick() {
+      if (paused) return;
+      phase += 0.014;
+      impulse *= 0.94;
+      drawFrame();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    const pauseBtn = document.getElementById('pause-btn');
+    function syncPauseBtn() {
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      pauseBtn.textContent = paused ? 'Resume Motion' : 'Pause Motion';
+    }
+    syncPauseBtn();
+
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      syncPauseBtn();
+      if (!paused) tick();
+      else cancelAnimationFrame(rafId);
+    });
+
+    document.querySelectorAll('[data-density]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        density = Number(btn.dataset.density);
+        document.querySelectorAll('[data-density]').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        drawFrame();
+      });
+    });
+
+    const noteEl = document.getElementById('action-note');
+    document.getElementById('pulse-wave-btn').addEventListener('click', () => {
+      impulse = 1.25;
+      drawFrame();
+      noteEl.textContent = 'Wave impulse triggered across ' + density + ' contour lines.';
+    });
+    document.getElementById('copy-note-btn').addEventListener('click', () => {
+      noteEl.textContent = 'Active canvas reads --tf-accent (' + getVar('--tf-accent') + ') live with zero WebGL dependencies.';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      pointerX = e.clientX / Math.max(window.innerWidth, 1);
+      pointerY = e.clientY / Math.max(window.innerHeight, 1);
+      if (paused) drawFrame();
+    });
+
+    window.addEventListener('resize', resize);
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach(el => { el.textContent = p.brandName; });
+        }
+        drawFrame();
+      }
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        phase = 0;
+        impulse = 1.4;
+        drawFrame();
+      }
+    });
+
+    resize();
+    if (!paused) tick();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "slug": "meridian-wealth",
+  "title": "Meridian",
+  "tagline": {
+    "en": "Architectural private treasury and wealth landing page in deep pine slate and warm brushed brass.",
+    "id": "Landing page fintech dan manajemen aset arsitektural bernuansa deep pine dan kuningan hangat."
+  },
+  "niche": {
+    "en": "Fintech / Treasury & Wealth",
+    "id": "Fintech / Manajemen Aset & Treasury"
+  },
+  "category": "landing-page",
+  "vibe": "Architectural Slate",
+  "tier": "pro",
+  "themeMode": "dark",
+  "publishedAt": "2026-12-12",
+  "tags": ["fintech", "wealth", "serif", "dark-mode", "calculator"],
+  "featured": true,
+  "dials": {
+    "energy": 2,
+    "rhythm": 2,
+    "motion": 2
+  }
+}
