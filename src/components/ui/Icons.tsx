@@ -113,3 +113,31 @@ export function BookmarkIcon({ filled = false, size = 15 }: { filled?: boolean; 
     </svg>
   );
 }
+
+export function DesktopIcon({ className = "", size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <rect x="2.5" y="3.5" width="15" height="10.5" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="7" y1="16.5" x2="13" y2="16.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+      <line x1="10" y1="14" x2="10" y2="16.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function TabletIcon({ className = "", size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <rect x="4" y="2.5" width="12" height="15" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="8.5" y1="14.75" x2="11.5" y2="14.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+export function MobileIcon({ className = "", size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <rect x="5.5" y="2.5" width="9" height="15" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="8.75" y1="14.75" x2="11.25" y2="14.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+    </svg>
+  );
+}

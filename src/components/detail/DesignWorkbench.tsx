@@ -28,9 +28,12 @@ import {
   CheckIcon,
   CloseIcon,
   CopyIcon,
+  DesktopIcon,
   DownloadIcon,
   ExpandIcon,
+  MobileIcon,
   ReplayIcon,
+  TabletIcon,
 } from "@/components/ui/Icons";
 
 interface DesignWorkbenchProps {
@@ -300,40 +303,44 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         <div className="glass-surface overflow-hidden rounded-[18px]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 py-2.5">
             <div
-              className="inline-flex min-h-[44px] flex-wrap items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 md:min-h-[38px]"
+              className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
               role="group"
               aria-label="Viewport size"
             >
-              {(["desktop", "tablet", "mobile"] as const).map((mode) => (
+              {(
+                [
+                  { id: "desktop", label: dict.detail.viewportDesktop, Icon: DesktopIcon },
+                  { id: "tablet", label: dict.detail.viewportTablet, Icon: TabletIcon },
+                  { id: "mobile", label: dict.detail.viewportMobile, Icon: MobileIcon },
+                ] as const
+              ).map(({ id, label, Icon }) => (
                 <button
-                  key={mode}
+                  key={id}
                   type="button"
-                  aria-pressed={viewport === mode}
-                  onClick={() => setViewport(mode)}
-                  className={`font-spec min-h-[36px] rounded-[7px] px-3 text-xs font-medium transition-colors md:min-h-[28px] ${
-                    viewport === mode
-                      ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                  aria-pressed={viewport === id}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => setViewport(id)}
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-[7px] transition-colors md:h-8 md:w-8 ${
+                    viewport === id
+                      ? "bg-[var(--primary-pill-bg)] text-[var(--primary-pill-ink)]"
                       : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  {mode === "desktop"
-                    ? dict.detail.viewportDesktop
-                    : mode === "tablet"
-                      ? dict.detail.viewportTablet
-                      : dict.detail.viewportMobile}
+                  <Icon size={16} />
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleReplay}
                 aria-label={dict.detail.replayMotion}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                title={dict.detail.replayMotion}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:h-9 md:w-9"
               >
-                <ReplayIcon size={14} />
-                <span>{dict.detail.replayMotion}</span>
+                <ReplayIcon size={15} />
               </button>
 
               <button
@@ -341,10 +348,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 type="button"
                 onClick={() => setFullscreen(true)}
                 aria-label={dict.detail.fullscreen}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                title={dict.detail.fullscreen}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:h-9 md:w-9"
               >
-                <ExpandIcon size={14} />
-                <span className="hidden sm:inline">{dict.detail.fullscreen}</span>
+                <ExpandIcon size={15} />
               </button>
             </div>
           </div>
@@ -848,19 +855,21 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               <button
                 type="button"
                 onClick={handleReplay}
-                className="font-spec inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                aria-label={dict.detail.replayMotion}
+                title={dict.detail.replayMotion}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:h-9 md:w-9"
               >
-                <ReplayIcon size={14} />
-                <span>{dict.detail.replayMotion}</span>
+                <ReplayIcon size={15} />
               </button>
               <button
                 ref={fullscreenCloseRef}
                 type="button"
                 onClick={closeFullscreen}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--primary-pill-bg)] px-5 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 md:min-h-[38px]"
+                aria-label={dict.detail.exitFullscreen}
+                title={dict.detail.exitFullscreen}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary-pill-bg)] text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 md:h-9 md:w-9"
               >
-                <CloseIcon size={14} />
-                <span>{dict.detail.exitFullscreen}</span>
+                <CloseIcon size={15} />
               </button>
             </div>
           </div>
