@@ -87,7 +87,7 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
                     className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border transition-colors md:h-9 md:w-9 ${
                       copiedHex === item.hex
                         ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                        : "border-[var(--border-strong)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                        : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {copiedHex === item.hex ? (

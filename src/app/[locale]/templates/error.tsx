@@ -40,7 +40,7 @@ export default function TemplatesError({
           </button>
           <Link
             href={isId ? "/id" : "/"}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] px-5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
           >
             {isId ? "Kembali ke Beranda" : "Back to Home"}
           </Link>

@@ -121,7 +121,7 @@ export function CatalogExplorer({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={dict.catalog.searchPlaceholder}
-              className="min-h-[44px] w-full rounded-[12px] border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] pl-10 pr-11 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--ink)] focus:outline-none md:min-h-[40px]"
+              className="min-h-[44px] w-full rounded-[12px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] pl-10 pr-11 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
             />
             {query.trim() !== "" && (
               <button
@@ -138,7 +138,7 @@ export function CatalogExplorer({
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Theme Polarity Segmented Control */}
             <div
-              className="inline-flex min-h-[44px] flex-1 items-center gap-1 rounded-[12px] border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] p-1 sm:flex-none md:min-h-[40px]"
+              className="inline-flex min-h-[44px] flex-1 items-center gap-1 rounded-[12px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 sm:flex-none md:min-h-[40px]"
               role="group"
               aria-label={dict.catalog.allModes}
             >
@@ -170,7 +170,7 @@ export function CatalogExplorer({
 
             {/* Sort Segmented Control */}
             <div
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-[12px] border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] p-1 md:min-h-[40px]"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-[12px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 md:min-h-[40px]"
               role="group"
               aria-label={`${dict.catalog.sortNewest} / ${dict.catalog.sortName}`}
             >
@@ -215,7 +215,7 @@ export function CatalogExplorer({
               className={`min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors active:scale-[0.98] md:min-h-[36px] ${
                 category === "all"
                   ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                  : "border-[var(--border-strong)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                  : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
               }`}
             >
               {dict.catalog.allCategories}
@@ -232,7 +232,7 @@ export function CatalogExplorer({
                   className={`min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors active:scale-[0.98] md:min-h-[36px] ${
                     active
                       ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                      : "border-[var(--border-strong)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                   }`}
                 >
                   {dict.catalog.categories[cat] ?? cat}
@@ -248,7 +248,7 @@ export function CatalogExplorer({
                 className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border px-3.5 text-xs font-medium transition-colors active:scale-[0.98] md:min-h-[36px] ${
                   savedOnly
                     ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                    : "border-[var(--border-strong)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                    : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                 }`}
               >
                 <BookmarkIcon filled={savedOnly} size={13} />
@@ -264,7 +264,7 @@ export function CatalogExplorer({
             <button
               type="button"
               onClick={resetAll}
-              className="min-h-[44px] rounded-full border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)] active:scale-[0.97] md:min-h-[36px]"
+              className="min-h-[44px] rounded-full border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] active:scale-[0.97] md:min-h-[36px]"
             >
               {dict.catalog.clearFilters}
             </button>
