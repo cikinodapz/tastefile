@@ -47,11 +47,13 @@ type LowerTab = "export" | "dna" | "sections";
 
 export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const viewportWrapRef = useRef<HTMLDivElement>(null);
   const fullscreenIframeRef = useRef<HTMLIFrameElement>(null);
   const fullscreenTriggerRef = useRef<HTMLButtonElement>(null);
   const fullscreenCloseRef = useRef<HTMLButtonElement>(null);
 
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
+  const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [fullscreenLoaded, setFullscreenLoaded] = useState(false);
@@ -86,6 +88,25 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   useEffect(() => {
     setIframeLoaded(false);
   }, [previewSrc]);
+
+  useEffect(() => {
+    const el = viewportWrapRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const nextWidth = Math.round(el.clientWidth);
+      if (nextWidth > 0) {
+        setContainerWidth(nextWidth);
+      }
+    };
+
+    updateWidth();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const pushRemixToIframe = useCallback(
     (frame: HTMLIFrameElement | null) => {
@@ -209,12 +230,30 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     }
   };
 
-  const viewportWidthClass =
-    viewport === "mobile"
-      ? "max-w-[390px]"
-      : viewport === "tablet"
-        ? "max-w-[768px]"
-        : "max-w-full";
+  const targetWidth =
+    viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1280;
+  const targetHeight =
+    viewport === "mobile" ? 844 : viewport === "tablet" ? 1024 : 820;
+  const maxStageHeight =
+    containerWidth && containerWidth < 640
+      ? viewport === "desktop"
+        ? Math.max(300, Math.round(containerWidth * 0.72))
+        : viewport === "tablet"
+          ? Math.max(420, Math.round(containerWidth * 1.15))
+          : 560
+      : 620;
+  const scale =
+    containerWidth && containerWidth > 0
+      ? Math.min(1, containerWidth / targetWidth, maxStageHeight / targetHeight)
+      : 1;
+  const iframeVirtualHeight =
+    viewport === "desktop"
+      ? Math.max(targetHeight, Math.round(maxStageHeight / scale))
+      : targetHeight;
+  const frameBoxWidth = containerWidth ? targetWidth * scale : undefined;
+  const frameBoxHeight = containerWidth
+    ? iframeVirtualHeight * scale
+    : maxStageHeight;
 
   const categoryLabel =
     dict.catalog.categories[design.meta.category] ?? design.meta.category;
@@ -348,44 +387,56 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
           </div>
 
-          <div className="flex justify-center p-2.5 sm:p-4">
-            <div
-              className={`relative w-full overflow-hidden rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)] transition-[max-width] duration-200 ${viewportWidthClass}`}
-            >
-              {!iframeLoaded && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--surface)] px-6 text-center"
-                >
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: resolved.colors.accent }}
-                    />
-                    <span className="h-2.5 w-16 rounded-full bg-[var(--surface-2,var(--surface-subtle))]" />
-                  </div>
-                  <p className="font-spec text-xs text-[var(--ink-muted)]">
-                    {dict.detail.loadingPreview}
-                  </p>
-                </div>
-              )}
-
-              <iframe
-                ref={iframeRef}
-                src={previewSrc}
-                title={`${design.meta.title} live interactive preview`}
-                sandbox="allow-scripts"
-                width={1280}
-                height={600}
-                onLoad={() => {
-                  setIframeLoaded(true);
-                  pushRemixToIframe(iframeRef.current);
+          <div className="p-2.5 sm:p-4">
+            <div ref={viewportWrapRef} className="flex w-full justify-center">
+              <div
+                className="relative overflow-hidden rounded-[12px] border border-[var(--hairline)] bg-[var(--surface)]"
+                style={{
+                  width: frameBoxWidth ? `${frameBoxWidth.toFixed(2)}px` : "100%",
+                  height: `${frameBoxHeight.toFixed(2)}px`,
                 }}
-                className={`block h-[540px] w-full border-0 transition-opacity duration-200 sm:h-[600px] ${
-                  iframeLoaded ? "opacity-100" : "opacity-0"
-                }`}
-              />
+              >
+                {!iframeLoaded && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--surface)] px-6 text-center"
+                  >
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: resolved.colors.accent }}
+                      />
+                      <span className="h-2.5 w-16 rounded-full bg-[var(--surface-2,var(--surface-subtle))]" />
+                    </div>
+                    <p className="font-spec text-xs text-[var(--ink-muted)]">
+                      {dict.detail.loadingPreview}
+                    </p>
+                  </div>
+                )}
+
+                <iframe
+                  ref={iframeRef}
+                  src={previewSrc}
+                  title={`${design.meta.title} live interactive preview`}
+                  sandbox="allow-scripts"
+                  width={targetWidth}
+                  height={iframeVirtualHeight}
+                  onLoad={() => {
+                    setIframeLoaded(true);
+                    pushRemixToIframe(iframeRef.current);
+                  }}
+                  style={{
+                    width: containerWidth ? `${targetWidth}px` : "100%",
+                    height: `${iframeVirtualHeight}px`,
+                    transform: containerWidth ? `scale(${scale})` : undefined,
+                    transformOrigin: "top left",
+                  }}
+                  className={`block border-0 transition-opacity duration-200 ${
+                    iframeLoaded ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              </div>
             </div>
           </div>
         </div>
