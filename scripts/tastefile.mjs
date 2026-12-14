@@ -35,15 +35,127 @@ const AGENT_PATHS = {
   "design-md": "DESIGN.md",
 };
 
-const STACK_GUIDANCE = {
-  "nextjs-tailwind":
-    "Implement with Next.js App Router, semantic React Server Components where possible, next/font/google for typography, and Tailwind CSS v4 @theme custom properties.",
-  "react-vite":
-    "Implement as modular React + TypeScript components with Tailwind CSS v4 tokens defined in src/index.css and Google Fonts loaded in index.html.",
-  astro:
-    "Implement as zero-JS-by-default Astro components (.astro) with scoped styles or Tailwind v4 tokens, hydrating interactive islands only where needed.",
-  "vanilla-html":
-    "Implement as a clean standalone HTML document with CSS custom properties in :root, semantic HTML5 landmarks, and lightweight vanilla JavaScript.",
+const POINTER_ELIGIBLE_FILES = new Set(["AGENTS.md", "CLAUDE.md", "GEMINI.md"]);
+
+const STACK_CONFIG = {
+  agnostic: {
+    guidance:
+      "Preserve the repository's existing framework, styling engine, and component library. Map Tastefile colors, typography, radius, and anti-patterns onto the project's native conventions without rewriting existing infrastructure.",
+    globs: [
+      "**/*.tsx",
+      "**/*.jsx",
+      "**/*.vue",
+      "**/*.svelte",
+      "**/*.astro",
+      "**/*.html",
+      "**/*.css",
+      "**/*.scss",
+      "**/*.blade.php",
+      "**/*.erb",
+      "**/*.jinja*",
+      "**/*.dart",
+      "**/*.swift",
+      "**/*.kt",
+    ],
+    defaultTokenFormat: "css-vars",
+  },
+  "nextjs-tailwind": {
+    guidance:
+      "Implement with Next.js App Router, semantic React Server Components where possible, next/font/google for typography, and Tailwind CSS v4 @theme custom properties.",
+    globs: ["**/*.tsx", "**/*.jsx", "**/*.css"],
+    defaultTokenFormat: "tailwind-v4",
+  },
+  "react-vite": {
+    guidance:
+      "Implement as modular React + TypeScript components with Tailwind CSS v4 tokens defined in src/index.css and Google Fonts loaded in index.html.",
+    globs: ["**/*.tsx", "**/*.jsx", "**/*.css"],
+    defaultTokenFormat: "tailwind-v4",
+  },
+  astro: {
+    guidance:
+      "Implement as zero-JS-by-default Astro components (.astro) with scoped styles or Tailwind v4 tokens, hydrating interactive islands only where needed.",
+    globs: ["**/*.astro", "**/*.tsx", "**/*.css", "**/*.html"],
+    defaultTokenFormat: "tailwind-v4",
+  },
+  "vue-nuxt": {
+    guidance:
+      "Implement with clean Vue 3 / Nuxt Single-File Components (<script setup>, semantic templates) and bind visual tokens via CSS custom properties or your existing Tailwind setup.",
+    globs: ["**/*.vue", "**/*.ts", "**/*.css"],
+    defaultTokenFormat: "css-vars",
+  },
+  sveltekit: {
+    guidance:
+      "Implement with idiomatic Svelte components (.svelte), scoped styles or Tailwind tokens, and semantic HTML landmarks.",
+    globs: ["**/*.svelte", "**/*.ts", "**/*.css"],
+    defaultTokenFormat: "css-vars",
+  },
+  "tailwind-v3": {
+    guidance:
+      "Map Tastefile tokens into theme.extend in tailwind.config.* and plain CSS :root custom properties. Do not use Tailwind v4 @theme syntax.",
+    globs: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.html", "**/*.css"],
+    defaultTokenFormat: "tailwind-v3",
+  },
+  "server-templates": {
+    guidance:
+      "Implement using the project's existing server-side templates and partials with semantic HTML5 landmarks, progressive enhancement, and plain :root CSS custom properties.",
+    globs: ["**/*.blade.php", "**/*.html", "**/*.erb", "**/*.jinja*", "**/*.templ", "**/*.css"],
+    defaultTokenFormat: "css-vars",
+  },
+  "mobile-native": {
+    guidance:
+      "Translate Tastefile HEX colors, contrast pairs, typographic scale, spacing rhythm, and corner radius directly into native theme tokens (Flutter ThemeData, React Native StyleSheet/theme, SwiftUI Color/Font, or Jetpack Compose MaterialTheme).",
+    globs: ["**/*.dart", "**/*.tsx", "**/*.jsx", "**/*.swift", "**/*.kt"],
+    defaultTokenFormat: "json",
+  },
+  "vanilla-html": {
+    guidance:
+      "Implement as a clean standalone HTML document with CSS custom properties in :root, semantic HTML5 landmarks, and lightweight vanilla JavaScript.",
+    globs: ["**/*.html", "**/*.css", "**/*.js"],
+    defaultTokenFormat: "css-vars",
+  },
+};
+
+const VALID_TOKEN_FORMATS = new Set([
+  "auto",
+  "tailwind-v4",
+  "css-vars",
+  "tailwind-v3",
+  "json",
+  "none",
+]);
+
+const VALID_STRATEGIES = new Set(["auto", "reference", "replace", "skip"]);
+const VALID_ADOPT_MODES = new Set(["auto", "existing", "greenfield"]);
+
+const FONT_PAIRINGS = {
+  "editorial-swiss": {
+    displayFont: "'Instrument Serif', Georgia, serif",
+    bodyFont: "'Plus Jakarta Sans', system-ui, sans-serif",
+    monoFont: "'IBM Plex Mono', monospace",
+    googleFontsQuery:
+      "family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500",
+  },
+  "architect-grotesk": {
+    displayFont: "'Syne', system-ui, sans-serif",
+    bodyFont: "'Manrope', system-ui, sans-serif",
+    monoFont: "'IBM Plex Mono', monospace",
+    googleFontsQuery:
+      "family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500",
+  },
+  "editorial-classic": {
+    displayFont: "'Newsreader', Georgia, serif",
+    bodyFont: "'DM Sans', system-ui, sans-serif",
+    monoFont: "'IBM Plex Mono', monospace",
+    googleFontsQuery:
+      "family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500",
+  },
+  "technical-clean": {
+    displayFont: "'Bricolage Grotesque', system-ui, sans-serif",
+    bodyFont: "'Public Sans', system-ui, sans-serif",
+    monoFont: "'IBM Plex Mono', monospace",
+    googleFontsQuery:
+      "family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500",
+  },
 };
 
 const RADIUS_VALUES = {
@@ -52,10 +164,17 @@ const RADIUS_VALUES = {
   soft: "16px",
 };
 
+const EXISTING_CODEBASE_RULES = [
+  "## Existing Codebase Integration Rules",
+  "- **Preserve existing architecture:** Keep this repository's existing framework, routing, state management, backend APIs, and folder conventions intact.",
+  "- **Map tokens to existing styling:** Translate the HEX/OKLCH palette, typography, radius, and spacing tokens above into the styling system already used by this codebase (CSS variables, Tailwind config, UI library theme provider, or native theme objects).",
+  "- **Adopt incrementally:** Apply this visual contract to new UI components and screens you create or explicitly refactor; avoid unrequested rewrites of unrelated existing pages.",
+].join("\n");
+
 function printHelp() {
   console.log(`
 Tastefile CLI Installer
-Install verified DESIGN.md specs, agent rules, and Tailwind v4 CSS tokens into any project.
+Install verified DESIGN.md specs, agent rules, and design tokens into any project.
 
 COMMANDS
   list                              List available templates from Tastefile
@@ -65,7 +184,17 @@ OPTIONS
   --url <baseUrl>                   Tastefile server URL (default: ${DEFAULT_URL})
   --agent <list>                    agents-md, claude-md, cursor-mdc, gemini-md, design-md, prompt, or all
                                     (comma-separated supported, e.g. --agent agents-md,design-md)
-  --stack <stack>                   nextjs-tailwind | react-vite | astro | vanilla-html (auto-detected)
+  --stack <stack>                   agnostic | nextjs-tailwind | react-vite | astro | vue-nuxt |
+                                    sveltekit | tailwind-v3 | server-templates | mobile-native | vanilla-html
+  --adopt <auto|existing|greenfield>
+                                    Project adoption mode (default: auto-detected)
+  --existing                        Shorthand for --adopt existing
+  --strategy <auto|reference|replace|skip>
+                                    How to handle existing AGENTS.md / CLAUDE.md / GEMINI.md (default: auto)
+  --tokens <auto|tailwind-v4|css-vars|tailwind-v3|json|none>
+                                    Token output format (default: auto per stack)
+  --tokens-out <path>               Custom relative output path for the token file
+  --no-css                          Alias for --tokens none
   --brand "<name>"                  Inject custom brand name
   --accent "#hex"                   Override accent hex color
   --mode <default|inverted|light|dark>
@@ -73,9 +202,9 @@ OPTIONS
   --radius <original|sharp|balanced|soft>
                                     Override corner radius preset
   --font <id>                       original | editorial-swiss | architect-grotesk | editorial-classic | technical-clean
-  --no-css                          Skip writing <slug>-tokens.css
-  --html                            Also save <slug>-source.html reference preview
-  --inject                          Prepend @import for tokens CSS into globals.css / index.css
+  --html                            Also save <slug>-preview.html reference preview
+  --inject                          Prepend @import for CSS tokens into globals.css / index.css
+  --dry-run                         Show planned file actions without writing anything
   --force, -f                       Overwrite existing files without prompting
   --yes, -y                         Skip interactive prompts (use defaults / flags)
   --help, -h                        Show this help message
@@ -83,7 +212,8 @@ OPTIONS
 EXAMPLES
   tastefile list
   tastefile add fulcrum-growth
-  tastefile add fulcrum-growth --agent agents-md,cursor-mdc --brand "Acme" --accent "#156343"
+  tastefile add fulcrum-growth --existing --tokens json -y
+  tastefile add fulcrum-growth --agent agents-md --strategy reference --dry-run
   tastefile add pulse-ops --agent claude-md --inject -y
 `);
 }
@@ -95,14 +225,18 @@ function parseArgs(argv) {
     url: DEFAULT_URL,
     agent: "",
     stack: "",
+    adopt: "auto",
+    strategy: "auto",
+    tokens: "auto",
+    tokensOut: "",
     brand: "",
     accent: "",
     mode: "default",
     radius: "original",
     font: "original",
-    css: true,
     html: false,
     inject: false,
+    dryRun: false,
     force: false,
     yes: false,
     help: false,
@@ -113,8 +247,10 @@ function parseArgs(argv) {
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--force" || a === "-f") opts.force = true;
     else if (a === "--yes" || a === "-y") opts.yes = true;
-    else if (a === "--no-css") opts.css = false;
-    else if (a === "--css") opts.css = true;
+    else if (a === "--no-css") opts.tokens = "none";
+    else if (a === "--css") opts.tokens = "auto";
+    else if (a === "--existing") opts.adopt = "existing";
+    else if (a === "--dry-run") opts.dryRun = true;
     else if (a === "--html") opts.html = true;
     else if (a === "--inject") opts.inject = true;
     else if (a.startsWith("--url=")) opts.url = a.slice(6);
@@ -123,6 +259,14 @@ function parseArgs(argv) {
     else if (a === "--agent" && args[i + 1]) opts.agent = args[++i];
     else if (a.startsWith("--stack=")) opts.stack = a.slice(8);
     else if (a === "--stack" && args[i + 1]) opts.stack = args[++i];
+    else if (a.startsWith("--adopt=")) opts.adopt = a.slice(8);
+    else if (a === "--adopt" && args[i + 1]) opts.adopt = args[++i];
+    else if (a.startsWith("--strategy=")) opts.strategy = a.slice(11);
+    else if (a === "--strategy" && args[i + 1]) opts.strategy = args[++i];
+    else if (a.startsWith("--tokens=")) opts.tokens = a.slice(9);
+    else if (a === "--tokens" && args[i + 1]) opts.tokens = args[++i];
+    else if (a.startsWith("--tokens-out=")) opts.tokensOut = a.slice(13);
+    else if (a === "--tokens-out" && args[i + 1]) opts.tokensOut = args[++i];
     else if (a.startsWith("--brand=")) opts.brand = a.slice(8);
     else if (a === "--brand" && args[i + 1]) opts.brand = args[++i];
     else if (a.startsWith("--accent=")) opts.accent = a.slice(9);
@@ -139,35 +283,123 @@ function parseArgs(argv) {
   return { positionals, opts };
 }
 
-function detectProjectStack(cwd) {
-  const pkgPath = path.join(cwd, "package.json");
-  if (!fs.existsSync(pkgPath)) return "vanilla-html";
+function readJsonSafe(filePath) {
+  if (!fs.existsSync(filePath)) return null;
   try {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-    const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-    if (deps.next) return "nextjs-tailwind";
-    if (deps.astro) return "astro";
-    if (deps.react || deps.vite) return "react-vite";
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch {
-    return "vanilla-html";
+    return null;
   }
-  return "vanilla-html";
 }
 
-function detectDefaultAgent(cwd) {
+function detectProjectStack(cwd) {
+  const exists = (rel) => fs.existsSync(path.join(cwd, rel));
+  const pkg = readJsonSafe(path.join(cwd, "package.json"));
+  if (pkg) {
+    const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    const twVersion = String(deps.tailwindcss || "");
+    const isTw3 = /(^|[~^\s])3\./.test(twVersion);
+    if (deps["react-native"] || deps.expo) return "mobile-native";
+    if (deps.next) return isTw3 ? "tailwind-v3" : "nextjs-tailwind";
+    if (deps.nuxt || deps.vue) return isTw3 ? "tailwind-v3" : "vue-nuxt";
+    if (deps["@sveltejs/kit"] || deps.svelte) return isTw3 ? "tailwind-v3" : "sveltekit";
+    if (deps.astro) return "astro";
+    if (deps.react || deps.vite) return isTw3 ? "tailwind-v3" : "react-vite";
+    if (isTw3) return "tailwind-v3";
+    return "agnostic";
+  }
+
+  if (exists("pubspec.yaml") || (exists("ios") && exists("android"))) {
+    return "mobile-native";
+  }
+  if (
+    exists("composer.json") ||
+    exists("manage.py") ||
+    exists("Gemfile") ||
+    exists("templates")
+  ) {
+    return "server-templates";
+  }
+  return "agnostic";
+}
+
+function detectExistingProject(cwd) {
+  const markers = [
+    "package.json",
+    ".git",
+    "src",
+    "app",
+    "pubspec.yaml",
+    "pyproject.toml",
+    "composer.json",
+    "Gemfile",
+    "go.mod",
+    "Cargo.toml",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+  ];
+  return markers.some((rel) => fs.existsSync(path.join(cwd, rel)));
+}
+
+function inspectProject(cwd, opts) {
+  const rawStack =
+    opts.stack && opts.stack !== "auto" ? opts.stack : detectProjectStack(cwd);
+  const stack = STACK_CONFIG[rawStack] ? rawStack : "agnostic";
+
+  const adoptionMode =
+    opts.adopt === "existing" || opts.adopt === "greenfield"
+      ? opts.adopt
+      : detectExistingProject(cwd)
+        ? "existing"
+        : "greenfield";
+
+  const requestedTokens = opts.tokens || "auto";
+  const tokenFormat =
+    requestedTokens === "auto"
+      ? STACK_CONFIG[stack].defaultTokenFormat
+      : requestedTokens;
+
+  return { stack, adoptionMode, tokenFormat };
+}
+
+function detectDefaultAgent(cwd, adoptionMode) {
   if (fs.existsSync(path.join(cwd, ".cursor"))) return "cursor-mdc";
   if (fs.existsSync(path.join(cwd, "CLAUDE.md"))) return "claude-md";
   if (fs.existsSync(path.join(cwd, "GEMINI.md"))) return "gemini-md";
-  return "agents-md";
+  if (fs.existsSync(path.join(cwd, "AGENTS.md"))) return "agents-md";
+  return adoptionMode === "existing" ? "design-md" : "agents-md";
 }
 
-function resolveCssOutputPath(cwd, slug) {
-  const candidates = [
-    path.join("src", "app"),
-    path.join("src", "styles"),
-    "src",
-    "styles",
-  ];
+function resolveTokenOutputPath(cwd, slug, tokenFormat, customOut) {
+  if (customOut) return customOut;
+  if (tokenFormat === "tailwind-v3") return `${slug}-tailwind.theme.js`;
+  if (tokenFormat === "json") {
+    const dtDir = path.join(cwd, "design-tokens");
+    if (fs.existsSync(dtDir) && fs.statSync(dtDir).isDirectory()) {
+      return path.join("design-tokens", `${slug}-tokens.json`);
+    }
+    return `${slug}-tokens.json`;
+  }
+
+  const isNonWebSrc =
+    fs.existsSync(path.join(cwd, "Cargo.toml")) ||
+    fs.existsSync(path.join(cwd, "go.mod")) ||
+    fs.existsSync(path.join(cwd, "pyproject.toml")) ||
+    fs.existsSync(path.join(cwd, "pubspec.yaml"));
+
+  const candidates = isNonWebSrc
+    ? ["styles", path.join("static", "css")]
+    : [
+        path.join("src", "app"),
+        path.join("src", "styles"),
+        path.join("resources", "css"),
+        path.join("app", "assets", "stylesheets"),
+        "src",
+        "styles",
+        path.join("static", "css"),
+      ];
+
   for (const rel of candidates) {
     const abs = path.join(cwd, rel);
     if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
@@ -184,6 +416,7 @@ function findMainCssFile(cwd) {
     path.join("src", "index.css"),
     path.join("src", "styles", "global.css"),
     path.join("src", "styles", "globals.css"),
+    path.join("resources", "css", "app.css"),
   ];
   for (const rel of candidates) {
     if (fs.existsSync(path.join(cwd, rel))) return rel;
@@ -224,7 +457,14 @@ function pickInkLocal(hex) {
   return lum > 0.45 ? "#111110" : "#f6f5f0";
 }
 
-function localExportFallback(slug, format, stack, opts) {
+function splitFontList(fontStack) {
+  return fontStack
+    .split(",")
+    .map((part) => part.trim().replace(/^['"]|['"]$/g, ""))
+    .filter(Boolean);
+}
+
+function localExportFallback(slug, format, stack, opts, context) {
   const dir = path.join(LOCAL_DESIGNS_DIR, slug);
   if (!fs.existsSync(dir)) {
     throw new Error(`Design "${slug}" not found locally or on server.`);
@@ -244,12 +484,22 @@ function localExportFallback(slug, format, stack, opts) {
     accentInk: pickInkLocal(opts.accent || base.accent),
     border: base.border,
   };
+  const pairing = FONT_PAIRINGS[opts.font] || null;
+  const displayFont = pairing?.displayFont || tokens.typography.displayFont;
+  const bodyFont = pairing?.bodyFont || tokens.typography.bodyFont;
+  const monoFont = pairing?.monoFont || tokens.typography.monoFont;
+  const googleFontsQuery =
+    pairing?.googleFontsQuery || tokens.typography.googleFontsQuery;
+
   const radius =
     opts.radius !== "original" && RADIUS_VALUES[opts.radius]
       ? RADIUS_VALUES[opts.radius]
       : tokens.geometry.radius;
   const brand = (opts.brand || "").trim() || meta.title;
-  const stackGuidance = STACK_GUIDANCE[stack] || STACK_GUIDANCE["nextjs-tailwind"];
+  const stackEntry = STACK_CONFIG[stack] || STACK_CONFIG.agnostic;
+  const stackGuidance = stackEntry.guidance;
+  const adoptionMode = context.adoptionMode;
+  const tokenFormat = context.tokenFormat;
 
   const interpolate = (raw) =>
     raw
@@ -262,15 +512,71 @@ function localExportFallback(slug, format, stack, opts) {
       .replaceAll("{{accentInk}}", colors.accentInk)
       .replaceAll("{{border}}", colors.border)
       .replaceAll("{{radius}}", radius)
-      .replaceAll("{{displayFont}}", tokens.typography.displayFont)
-      .replaceAll("{{bodyFont}}", tokens.typography.bodyFont)
-      .replaceAll("{{monoFont}}", tokens.typography.monoFont)
+      .replaceAll("{{displayFont}}", displayFont)
+      .replaceAll("{{bodyFont}}", bodyFont)
+      .replaceAll("{{monoFont}}", monoFont)
       .replaceAll("{{stackGuidance}}", stackGuidance);
 
   if (format === "css-tokens") {
+    if (tokenFormat === "none") {
+      return { filename: "", content: "" };
+    }
+    if (tokenFormat === "css-vars") {
+      return {
+        filename: `${slug}-tokens.css`,
+        content: `/* Tastefile Design Tokens (Plain CSS): ${meta.title} (${brand}) */\n/* Google Fonts: https://fonts.googleapis.com/css2?${googleFontsQuery}&display=swap */\n\n:root {\n  --tf-bg: ${colors.bg};\n  --tf-surface: ${colors.surface};\n  --tf-ink: ${colors.ink};\n  --tf-muted: ${colors.muted};\n  --tf-accent: ${colors.accent};\n  --tf-accent-ink: ${colors.accentInk};\n  --tf-border: ${colors.border};\n  --tf-radius: ${radius};\n  --tf-font-display: ${displayFont};\n  --tf-font-body: ${bodyFont};\n  --tf-font-mono: ${monoFont};\n}\n`,
+      };
+    }
+    if (tokenFormat === "tailwind-v3") {
+      const extendTheme = {
+        colors: {
+          canvas: colors.bg,
+          surface: colors.surface,
+          ink: colors.ink,
+          muted: colors.muted,
+          accent: colors.accent,
+          "accent-ink": colors.accentInk,
+          line: colors.border,
+        },
+        borderRadius: { control: radius },
+        fontFamily: {
+          display: splitFontList(displayFont),
+          body: splitFontList(bodyFont),
+          mono: splitFontList(monoFont),
+        },
+      };
+      return {
+        filename: `${slug}-tailwind.theme.js`,
+        content: `// Tastefile Tailwind CSS v3 Theme Extension: ${meta.title} (${brand})\nmodule.exports = ${JSON.stringify(extendTheme, null, 2)};\n`,
+      };
+    }
+    if (tokenFormat === "json") {
+      return {
+        filename: `${slug}-tokens.json`,
+        content: `${JSON.stringify(
+          {
+            source: "tastefile",
+            slug,
+            title: meta.title,
+            brand,
+            colors,
+            typography: {
+              displayFont,
+              bodyFont,
+              monoFont,
+              googleFontsQuery,
+              scale: tokens.typography.scale,
+            },
+            geometry: { ...tokens.geometry, radius },
+          },
+          null,
+          2
+        )}\n`,
+      };
+    }
     return {
       filename: `${slug}-tokens.css`,
-      content: `/* Tastefile Design Tokens: ${meta.title} (${brand}) */\n/* Google Fonts: https://fonts.googleapis.com/css2?${tokens.typography.googleFontsQuery}&display=swap */\n\n@theme {\n  --color-canvas: ${colors.bg};\n  --color-surface: ${colors.surface};\n  --color-ink: ${colors.ink};\n  --color-muted: ${colors.muted};\n  --color-accent: ${colors.accent};\n  --color-accent-ink: ${colors.accentInk};\n  --color-line: ${colors.border};\n  --radius-control: ${radius};\n  --font-display: ${tokens.typography.displayFont};\n  --font-body: ${tokens.typography.bodyFont};\n  --font-mono: ${tokens.typography.monoFont};\n}\n\n:root {\n  --tf-bg: ${colors.bg};\n  --tf-surface: ${colors.surface};\n  --tf-ink: ${colors.ink};\n  --tf-muted: ${colors.muted};\n  --tf-accent: ${colors.accent};\n  --tf-accent-ink: ${colors.accentInk};\n  --tf-border: ${colors.border};\n  --tf-radius: ${radius};\n  --tf-font-display: ${tokens.typography.displayFont};\n  --tf-font-body: ${tokens.typography.bodyFont};\n  --tf-font-mono: ${tokens.typography.monoFont};\n}\n`,
+      content: `/* Tastefile Design Tokens: ${meta.title} (${brand}) */\n/* Google Fonts: https://fonts.googleapis.com/css2?${googleFontsQuery}&display=swap */\n\n@theme {\n  --color-canvas: ${colors.bg};\n  --color-surface: ${colors.surface};\n  --color-ink: ${colors.ink};\n  --color-muted: ${colors.muted};\n  --color-accent: ${colors.accent};\n  --color-accent-ink: ${colors.accentInk};\n  --color-line: ${colors.border};\n  --radius-control: ${radius};\n  --font-display: ${displayFont};\n  --font-body: ${bodyFont};\n  --font-mono: ${monoFont};\n}\n\n:root {\n  --tf-bg: ${colors.bg};\n  --tf-surface: ${colors.surface};\n  --tf-ink: ${colors.ink};\n  --tf-muted: ${colors.muted};\n  --tf-accent: ${colors.accent};\n  --tf-accent-ink: ${colors.accentInk};\n  --tf-border: ${colors.border};\n  --tf-radius: ${radius};\n  --tf-font-display: ${displayFont};\n  --tf-font-body: ${bodyFont};\n  --tf-font-mono: ${monoFont};\n}\n`,
     };
   }
 
@@ -294,34 +600,52 @@ function localExportFallback(slug, format, stack, opts) {
     `| \`--tf-accent-ink\` | \`${colors.accentInk}\` | Text on accent surface |`,
     `| \`--tf-border\` | \`${colors.border}\` | Hairline dividers and container borders |`,
     "",
-    `- **Display Font:** ${tokens.typography.displayFont}`,
-    `- **Body Font:** ${tokens.typography.bodyFont}`,
-    `- **Mono Font:** ${tokens.typography.monoFont}`,
+    `- **Display Font:** ${displayFont}`,
+    `- **Body Font:** ${bodyFont}`,
+    `- **Mono Font:** ${monoFont}`,
     `- **Corner Radius:** ${radius}`,
   ].join("\n");
 
+  const existingSection =
+    adoptionMode === "existing" ? `\n\n${EXISTING_CODEBASE_RULES}` : "";
   const body = interpolate(designMdRaw).trim();
+
   if (format === "prompt") {
     return {
       filename: `${slug}-prompt.md`,
-      content: `# Build Prompt: ${brand} (Based on ${meta.title})\n\n${interpolate(promptRaw).trim()}\n\n${tokenBlock}\n\n## Stack Requirements\n${stackGuidance}`,
+      content:
+        `# Build Prompt: ${brand} (Based on ${meta.title})\n\n${interpolate(promptRaw).trim()}\n\n${tokenBlock}\n\n## Stack Requirements\n${stackGuidance}` +
+        existingSection,
     };
   }
   if (format === "cursor-mdc") {
     return {
       filename: "tastefile-design.mdc",
-      content: `---\ndescription: Tastefile ${meta.title} design system rules for ${brand}\nglobs: ["**/*.tsx", "**/*.jsx", "**/*.astro", "**/*.html", "**/*.css"]\nalwaysApply: true\n---\n\n${tokenBlock}\n\n${body}\n\n## Stack Requirements\n${stackGuidance}`,
+      content:
+        `---\ndescription: Tastefile ${meta.title} design system rules for ${brand}\nglobs: ${JSON.stringify(stackEntry.globs)}\nalwaysApply: true\n---\n\n${tokenBlock}\n\n${body}\n\n## Stack Requirements\n${stackGuidance}` +
+        existingSection,
+    };
+  }
+  if (format === "design-md") {
+    return {
+      filename: "DESIGN.md",
+      content:
+        `<!-- Generated by Tastefile (${slug}) | Stack: ${stack} | Mode: ${adoptionMode} -->\n` +
+        `${body}\n\n## Live Remix Token Override\n${tokenBlock}\n\n## Stack Implementation Contract\n${stackGuidance}` +
+        existingSection,
     };
   }
   const filenameMap = {
-    "design-md": "DESIGN.md",
     "claude-md": "CLAUDE.md",
     "agents-md": "AGENTS.md",
     "gemini-md": "GEMINI.md",
   };
   return {
     filename: filenameMap[format] || "DESIGN.md",
-    content: `# ${filenameMap[format] || "DESIGN.md"}: ${brand} (${meta.title})\n\n${tokenBlock}\n\n## Stack\n${stackGuidance}\n\n${body}`,
+    content:
+      `# ${filenameMap[format] || "DESIGN.md"}: ${brand} (${meta.title})\n\n${tokenBlock}\n\n## Stack\n${stackGuidance}` +
+      existingSection +
+      `\n\n${body}`,
   };
 }
 
@@ -348,7 +672,7 @@ async function getDesignsCatalog(baseUrl) {
   }
 }
 
-async function exportArtifact(baseUrl, slug, payload, stack, opts) {
+async function exportArtifact(baseUrl, slug, payload, stack, opts, context) {
   const cleanUrl = baseUrl.replace(/\/$/, "");
   try {
     return await fetchJson(`${cleanUrl}/api/designs/${slug}/export`, {
@@ -359,7 +683,7 @@ async function exportArtifact(baseUrl, slug, payload, stack, opts) {
   } catch (err) {
     if (hasLocalDesigns()) {
       const kindOrFmt = payload.kind === "source-html" ? "source-html" : payload.format;
-      return localExportFallback(slug, kindOrFmt, stack, opts);
+      return localExportFallback(slug, kindOrFmt, stack, opts, context);
     }
     throw err;
   }
@@ -368,6 +692,42 @@ async function exportArtifact(baseUrl, slug, payload, stack, opts) {
 async function confirmOverwrite(rl, relPath) {
   const ans = await rl.question(`File "${relPath}" already exists. Overwrite? (y/N): `);
   return ans.trim().toLowerCase() === "y" || ans.trim().toLowerCase() === "yes";
+}
+
+function resolveSafeSpecDestination(cwd, slug, force) {
+  const defaultAbs = path.join(cwd, "DESIGN.md");
+  if (!fs.existsSync(defaultAbs) || force) return "DESIGN.md";
+  try {
+    const head = fs.readFileSync(defaultAbs, "utf8").slice(0, 200);
+    if (head.includes("Generated by Tastefile")) return "DESIGN.md";
+  } catch {
+    // fall through to isolated path
+  }
+  return path.join(".tastefile", `${slug}-DESIGN.md`);
+}
+
+function upsertPointerBlock(absFile, targetSpecRel, title, dryRun) {
+  const posixTarget = targetSpecRel.replace(/\\/g, "/");
+  const startMarker = "<!-- tastefile:start -->";
+  const endMarker = "<!-- tastefile:end -->";
+  const block = [
+    startMarker,
+    `## Visual Design System (Tastefile: ${title})`,
+    `Follow the visual tokens, typography, and anti-patterns in \`./${posixTarget}\` when creating or updating UI components. Preserve this repository's existing stack and architecture.`,
+    endMarker,
+  ].join("\n");
+
+  const current = fs.readFileSync(absFile, "utf8");
+  const markerRe = new RegExp(`${startMarker}[\\s\\S]*?${endMarker}`, "m");
+  const isUpdate = markerRe.test(current);
+  const updated = isUpdate
+    ? current.replace(markerRe, block)
+    : `${current.trimEnd()}\n\n${block}\n`;
+
+  if (!dryRun) {
+    fs.writeFileSync(absFile, updated, "utf8");
+  }
+  return isUpdate ? "updated" : "appended";
 }
 
 async function runList(opts) {
@@ -390,6 +750,19 @@ async function runList(opts) {
 }
 
 async function runAdd(slug, opts) {
+  if (!VALID_ADOPT_MODES.has(opts.adopt)) {
+    console.error(`Invalid --adopt value "${opts.adopt}". Use: auto, existing, greenfield.`);
+    process.exit(1);
+  }
+  if (!VALID_STRATEGIES.has(opts.strategy)) {
+    console.error(`Invalid --strategy value "${opts.strategy}". Use: auto, reference, replace, skip.`);
+    process.exit(1);
+  }
+  if (!VALID_TOKEN_FORMATS.has(opts.tokens)) {
+    console.error(`Invalid --tokens value "${opts.tokens}". Use: auto, tailwind-v4, css-vars, tailwind-v3, json, none.`);
+    process.exit(1);
+  }
+
   const cwd = process.cwd();
   const { designs, source } = await getDesignsCatalog(opts.url);
   const found = designs.find((d) => d.meta.slug === slug);
@@ -400,14 +773,14 @@ async function runAdd(slug, opts) {
     process.exit(1);
   }
 
-  const stack = opts.stack || detectProjectStack(cwd);
-  const interactive = !opts.yes && input.isTTY;
+  const { stack, adoptionMode, tokenFormat } = inspectProject(cwd, opts);
+  const interactive = !opts.yes && !opts.dryRun && input.isTTY;
   const rl = interactive ? readline.createInterface({ input, output }) : null;
 
   try {
     let agentRaw = opts.agent;
     if (!agentRaw) {
-      const suggested = detectDefaultAgent(cwd);
+      const suggested = detectDefaultAgent(cwd, adoptionMode);
       if (interactive) {
         const answer = await rl.question(
           `Which agent format? [agents-md, claude-md, cursor-mdc, gemini-md, design-md, prompt, all] (default: ${suggested}): `
@@ -440,61 +813,125 @@ async function runAdd(slug, opts) {
       brandName: opts.brand || "",
     };
 
-    console.log(`\nInstalling "${found.meta.title}" (${slug}) from ${source}`);
+    const effectiveStrategy = opts.force
+      ? "replace"
+      : opts.strategy;
+    const context = { adoptionMode, tokenFormat };
+    const dryPrefix = opts.dryRun ? "[dry-run] " : "";
+
+    console.log(`\n${opts.dryRun ? "Dry Run" : "Installing"} "${found.meta.title}" (${slug}) from ${source}`);
     console.log(`  Target dir : ${cwd}`);
     console.log(`  Stack      : ${stack}`);
-    console.log(`  Formats    : ${selectedAgents.join(", ")}${opts.css ? ", css-tokens" : ""}${opts.html ? ", source-html" : ""}\n`);
+    console.log(`  Adopt mode : ${adoptionMode}`);
+    console.log(`  Strategy   : ${effectiveStrategy}`);
+    console.log(
+      `  Formats    : ${selectedAgents.join(", ")}${tokenFormat !== "none" ? `, tokens:${tokenFormat}` : ""}${opts.html ? ", source-html" : ""}\n`
+    );
 
     const written = [];
 
     for (const fmt of selectedAgents) {
-      const res = await exportArtifact(
-        opts.url,
-        slug,
-        { format: fmt, stack, remix },
-        stack,
-        opts
-      );
-      const relOut = AGENT_PATHS[fmt] || res.filename;
+      const relOut = fmt === "prompt" ? `${slug}-prompt.md` : AGENT_PATHS[fmt];
       const absOut = path.join(cwd, relOut);
+      const existsOut = fs.existsSync(absOut);
 
-      if (fs.existsSync(absOut) && !opts.force) {
+      const useReferencePointer =
+        existsOut &&
+        POINTER_ELIGIBLE_FILES.has(relOut) &&
+        (effectiveStrategy === "reference" || effectiveStrategy === "auto");
+
+      if (useReferencePointer) {
+        const specRel = resolveSafeSpecDestination(cwd, slug, opts.force);
+        const specAbs = path.join(cwd, specRel);
+        const specRes = await exportArtifact(
+          opts.url,
+          slug,
+          { format: "design-md", stack, adoptionMode, tokenFormat, remix },
+          stack,
+          opts,
+          context
+        );
+        if (!opts.dryRun) {
+          fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+          fs.writeFileSync(specAbs, specRes.content, "utf8");
+        }
+        written.push(specRel);
+        console.log(`  ${dryPrefix}[write] ${specRel}`);
+
+        const pointerAction = upsertPointerBlock(
+          absOut,
+          specRel,
+          found.meta.title,
+          opts.dryRun
+        );
+        console.log(`  ${dryPrefix}[pointer] ${pointerAction} Tastefile reference in ${relOut}`);
+        continue;
+      }
+
+      if (existsOut && effectiveStrategy === "skip") {
+        console.log(`  ${dryPrefix}[skip] ${relOut} (--strategy skip)`);
+        continue;
+      }
+
+      if (existsOut && effectiveStrategy !== "replace") {
         if (rl && !(await confirmOverwrite(rl, relOut))) {
           console.log(`  [skip] ${relOut}`);
           continue;
         } else if (!rl) {
-          console.log(`  [skip] ${relOut} (already exists, pass --force to overwrite)`);
+          console.log(
+            `  ${dryPrefix}[skip] ${relOut} (already exists, pass --force or --strategy replace to overwrite)`
+          );
           continue;
         }
       }
 
-      fs.mkdirSync(path.dirname(absOut), { recursive: true });
-      fs.writeFileSync(absOut, res.content, "utf8");
-      written.push(relOut);
-      console.log(`  [write] ${relOut}`);
-    }
-
-    let cssRelPath = null;
-    if (opts.css) {
-      const cssRes = await exportArtifact(
+      const res = await exportArtifact(
         opts.url,
         slug,
-        { format: "css-tokens", stack, remix },
+        { format: fmt, stack, adoptionMode, tokenFormat, remix },
         stack,
-        opts
+        opts,
+        context
       );
-      cssRelPath = resolveCssOutputPath(cwd, slug);
-      const absCss = path.join(cwd, cssRelPath);
-      const canWrite =
-        !fs.existsSync(absCss) || opts.force || (rl && (await confirmOverwrite(rl, cssRelPath)));
 
-      if (canWrite) {
-        fs.mkdirSync(path.dirname(absCss), { recursive: true });
-        fs.writeFileSync(absCss, cssRes.content, "utf8");
-        written.push(cssRelPath);
-        console.log(`  [write] ${cssRelPath}`);
-      } else {
-        console.log(`  [skip] ${cssRelPath}`);
+      if (!opts.dryRun) {
+        fs.mkdirSync(path.dirname(absOut), { recursive: true });
+        fs.writeFileSync(absOut, res.content, "utf8");
+      }
+      written.push(relOut);
+      console.log(`  ${dryPrefix}[write] ${relOut}`);
+    }
+
+    let tokenRelPath = null;
+    if (tokenFormat !== "none") {
+      const tokenRes = await exportArtifact(
+        opts.url,
+        slug,
+        { format: "css-tokens", stack, adoptionMode, tokenFormat, remix },
+        stack,
+        opts,
+        context
+      );
+      if (tokenRes.content) {
+        tokenRelPath = resolveTokenOutputPath(cwd, slug, tokenFormat, opts.tokensOut);
+        const absToken = path.join(cwd, tokenRelPath);
+        const existsToken = fs.existsSync(absToken);
+
+        let canWrite = !existsToken || effectiveStrategy === "replace";
+        if (!canWrite && effectiveStrategy !== "skip") {
+          canWrite = rl ? await confirmOverwrite(rl, tokenRelPath) : false;
+        }
+
+        if (canWrite) {
+          if (!opts.dryRun) {
+            fs.mkdirSync(path.dirname(absToken), { recursive: true });
+            fs.writeFileSync(absToken, tokenRes.content, "utf8");
+          }
+          written.push(tokenRelPath);
+          console.log(`  ${dryPrefix}[write] ${tokenRelPath}`);
+        } else {
+          console.log(`  ${dryPrefix}[skip] ${tokenRelPath}`);
+        }
       }
     }
 
@@ -504,44 +941,57 @@ async function runAdd(slug, opts) {
         slug,
         { kind: "source-html", remix },
         stack,
-        opts
+        opts,
+        context
       );
       const htmlRel = `${slug}-preview.html`;
       const absHtml = path.join(cwd, htmlRel);
       const canWrite =
-        !fs.existsSync(absHtml) || opts.force || (rl && (await confirmOverwrite(rl, htmlRel)));
+        !fs.existsSync(absHtml) ||
+        effectiveStrategy === "replace" ||
+        (rl && (await confirmOverwrite(rl, htmlRel)));
       if (canWrite) {
-        fs.writeFileSync(absHtml, htmlRes.content, "utf8");
+        if (!opts.dryRun) {
+          fs.writeFileSync(absHtml, htmlRes.content, "utf8");
+        }
         written.push(htmlRel);
-        console.log(`  [write] ${htmlRel}`);
+        console.log(`  ${dryPrefix}[write] ${htmlRel}`);
       }
     }
 
-    const mainCss = cssRelPath ? findMainCssFile(cwd) : null;
-    if (opts.inject && cssRelPath && mainCss) {
+    const isCssTokenFormat = tokenFormat === "tailwind-v4" || tokenFormat === "css-vars";
+    const mainCss = tokenRelPath && isCssTokenFormat ? findMainCssFile(cwd) : null;
+    if (opts.inject && tokenRelPath && mainCss) {
       const absMain = path.join(cwd, mainCss);
       const current = fs.readFileSync(absMain, "utf8");
       const relImport = path
-        .relative(path.dirname(absMain), path.join(cwd, cssRelPath))
+        .relative(path.dirname(absMain), path.join(cwd, tokenRelPath))
         .replace(/\\/g, "/");
       const importStmt = `@import "${relImport.startsWith(".") ? relImport : `./${relImport}`}";`;
-      if (!current.includes(cssRelPath.split(/[/\\]/).pop())) {
-        fs.writeFileSync(absMain, `${importStmt}\n${current}`, "utf8");
-        console.log(`  [inject] Added ${importStmt} to ${mainCss}`);
+      if (!current.includes(tokenRelPath.split(/[/\\]/).pop())) {
+        if (!opts.dryRun) {
+          fs.writeFileSync(absMain, `${importStmt}\n${current}`, "utf8");
+        }
+        console.log(`  ${dryPrefix}[inject] Added ${importStmt} to ${mainCss}`);
       }
     }
 
-    console.log(`\nDone! Installed ${written.length} file(s).`);
-    if (cssRelPath && mainCss && !opts.inject) {
+    if (opts.dryRun) {
+      console.log(`\nDry run complete. No files were modified.`);
+    } else {
+      console.log(`\nDone! Installed ${written.length} file(s).`);
+    }
+
+    if (tokenRelPath && mainCss && !opts.inject) {
       const relImport = path
-        .relative(path.dirname(path.join(cwd, mainCss)), path.join(cwd, cssRelPath))
+        .relative(path.dirname(path.join(cwd, mainCss)), path.join(cwd, tokenRelPath))
         .replace(/\\/g, "/");
       console.log(
         `\nNext: import the CSS tokens in ${mainCss}:\n  @import "${relImport.startsWith(".") ? relImport : `./${relImport}`}";`
       );
     }
     console.log(
-      `\nTell your coding agent:\n  "Follow the design tokens and rules in ${written[0] || "AGENTS.md"} to build the UI."\n`
+      `\nTell your coding agent:\n  "Follow the design tokens and rules in ${written[0] || "DESIGN.md"} to build the UI."\n`
     );
   } finally {
     rl?.close();
