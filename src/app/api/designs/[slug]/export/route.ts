@@ -3,27 +3,14 @@ import { getDesignBySlug, getDesignPreviewHtml } from "@/lib/registry";
 import {
   applyRemixToPreviewHtml,
   compileDesignExport,
-  type AgentFormat,
-  type TargetStack,
 } from "@/lib/compiler";
+import {
+  resolveValidAdoptionMode,
+  resolveValidFormat,
+  resolveValidStack,
+  resolveValidTokenFormat,
+} from "@/lib/compiler/query";
 import { DEFAULT_REMIX_STATE, type RemixState } from "@/lib/remix";
-
-const VALID_FORMATS = new Set<AgentFormat>([
-  "design-md",
-  "prompt",
-  "claude-md",
-  "cursor-mdc",
-  "agents-md",
-  "gemini-md",
-  "css-tokens",
-]);
-
-const VALID_STACKS = new Set<TargetStack>([
-  "nextjs-tailwind",
-  "react-vite",
-  "astro",
-  "vanilla-html",
-]);
 
 export async function POST(
   req: NextRequest,
@@ -39,6 +26,8 @@ export async function POST(
     format?: string;
     stack?: string;
     kind?: "compiled" | "source-html";
+    adoptionMode?: string;
+    tokenFormat?: string;
     remix?: Partial<RemixState>;
   } = {};
 
@@ -66,20 +55,23 @@ export async function POST(
     });
   }
 
-  const format: AgentFormat =
-    body.format && VALID_FORMATS.has(body.format as AgentFormat)
-      ? (body.format as AgentFormat)
-      : "design-md";
-  const stack: TargetStack =
-    body.stack && VALID_STACKS.has(body.stack as TargetStack)
-      ? (body.stack as TargetStack)
-      : "nextjs-tailwind";
+  const adoptionMode = resolveValidAdoptionMode(body.adoptionMode, "greenfield");
+  const format = resolveValidFormat(body.format, "design-md");
+  const stack = resolveValidStack(
+    body.stack,
+    adoptionMode === "existing" ? "agnostic" : "nextjs-tailwind"
+  );
+  const tokenFormat = resolveValidTokenFormat(body.tokenFormat, stack);
 
-  const compiled = compileDesignExport(design, format, stack, remix);
+  const compiled = compileDesignExport(design, format, stack, remix, {
+    adoptionMode,
+    tokenFormat,
+  });
 
   return NextResponse.json({
     filename: compiled.filename,
     content: compiled.content,
+    mimeType: compiled.mimeType,
     gated: false,
   });
 }
