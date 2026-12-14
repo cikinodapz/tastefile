@@ -16,10 +16,14 @@ import {
 import {
   AGENT_FORMATS,
   TARGET_STACKS,
+  TOKEN_FORMATS,
   compileDesignExport,
   compileSectionPrompt,
+  resolveTokenFormatForStack,
+  type AdoptionMode,
   type AgentFormat,
   type TargetStack,
+  type TokenFormat,
 } from "@/lib/compiler";
 import { useTastefileUi } from "@/components/layout/ThemeProvider";
 import { DesignDnaXray } from "./DesignDnaXray";
@@ -60,6 +64,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   const [remix, setRemix] = useState<RemixState>(DEFAULT_REMIX_STATE);
   const [format, setFormat] = useState<AgentFormat>("design-md");
   const [stack, setStack] = useState<TargetStack>("nextjs-tailwind");
+  const [adoptionMode, setAdoptionMode] = useState<AdoptionMode>("greenfield");
+  const [tokenFormat, setTokenFormat] = useState<TokenFormat | "auto">("auto");
+  const [cliRunner, setCliRunner] = useState<"curl" | "ps" | "node">("curl");
   const [activeTab, setActiveTab] = useState<LowerTab>("export");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
@@ -78,27 +85,109 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     [design.meta.title, design.tokens, remix]
   );
 
-  const compiled = useMemo(
-    () => compileDesignExport(design, format, stack, remix),
-    [design, format, stack, remix]
+  const resolvedTokenFormat = useMemo(
+    () =>
+      resolveTokenFormatForStack(
+        stack,
+        tokenFormat === "auto" ? undefined : tokenFormat
+      ),
+    [stack, tokenFormat]
   );
 
-  const cliCommand = useMemo(() => {
-    const agentArg = format === "css-tokens" ? "agents-md" : format;
-    const flags = [
-      `--url ${cliOrigin}`,
-      `--agent ${agentArg}`,
-      `--stack ${stack}`,
-    ];
-    if (remix.brandName.trim()) {
-      flags.push(`--brand "${remix.brandName.trim().replaceAll('"', '\\"')}"`);
+  const compiled = useMemo(
+    () =>
+      compileDesignExport(design, format, stack, remix, {
+        adoptionMode,
+        tokenFormat: resolvedTokenFormat,
+      }),
+    [adoptionMode, design, format, remix, resolvedTokenFormat, stack]
+  );
+
+  const handleAdoptionModeChange = (nextMode: AdoptionMode) => {
+    setAdoptionMode(nextMode);
+    if (nextMode === "existing" && stack === "nextjs-tailwind") {
+      setStack("agnostic");
+    } else if (nextMode === "greenfield" && stack === "agnostic") {
+      setStack("nextjs-tailwind");
     }
-    if (remix.accentHex) flags.push(`--accent "${remix.accentHex}"`);
-    if (remix.fontPairingId !== "original") flags.push(`--font ${remix.fontPairingId}`);
-    if (remix.radiusPreset !== "original") flags.push(`--radius ${remix.radiusPreset}`);
-    if (remix.polarity !== "default") flags.push(`--mode ${remix.polarity}`);
-    return `node -e "fetch('${cliOrigin}/api/cli').then(r=>r.text()).then(c=>require('fs').writeFileSync('tastefile.mjs',c))"; node tastefile.mjs add ${design.meta.slug} ${flags.join(" ")} -y`;
-  }, [cliOrigin, design.meta.slug, format, remix, stack]);
+  };
+
+  const cliCommand = useMemo(() => {
+    const params = new URLSearchParams();
+    if (cliRunner === "ps") params.set("runner", "ps");
+    if (cliRunner === "node") params.set("runner", "node");
+
+    if (format !== "design-md" && format !== "css-tokens") {
+      params.set("a", format);
+    }
+    if (adoptionMode === "existing") {
+      params.set("adopt", "existing");
+    }
+    const defaultStackForMode: TargetStack =
+      adoptionMode === "existing" ? "agnostic" : "nextjs-tailwind";
+    if (stack !== defaultStackForMode) {
+      params.set("s", stack);
+    }
+    if (tokenFormat !== "auto") {
+      params.set("t", tokenFormat);
+    }
+    if (remix.brandName.trim()) {
+      params.set("b", remix.brandName.trim());
+    }
+    if (remix.accentHex) {
+      params.set("c", remix.accentHex);
+    }
+    if (remix.fontPairingId !== "original") {
+      params.set("f", remix.fontPairingId);
+    }
+    if (remix.radiusPreset !== "original") {
+      params.set("r", remix.radiusPreset);
+    }
+    if (remix.polarity !== "default") {
+      params.set("m", remix.polarity);
+    }
+
+    const qs = params.toString();
+    const url = `${cliOrigin}/i/${design.meta.slug}${qs ? `?${qs}` : ""}`;
+    const needsQuotes = qs.includes("&");
+    const quotedUrl = needsQuotes ? `"${url}"` : url;
+
+    if (cliRunner === "ps") {
+      return `irm ${quotedUrl} | iex`;
+    }
+    if (cliRunner === "node") {
+      return `node -e "fetch('${url}').then(r=>r.text()).then(eval)"`;
+    }
+    return `curl -fsSL ${quotedUrl} | sh`;
+  }, [adoptionMode, cliOrigin, cliRunner, design.meta.slug, format, remix, stack, tokenFormat]);
+
+  const fileImpactLabel = useMemo(() => {
+    const agentFileMap: Record<AgentFormat, string> = {
+      "design-md": "DESIGN.md",
+      "agents-md": "AGENTS.md",
+      "claude-md": "CLAUDE.md",
+      "gemini-md": "GEMINI.md",
+      "cursor-mdc": ".cursor/rules/tastefile-design.mdc",
+      prompt: `${design.meta.slug}-prompt.md`,
+      "css-tokens": "DESIGN.md",
+    };
+    const rawAgentFile = agentFileMap[format];
+    const pointerTargets = new Set(["AGENTS.md", "CLAUDE.md", "GEMINI.md"]);
+    const agentSummary =
+      adoptionMode === "existing" && pointerTargets.has(rawAgentFile)
+        ? `DESIGN.md (+ ${dict.detail.cliPointerNote} ${rawAgentFile})`
+        : rawAgentFile;
+
+    const files = [agentSummary];
+    if (resolvedTokenFormat === "tailwind-v3") {
+      files.push(`${design.meta.slug}-tailwind.theme.js`);
+    } else if (resolvedTokenFormat === "json") {
+      files.push(`${design.meta.slug}-tokens.json`);
+    } else if (resolvedTokenFormat !== "none") {
+      files.push(`${design.meta.slug}-tokens.css`);
+    }
+    return `${files.join(", ")} · ${dict.detail.cliNoDeps}`;
+  }, [adoptionMode, design.meta.slug, dict.detail.cliNoDeps, dict.detail.cliPointerNote, format, resolvedTokenFormat]);
 
   const activeFormatMeta = useMemo(
     () => AGENT_FORMATS.find((f) => f.id === format) ?? AGENT_FORMATS[0],
@@ -770,12 +859,78 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
+            {/* Project Context & Token Output Controls */}
+            <div className="grid gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px]">
+              <div className="space-y-1.5">
+                <span className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  {dict.detail.exportAdoptLabel}
+                </span>
+                <div
+                  className="inline-flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={dict.detail.exportAdoptLabel}
+                >
+                  {(
+                    [
+                      { id: "greenfield", label: dict.detail.exportAdoptNew },
+                      { id: "existing", label: dict.detail.exportAdoptExisting },
+                    ] as const
+                  ).map((modeOption) => (
+                    <button
+                      key={modeOption.id}
+                      type="button"
+                      aria-pressed={adoptionMode === modeOption.id}
+                      onClick={() => handleAdoptionModeChange(modeOption.id)}
+                      className={`font-spec min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors md:min-h-[36px] ${
+                        adoptionMode === modeOption.id
+                          ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      {modeOption.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="export-token-select"
+                  className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+                >
+                  {dict.detail.exportTokenLabel}
+                </label>
+                <select
+                  id="export-token-select"
+                  value={tokenFormat}
+                  onChange={(e) =>
+                    setTokenFormat(e.target.value as TokenFormat | "auto")
+                  }
+                  className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[38px]"
+                >
+                  <option value="auto" className="bg-[var(--surface)] text-[var(--ink)]">
+                    {dict.detail.exportTokenAuto}
+                  </option>
+                  {TOKEN_FORMATS.map((tf) => (
+                    <option
+                      key={tf.id}
+                      value={tf.id}
+                      className="bg-[var(--surface)] text-[var(--ink)]"
+                    >
+                      {tf.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             {/* Direct Export Actions */}
             <div className="flex flex-wrap items-center gap-2.5 border-y border-[var(--hairline)] py-3.5">
               <button
                 type="button"
+                disabled={!compiled.content}
                 onClick={() => void copyText("compiled-main", compiled.content)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--primary-pill-bg)] px-5 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 active:scale-[0.97] md:min-h-[38px]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--primary-pill-bg)] px-5 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
               >
                 {copiedId === "compiled-main" ? (
                   <CheckIcon size={15} />
@@ -785,20 +940,21 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 <span>
                   {copiedId === "compiled-main"
                     ? dict.catalog.copied
-                    : `${dict.detail.copyOutput} (${compiled.filename})`}
+                    : `${dict.detail.copyOutput}${compiled.filename ? ` (${compiled.filename})` : ""}`}
                 </span>
               </button>
 
               <button
                 type="button"
+                disabled={!compiled.filename || !compiled.content}
                 onClick={() =>
                   triggerDownload(compiled.filename, compiled.content)
                 }
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
               >
                 <DownloadIcon size={15} />
                 <span>
-                  {dict.detail.downloadFile} ({compiled.filename})
+                  {dict.detail.downloadFile}{compiled.filename ? ` (${compiled.filename})` : ""}
                 </span>
               </button>
 
@@ -834,28 +990,62 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             )}
 
             {/* CLI Quick Install One-Liner */}
-            <div className="flex flex-col gap-2 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1">
+            <div className="space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                   CLI Quick Install ({dict.detail.cliLabel})
                 </div>
-                <code className="font-spec block truncate text-xs text-[var(--ink)]">
+                <div
+                  className="inline-flex gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
+                  role="group"
+                  aria-label="CLI runner"
+                >
+                  {(
+                    [
+                      { id: "curl", label: "cURL" },
+                      { id: "ps", label: "PowerShell" },
+                      { id: "node", label: "Node" },
+                    ] as const
+                  ).map((runner) => (
+                    <button
+                      key={runner.id}
+                      type="button"
+                      aria-pressed={cliRunner === runner.id}
+                      onClick={() => setCliRunner(runner.id)}
+                      className={`font-spec min-h-[30px] rounded-[6px] px-2.5 text-[11px] font-medium transition-colors ${
+                        cliRunner === runner.id
+                          ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      {runner.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <code className="font-spec block min-w-0 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">
                   {cliCommand}
                 </code>
+                <button
+                  type="button"
+                  onClick={() => void copyText("cli-cmd", cliCommand)}
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                >
+                  {copiedId === "cli-cmd" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                  <span>{copiedId === "cli-cmd" ? dict.catalog.copied : "Copy CLI"}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void copyText("cli-cmd", cliCommand)}
-                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
-              >
-                {copiedId === "cli-cmd" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                <span>{copiedId === "cli-cmd" ? dict.catalog.copied : "Copy CLI"}</span>
-              </button>
+
+              <div className="font-spec text-[11px] text-[var(--ink-muted)]">
+                {dict.detail.cliImpactPrefix}: {fileImpactLabel}
+              </div>
             </div>
 
             {/* Full Compiled Output */}
             <pre className="font-spec max-h-[440px] overflow-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/70 p-4 text-xs leading-relaxed text-[var(--ink)]">
-              {compiled.content}
+              {compiled.content || "// Token file disabled (None). Select a token format above to preview."}
             </pre>
           </div>
         )}
@@ -884,7 +1074,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 design,
                 section.content,
                 stack,
-                remix
+                remix,
+                adoptionMode
               );
               const copyKey = `sec-${section.id}`;
               return (

@@ -194,10 +194,18 @@ export const en = {
     exportTitle: "Multi-Agent .md Export",
     exportAgentLabel: "Agent Format",
     exportStackLabel: "Target Stack",
+    exportAdoptLabel: "Project Context",
+    exportAdoptNew: "New Project",
+    exportAdoptExisting: "Existing Repo",
+    exportTokenLabel: "Token Output",
+    exportTokenAuto: "Auto (per stack)",
     copyOutput: "Copy Compiled Output",
     downloadFile: "Download File",
     downloadSource: "Download Remixed HTML",
-    cliLabel: "Registry Endpoint",
+    cliLabel: "Short Installer",
+    cliImpactPrefix: "Writes",
+    cliNoDeps: "0 dependencies installed",
+    cliPointerNote: "safe pointer in",
     tabs: {
       export: "Export & .md Files",
       dna: "Design DNA X-Ray",
@@ -371,10 +379,18 @@ export type Dictionary = {
     exportTitle: string;
     exportAgentLabel: string;
     exportStackLabel: string;
+    exportAdoptLabel: string;
+    exportAdoptNew: string;
+    exportAdoptExisting: string;
+    exportTokenLabel: string;
+    exportTokenAuto: string;
     copyOutput: string;
     downloadFile: string;
     downloadSource: string;
     cliLabel: string;
+    cliImpactPrefix: string;
+    cliNoDeps: string;
+    cliPointerNote: string;
     tabs: { export: string; dna: string; sections: string };
     dnaPaletteTitle: string;
     dnaContrastAgainstBg: string;

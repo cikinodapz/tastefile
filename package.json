@@ -11,6 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "validate:designs": "tsx scripts/validate-designs.ts",
+    "test:cli": "node --test scripts/test-cli.mjs",
     "tastefile": "node scripts/tastefile.mjs"
   },
   "dependencies": {
