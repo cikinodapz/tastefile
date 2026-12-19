@@ -24,6 +24,7 @@ export const en = {
     savedLists: "Saved templates",
     themeRow: "Appearance",
     languageRow: "Language",
+    switchLanguage: "Switch language",
     browseAllPill: "Browse all",
     mdPackPill: "DESIGN.md",
   },

@@ -8,6 +8,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
 import { useTastefileUi } from "./ThemeProvider";
 import { CommandPalette } from "./CommandPalette";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import {
   BookmarkIcon,
   BrandMark,
@@ -123,11 +124,6 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const switchLocaleHref = () => {
-    const clean = pathname.replace(/^\/id(?=\/|$)/, "") || "/";
-    return locale === "en" ? (clean === "/" ? "/id" : `/id${clean}`) : clean;
-  };
-
   const renderPopoverCard = (extraClass = "") => (
     <div
       role="dialog"
@@ -188,19 +184,18 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
           </span>
         </button>
 
-        <Link
-          href={switchLocaleHref()}
-          onClick={() => setPopoverOpen(false)}
-          className="flex min-h-[42px] items-center justify-between gap-3 rounded-[12px] px-3 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
-        >
+        <div className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-1 text-[13.5px] font-medium text-[var(--ink)]">
           <span className="inline-flex items-center gap-2.5">
             <GlobeIcon />
             <span>{dict.nav.languageRow}</span>
           </span>
-          <span className="font-spec text-xs text-[var(--ink-muted)]">
-            {locale === "en" ? "EN / ID" : "ID / EN"}
-          </span>
-        </Link>
+          <LanguageSwitcher
+            locale={locale}
+            groupLabel={dict.nav.switchLanguage}
+            variant="popover"
+            onSelect={() => setPopoverOpen(false)}
+          />
+        </div>
 
         <Link
           href={localeHref(locale, "/license")}
@@ -274,7 +269,13 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
               className="mx-1.5 h-[22px] w-px bg-[var(--hairline-strong)]"
             />
 
-            <div className="flex items-center gap-0.5 pr-0.5">
+            <div className="flex items-center gap-1 pr-0.5">
+              <LanguageSwitcher
+                locale={locale}
+                groupLabel={dict.nav.switchLanguage}
+                variant="pill"
+              />
+
               <button
                 type="button"
                 onClick={() => {
@@ -338,7 +339,13 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <LanguageSwitcher
+              locale={locale}
+              groupLabel={dict.nav.switchLanguage}
+              variant="compact"
+            />
+
             <button
               type="button"
               onClick={() => {
@@ -358,10 +365,10 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
               aria-expanded={popoverOpen}
               aria-haspopup="dialog"
               aria-label={popoverOpen ? dict.nav.menuClose : dict.nav.menuOpen}
-              className="glass-tile inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--ink)]"
+              className="glass-tile inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[var(--ink)] sm:w-auto sm:px-3.5"
             >
               {popoverOpen ? <CloseIcon size={16} /> : <MenuIcon size={16} />}
-              <span>{dict.nav.menuLabel}</span>
+              <span className="hidden sm:inline">{dict.nav.menuLabel}</span>
             </button>
           </div>
         </div>

@@ -26,6 +26,7 @@ export const id: Dictionary = {
     savedLists: "Template tersimpan",
     themeRow: "Tampilan",
     languageRow: "Bahasa",
+    switchLanguage: "Ganti bahasa",
     browseAllPill: "Lihat semua",
     mdPackPill: "DESIGN.md",
   },

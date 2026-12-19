@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
 import { BrandMark } from "@/components/ui/Icons";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export interface FooterDesignItem {
   slug: string;
@@ -116,12 +117,11 @@ export function Footer({ locale, dict, designs = [] }: FooterProps) {
                 {dict.nav.license}
               </Link>
               <div className="pt-2">
-                <Link
-                  href={locale === "en" ? "/id" : "/"}
-                  className="glass-tile font-spec inline-flex min-h-[44px] items-center rounded-full px-4 text-[11.5px] font-medium text-[var(--ink)] md:min-h-[36px]"
-                >
-                  {locale === "en" ? "Bahasa Indonesia" : "English"}
-                </Link>
+                <LanguageSwitcher
+                  locale={locale}
+                  groupLabel={dict.nav.switchLanguage}
+                  variant="footer"
+                />
               </div>
             </nav>
           </div>
