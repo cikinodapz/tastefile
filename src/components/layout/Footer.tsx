@@ -131,8 +131,9 @@ export function Footer({ locale, dict, designs = [] }: FooterProps) {
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
             {dict.footer.rights}
           </p>
-          <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-subtle)]">
-            {designs.length > 0 ? `${designs.length} SYSTEMS · ` : ""}WCAG AA · ZERO LOGIN
+          <span className="font-spec text-[11px] tracking-wider text-[var(--ink-subtle)]">
+            {designs.length > 0 ? `${designs.length} ` : ""}
+            {locale === "id" ? "template · Terbuka & gratis" : "templates · Open & free"}
           </span>
         </div>
       </div>

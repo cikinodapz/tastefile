@@ -900,16 +900,6 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     void copyText("share-url", shareUrl);
   };
 
-  const handleJumpToExport = () => {
-    setActiveTab("export");
-    window.requestAnimationFrame(() => {
-      exportSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    });
-  };
-
   const targetWidth =
     viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1280;
   const targetHeight =
@@ -1193,15 +1183,6 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   ? dict.detail.downloadingBundle
                   : dict.detail.bundleQuickCta}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleJumpToExport}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
-            >
-              <DownloadIcon size={14} />
-              <span>{dict.detail.quickExportCta}</span>
             </button>
           </div>
         </div>

@@ -16,7 +16,6 @@ import {
   CopyIcon,
   DownloadIcon,
 } from "@/components/ui/Icons";
-import { contrastRatio } from "@/lib/contrast";
 import { compileDesignExport } from "@/lib/compiler";
 import { DEFAULT_REMIX_STATE } from "@/lib/remix";
 
@@ -130,9 +129,6 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
   const categoryLabel =
     dict.catalog.categories[design.meta.category] ?? design.meta.category;
   const href = localeHref(locale, `/templates/${design.meta.slug}`);
-  const ratio = contrastRatio(design.tokens.colors.ink, design.tokens.colors.bg);
-  const sectionCount =
-    "sectionCount" in design ? design.sectionCount : design.sections.length;
 
   const resolveCompiledDesignMd = async () => {
     if ("compiledDesignMd" in design && design.compiledDesignMd) {
@@ -193,12 +189,8 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
         <PreviewThumbnail design={design} />
       </div>
 
-      {/* Top corner controls */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
-        <span className="font-spec rounded-[6px] border border-white/25 bg-[#0d1417]/88 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-[#f5f7f8]">
-          {design.meta.themeMode}
-        </span>
-
+      {/* Top corner bookmark control */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-end">
         <button
           type="button"
           onClick={() => toggleBookmark(design.meta.slug)}
@@ -223,9 +215,6 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-[#0d1417]/88 px-4 py-2 text-xs font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover/inspect:scale-[1.03]">
           <span>{dict.home.heroInspectLink}</span>
           <InspectArrowIcon />
-        </span>
-        <span className="font-spec rounded-[6px] border border-white/25 bg-[#0d1417]/88 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8]">
-          {ratio}:1 WCAG · {sectionCount} {dict.catalog.sectionsLabel}
         </span>
       </Link>
 

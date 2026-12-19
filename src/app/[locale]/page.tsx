@@ -58,25 +58,21 @@ export default async function HomePage({
       num: "01",
       title: dict.home.workflowStep1Title,
       body: dict.home.workflowStep1Body,
-      tag: "START FRESH / EXISTING APP",
     },
     {
       num: "02",
       title: dict.home.workflowStep2Title,
       body: dict.home.workflowStep2Body,
-      tag: "6 AGENT FORMATS / 10 STACKS",
     },
     {
       num: "03",
       title: dict.home.workflowStep3Title,
       body: dict.home.workflowStep3Body,
-      tag: "@THEME INLINE / W3C DTCG",
     },
     {
       num: "04",
       title: dict.home.workflowStep4Title,
       body: dict.home.workflowStep4Body,
-      tag: "SAFE .TASTEFILE/ POINTER",
     },
   ];
 
@@ -137,7 +133,7 @@ export default async function HomePage({
             {workflowSteps.map((step) => (
               <div
                 key={step.num}
-                className="grid gap-3 rounded-[10px] border-b border-[var(--hairline)] px-2 py-5 transition-colors duration-200 last:border-b-0 hover:bg-white/[0.025] md:grid-cols-[56px_1fr_1.35fr_auto] md:items-baseline md:gap-6"
+                className="grid gap-3 rounded-[10px] border-b border-[var(--hairline)] px-2 py-5 transition-colors duration-200 last:border-b-0 hover:bg-white/[0.025] md:grid-cols-[56px_1fr_1.45fr] md:items-baseline md:gap-6"
               >
                 <span className="font-spec text-xs font-medium text-[var(--accent)]">
                   {step.num}
@@ -148,9 +144,6 @@ export default async function HomePage({
                 <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
                   {step.body}
                 </p>
-                <span className="font-spec text-[11px] text-[var(--ink-subtle)] md:text-right">
-                  {step.tag}
-                </span>
               </div>
             ))}
           </div>

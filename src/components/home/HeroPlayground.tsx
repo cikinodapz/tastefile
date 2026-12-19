@@ -8,7 +8,7 @@ import {
 } from "@/components/catalog/DesignCard";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
-import { contrastRatio, hexToRgb, pickReadableInk } from "@/lib/contrast";
+import { hexToRgb, pickReadableInk } from "@/lib/contrast";
 import { CheckIcon, CopyIcon, DownloadIcon } from "@/components/ui/Icons";
 
 interface HeroPlaygroundProps {
@@ -48,7 +48,6 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
     /\bserif\b|garamond|playfair|newsreader|fraunces|lora|merriweather|instrument\s+serif|source\s+serif|georgia/.test(
       normalizedDisplayFont
     );
-  const ratio = contrastRatio(colors.ink, colors.bg);
   const accentInk = pickReadableInk(colors.accent);
   const [r, g, b] = hexToRgb(colors.accent);
   const categoryLabel =
@@ -205,7 +204,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
       <div className="glass-surface mx-auto mt-10 max-w-[980px] overflow-hidden rounded-[20px] transition-shadow duration-300">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5 sm:px-5">
           <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-            {dict.home.heroPlaygroundLabel} · {active.meta.slug}
+            {dict.home.heroPlaygroundLabel}
           </span>
           <Link
             href={localeHref(locale, `/templates/${active.meta.slug}`)}
@@ -325,13 +324,13 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
                     className="text-[10px]"
                     style={{ color: colors.muted, fontFamily: typography.monoFont }}
                   >
-                    CONTRAST
+                    RADIUS
                   </div>
                   <div
                     className="mt-0.5 text-xs font-medium"
                     style={{ fontFamily: typography.monoFont }}
                   >
-                    {ratio}:1
+                    {geometry.radius}
                   </div>
                 </div>
               </div>
@@ -348,13 +347,6 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
               >
                 {categoryLabel}
               </span>
-              <span
-                className="text-[11px]"
-                style={{ color: colors.muted, fontFamily: typography.monoFont }}
-              >
-                E{active.meta.dials.energy} / R{active.meta.dials.rhythm} / M
-                {active.meta.dials.motion}
-              </span>
             </div>
           </div>
 
@@ -366,7 +358,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
                   DESIGN.md
                 </span>
                 <span className="font-spec rounded-full border border-[var(--hairline-strong)] bg-[var(--glass-tile-bg)] px-2.5 py-0.5 text-[10px] uppercase text-[var(--ink-muted)]">
-                  {active.meta.themeMode} · {ratio}:1
+                  {active.meta.themeMode}
                 </span>
               </div>
 

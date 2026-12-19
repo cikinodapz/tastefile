@@ -126,14 +126,9 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
     <div className="space-y-5">
       {/* Section 1: 6 Valid WCAG Foreground/Background Contrast Pairs */}
       <div className="glass-surface rounded-[18px] p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-base font-semibold text-[var(--ink)]">
-            {dict.detail.dnaPairsTitle}
-          </h3>
-          <span className="font-spec text-xs text-[var(--ink-muted)] tabular-nums">
-            WCAG 2.1 AA (4.5:1) / AAA (7:1)
-          </span>
-        </div>
+        <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
+          {dict.detail.dnaPairsTitle}
+        </h3>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {contrastPairs.map((pair) => {
@@ -195,14 +190,9 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
 
       {/* Section 2: All 7 Color Tokens with HEX, OKLCH & 1-Click Copy */}
       <div className="glass-surface rounded-[18px] p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-base font-semibold text-[var(--ink)]">
-            {dict.detail.dnaSwatchesTitle}
-          </h3>
-          <span className="font-spec text-xs text-[var(--ink-muted)] tabular-nums">
-            HEX + OKLCH ({colorTokens.length})
-          </span>
-        </div>
+        <h3 className="mb-4 text-base font-semibold text-[var(--ink)]">
+          {dict.detail.dnaSwatchesTitle}
+        </h3>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {colorTokens.map((item) => {
@@ -384,12 +374,6 @@ export function DesignDnaXray({ design, resolved, dict }: DesignDnaXrayProps) {
               <dt className="font-spec text-xs text-[var(--ink-muted)]">border / motion</dt>
               <dd className="font-spec text-right text-xs text-[var(--ink)] tabular-nums">
                 {design.tokens.geometry.borderWidth} · {design.tokens.geometry.motionDuration}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 py-2.5">
-              <dt className="font-spec text-xs text-[var(--ink-muted)]">motion-ease</dt>
-              <dd className="font-spec text-right text-xs text-[var(--ink)] tabular-nums">
-                {design.tokens.geometry.motionEase}
               </dd>
             </div>
           </dl>
