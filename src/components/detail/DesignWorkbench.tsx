@@ -9,10 +9,20 @@ import {
   ACCENT_PRESETS,
   DEFAULT_REMIX_STATE,
   FONT_PAIRINGS,
+  getEffectiveThemeMode,
+  getPresetAccentHex,
   resolveRemixTokens,
   type RadiusPreset,
   type RemixState,
+  type SurfacePolarity,
 } from "@/lib/remix";
+import {
+  contrastRatio,
+  isValidHex,
+  normalizeHex,
+  suggestAccessibleAccent,
+  wcagGrade,
+} from "@/lib/contrast";
 import {
   AGENT_FORMATS,
   TARGET_STACKS,
@@ -85,6 +95,83 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     [design.meta.title, design.tokens, remix]
   );
 
+  const effectiveMode = useMemo(
+    () => getEffectiveThemeMode(design.meta.themeMode, remix.polarity),
+    [design.meta.themeMode, remix.polarity]
+  );
+
+  const accentContrast = useMemo(
+    () => contrastRatio(resolved.colors.accent, resolved.colors.bg),
+    [resolved.colors.accent, resolved.colors.bg]
+  );
+  const accentGrade = wcagGrade(accentContrast);
+  const isLowAccentContrast = accentContrast < 4.5;
+
+  const [hexInput, setHexInput] = useState<string>(resolved.colors.accent);
+  const [hexInvalid, setHexInvalid] = useState<boolean>(false);
+
+  useEffect(() => {
+    setHexInput((current) => {
+      if (
+        isValidHex(current) &&
+        normalizeHex(current) === resolved.colors.accent
+      ) {
+        return current;
+      }
+      return resolved.colors.accent;
+    });
+    setHexInvalid(false);
+  }, [resolved.colors.accent]);
+
+  const handleHexInputChange = (raw: string) => {
+    setHexInput(raw);
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setHexInvalid(true);
+      return;
+    }
+    if (isValidHex(trimmed)) {
+      setHexInvalid(false);
+      setRemix((prev) => ({ ...prev, accentHex: normalizeHex(trimmed) }));
+    } else {
+      setHexInvalid(true);
+    }
+  };
+
+  const handleHexInputBlur = () => {
+    const trimmed = hexInput.trim();
+    if (isValidHex(trimmed)) {
+      const normalized = normalizeHex(trimmed);
+      setHexInput(normalized);
+      setHexInvalid(false);
+      setRemix((prev) => ({ ...prev, accentHex: normalized }));
+    } else {
+      setHexInput(resolved.colors.accent);
+      setHexInvalid(false);
+    }
+  };
+
+  const handlePolarityChange = (pol: SurfacePolarity) => {
+    setRemix((prev) => {
+      if (prev.polarity === pol) return prev;
+      const prevMode = getEffectiveThemeMode(design.meta.themeMode, prev.polarity);
+      const nextMode = getEffectiveThemeMode(design.meta.themeMode, pol);
+      let nextAccentHex = prev.accentHex;
+      if (prev.accentHex) {
+        const matchedPreset = ACCENT_PRESETS.find(
+          (p) =>
+            p.id !== "original" &&
+            getPresetAccentHex(p, prevMode).toLowerCase() ===
+              prev.accentHex.toLowerCase()
+        );
+        if (matchedPreset) {
+          nextAccentHex = getPresetAccentHex(matchedPreset, nextMode);
+        }
+      }
+      return { ...prev, polarity: pol, accentHex: nextAccentHex };
+    });
+  };
+
   const resolvedTokenFormat = useMemo(
     () =>
       resolveTokenFormatForStack(
@@ -149,7 +236,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
     const qs = params.toString();
     const url = `${cliOrigin}/i/${design.meta.slug}${qs ? `?${qs}` : ""}`;
-    const needsQuotes = qs.includes("&");
+    const needsQuotes = url.includes("?") || url.includes("&");
     const quotedUrl = needsQuotes ? `"${url}"` : url;
 
     if (cliRunner === "ps") {
@@ -603,17 +690,26 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               aria-label={dict.detail.remixPresetLabel}
             >
               {ACCENT_PRESETS.map((preset) => {
-                const active = remix.accentHex === preset.hex;
-                const swatchBg = preset.hex || design.tokens.colors.accent;
+                const presetHex = getPresetAccentHex(preset, effectiveMode);
+                const active =
+                  preset.id === "original"
+                    ? !remix.accentHex
+                    : remix.accentHex.toLowerCase() === presetHex.toLowerCase();
+                const swatchBg =
+                  preset.id === "original"
+                    ? remix.polarity === "inverted"
+                      ? design.tokens.invertedColors.accent
+                      : design.tokens.colors.accent
+                    : presetHex;
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     aria-pressed={active}
                     onClick={() =>
-                      setRemix((prev) => ({ ...prev, accentHex: preset.hex }))
+                      setRemix((prev) => ({ ...prev, accentHex: presetHex }))
                     }
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-2.5 text-xs transition-colors md:min-h-[36px] ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
                       active
                         ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                         : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
@@ -628,25 +724,94 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 );
               })}
             </div>
-            <div className="flex items-center gap-2.5 pt-1">
-              <label
-                htmlFor="remix-color-picker"
-                className="font-spec text-[11px] text-[var(--ink-muted)]"
-              >
-                {dict.detail.remixCustomAccent}
-              </label>
-              <input
-                id="remix-color-picker"
-                type="color"
-                value={resolved.colors.accent}
-                onChange={(e) =>
-                  setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
-                }
-                className="h-11 w-12 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 transition-colors hover:border-[var(--border-strong)] md:h-9"
-              />
-              <span className="font-spec text-xs text-[var(--ink)] tabular-nums">
-                {resolved.colors.accent}
-              </span>
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label
+                  htmlFor="remix-color-picker"
+                  className="font-spec text-[11px] text-[var(--ink-muted)]"
+                >
+                  {dict.detail.remixCustomAccent}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="remix-color-picker"
+                    type="color"
+                    value={resolved.colors.accent}
+                    onChange={(e) =>
+                      setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
+                    }
+                    className="h-11 w-12 shrink-0 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-9"
+                  />
+                  <label htmlFor="remix-hex-input" className="sr-only">
+                    {dict.detail.remixHexInputLabel}
+                  </label>
+                  <input
+                    id="remix-hex-input"
+                    type="text"
+                    inputMode="text"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    value={hexInput}
+                    onChange={(e) => handleHexInputChange(e.target.value)}
+                    onBlur={handleHexInputBlur}
+                    placeholder="#c72a1d"
+                    aria-invalid={hexInvalid}
+                    aria-describedby={hexInvalid ? "remix-hex-error" : undefined}
+                    className={`font-spec min-h-[44px] w-28 rounded-[10px] border bg-[var(--glass-tile-bg)] px-2.5 text-xs text-[var(--ink)] tabular-nums transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
+                      hexInvalid
+                        ? "border-[var(--warn)]"
+                        : "border-[var(--glass-tile-border)]"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {hexInvalid && (
+                <p
+                  id="remix-hex-error"
+                  role="alert"
+                  className="font-spec text-[11px] text-[var(--warn)]"
+                >
+                  {dict.detail.remixHexInvalid}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  aria-label={`${dict.detail.remixContrastBadgeLabel}: ${accentContrast}:1`}
+                  className={`font-spec inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+                    isLowAccentContrast
+                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                      : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
+                  }`}
+                >
+                  {isLowAccentContrast
+                    ? `${dict.detail.remixContrastLow} ${accentContrast}:1`
+                    : `${accentContrast}:1 ${
+                        accentGrade === "AAA"
+                          ? dict.detail.dnaPassAAA
+                          : dict.detail.dnaPassAA
+                      }`}
+                </span>
+
+                {isLowAccentContrast && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fixed = suggestAccessibleAccent(
+                        resolved.colors.accent,
+                        resolved.colors.bg,
+                        4.5
+                      );
+                      setRemix((prev) => ({ ...prev, accentHex: fixed }));
+                    }}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--warn)] bg-[var(--warn-soft)] px-3 text-xs font-semibold text-[var(--warn)] transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[34px]"
+                  >
+                    {dict.detail.remixAutoFixAa}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -736,7 +901,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   key={pol}
                   type="button"
                   aria-pressed={remix.polarity === pol}
-                  onClick={() => setRemix((prev) => ({ ...prev, polarity: pol }))}
+                  onClick={() => handlePolarityChange(pol)}
                   className={`min-h-[44px] rounded-[10px] border text-xs font-medium transition-colors md:min-h-[36px] ${
                     remix.polarity === pol
                       ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"

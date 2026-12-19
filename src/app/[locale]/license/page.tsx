@@ -1,8 +1,30 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isValidLocale, localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) return {};
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.licensePage.title} | ${dict.meta.siteName}`,
+    description: dict.licensePage.subtitle,
+    alternates: {
+      canonical: localeHref(locale, "/license"),
+      languages: {
+        en: localeHref("en", "/license"),
+        id: localeHref("id", "/license"),
+      },
+    },
+  };
+}
 
 export default async function LicensePage({
   params,

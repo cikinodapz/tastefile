@@ -6,6 +6,8 @@ import type { DesignRecord } from "@/lib/registry/schema";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
 import { contrastRatio, hexToRgb, pickReadableInk } from "@/lib/contrast";
+import { compileDesignExport } from "@/lib/compiler";
+import { DEFAULT_REMIX_STATE } from "@/lib/remix";
 import { CheckIcon, CopyIcon, DownloadIcon } from "@/components/ui/Icons";
 
 interface HeroPlaygroundProps {
@@ -33,11 +35,17 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   const isCopied = copiedSlug === active.meta.slug;
 
   const handleCopyDesignMd = async () => {
+    const { content } = compileDesignExport(
+      active,
+      "design-md",
+      "agnostic",
+      DEFAULT_REMIX_STATE
+    );
     try {
-      await navigator.clipboard.writeText(active.designMd);
+      await navigator.clipboard.writeText(content);
     } catch {
       const textarea = document.createElement("textarea");
-      textarea.value = active.designMd;
+      textarea.value = content;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
@@ -52,9 +60,13 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   };
 
   const handleDownloadDesignMd = () => {
-    const blob = new Blob([active.designMd], {
-      type: "text/markdown;charset=utf-8",
-    });
+    const { content, mimeType } = compileDesignExport(
+      active,
+      "design-md",
+      "agnostic",
+      DEFAULT_REMIX_STATE
+    );
+    const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;

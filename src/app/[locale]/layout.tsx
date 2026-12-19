@@ -39,6 +39,10 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://tastefile.dev"
+).replace(/\/+$/, "");
+
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
 }
@@ -52,15 +56,9 @@ export async function generateMetadata({
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale);
   return {
+    metadataBase: new URL(SITE_URL),
     title: dict.meta.title,
     description: dict.meta.description,
-    alternates: {
-      canonical: locale === "en" ? "/" : "/id",
-      languages: {
-        en: "/",
-        id: "/id",
-      },
-    },
   };
 }
 

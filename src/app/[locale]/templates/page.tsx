@@ -1,9 +1,31 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isValidLocale } from "@/i18n/config";
+import { isValidLocale, localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getAllDesigns } from "@/lib/registry";
 import { CatalogExplorer } from "@/components/catalog/CatalogExplorer";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) return {};
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.catalog.title} | ${dict.meta.siteName}`,
+    description: dict.catalog.subtitle,
+    alternates: {
+      canonical: localeHref(locale, "/templates"),
+      languages: {
+        en: localeHref("en", "/templates"),
+        id: localeHref("id", "/templates"),
+      },
+    },
+  };
+}
 
 export default async function TemplatesPage({
   params,

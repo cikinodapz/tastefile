@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isValidLocale, localeHref } from "@/i18n/config";
@@ -8,6 +9,27 @@ import { HeroPlayground } from "@/components/home/HeroPlayground";
 import { ShowcaseRail } from "@/components/home/ShowcaseRail";
 import { AntiSlopSlider } from "@/components/home/AntiSlopSlider";
 import { FaqAccordion } from "@/components/home/FaqAccordion";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) return {};
+  const dict = getDictionary(locale);
+  return {
+    title: dict.meta.title,
+    description: dict.meta.description,
+    alternates: {
+      canonical: localeHref(locale, "/"),
+      languages: {
+        en: localeHref("en", "/"),
+        id: localeHref("id", "/"),
+      },
+    },
+  };
+}
 
 export default async function HomePage({
   params,

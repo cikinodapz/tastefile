@@ -1,6 +1,7 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isValidLocale, LOCALES } from "@/i18n/config";
+import { isValidLocale, localeHref, LOCALES } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getAllDesigns, getDesignBySlug } from "@/lib/registry";
 import { DesignWorkbench } from "@/components/detail/DesignWorkbench";
@@ -11,6 +12,32 @@ export function generateStaticParams() {
   return LOCALES.flatMap((locale) =>
     designs.map((design) => ({ locale, slug: design.meta.slug }))
   );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isValidLocale(locale)) return {};
+  const design = getDesignBySlug(slug);
+  if (!design) return {};
+
+  const dict = getDictionary(locale);
+  const routePath = `/templates/${design.meta.slug}`;
+
+  return {
+    title: `${design.meta.title}: ${design.meta.niche[locale]} | ${dict.meta.siteName}`,
+    description: `${design.meta.niche[locale]}: ${design.meta.tagline[locale]}`,
+    alternates: {
+      canonical: localeHref(locale, routePath),
+      languages: {
+        en: localeHref("en", routePath),
+        id: localeHref("id", routePath),
+      },
+    },
+  };
 }
 
 export default async function DesignDetailPage({

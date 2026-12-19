@@ -13,6 +13,8 @@ import {
   DownloadIcon,
 } from "@/components/ui/Icons";
 import { contrastRatio, pickReadableInk } from "@/lib/contrast";
+import { compileDesignExport } from "@/lib/compiler";
+import { DEFAULT_REMIX_STATE } from "@/lib/remix";
 
 export interface DesignCardProps {
   design: DesignRecord;
@@ -567,11 +569,17 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
   const ratio = contrastRatio(design.tokens.colors.ink, design.tokens.colors.bg);
 
   const handleCopyDesignMd = async () => {
+    const { content } = compileDesignExport(
+      design,
+      "design-md",
+      "agnostic",
+      DEFAULT_REMIX_STATE
+    );
     try {
-      await navigator.clipboard.writeText(design.designMd);
+      await navigator.clipboard.writeText(content);
     } catch {
       const textarea = document.createElement("textarea");
-      textarea.value = design.designMd;
+      textarea.value = content;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
@@ -584,9 +592,13 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
   };
 
   const handleDownloadMd = () => {
-    const blob = new Blob([design.designMd], {
-      type: "text/markdown;charset=utf-8",
-    });
+    const { content, mimeType } = compileDesignExport(
+      design,
+      "design-md",
+      "agnostic",
+      DEFAULT_REMIX_STATE
+    );
+    const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;

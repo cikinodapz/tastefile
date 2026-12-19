@@ -181,6 +181,11 @@ export const en = {
       "Changes update both the live preview and your exported .md files immediately.",
     remixPresetLabel: "Accent Palette",
     remixCustomAccent: "Custom Accent HEX",
+    remixHexInputLabel: "Custom accent HEX code",
+    remixHexInvalid: "Enter a 3 or 6 digit HEX color",
+    remixContrastBadgeLabel: "Accent contrast vs background",
+    remixContrastLow: "LOW",
+    remixAutoFixAa: "Auto-fix to AA",
     remixFontLabel: "Typography Pairing",
     remixRadiusLabel: "Corner Geometry",
     remixRadiusSharp: "Sharp",
@@ -366,6 +371,11 @@ export type Dictionary = {
     remixSubtitle: string;
     remixPresetLabel: string;
     remixCustomAccent: string;
+    remixHexInputLabel: string;
+    remixHexInvalid: string;
+    remixContrastBadgeLabel: string;
+    remixContrastLow: string;
+    remixAutoFixAa: string;
     remixFontLabel: string;
     remixRadiusLabel: string;
     remixRadiusSharp: string;
