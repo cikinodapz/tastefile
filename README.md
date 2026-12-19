@@ -21,11 +21,22 @@ Tastefile currently stays `"private": true` on npm and distributes directly thro
 ```bash
 pnpm install
 pnpm run dev
+pnpm run registry:generate
 pnpm run typecheck
 pnpm run validate:designs
 pnpm run test:cli
 pnpm run build
+pnpm run cf:build
+pnpm run cf:deploy
 ```
+
+## Cloudflare Workers & CI/CD
+
+- `scripts/generate-registry.mjs` bundles all `designs/<slug>/` files into `src/lib/registry/generated.ts` (gitignored, auto-generated on `predev`, `prebuild`, `pretypecheck`, and `cf:build`) so `src/lib/registry/index.ts` has zero runtime `node:fs` dependencies.
+- `open-next.config.ts` and `wrangler.jsonc` configure deployment via `@opennextjs/cloudflare` and Wrangler (`public/_headers` sets long-lived cache headers for `/previews/*`).
+- `.github/workflows/ci.yml` runs `registry:generate`, `typecheck`, `validate:designs`, `test:cli`, and `cf:build` on every pull request and push to `main`.
+- `.github/workflows/deploy.yml` runs the full verification gate on pushes to `main` (or manual dispatch) and deploys to Cloudflare Workers when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub repository secrets are configured.
+- On Windows without Developer Mode enabled, `next build` in standalone mode may hit `EPERM` symlink errors during `cf:build`; run `cf:build`/`cf:deploy` in Linux/WSL/GitHub Actions or enable Windows Developer Mode.
 
 To regenerate static catalog preview images from `designs/*/preview.html`:
 

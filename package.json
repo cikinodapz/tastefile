@@ -6,27 +6,36 @@
     "tastefile": "./scripts/tastefile.mjs"
   },
   "scripts": {
+    "registry:generate": "node scripts/generate-registry.mjs",
+    "predev": "node scripts/generate-registry.mjs",
+    "prebuild": "node scripts/generate-registry.mjs",
+    "pretypecheck": "node scripts/generate-registry.mjs",
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "validate:designs": "tsx scripts/validate-designs.ts",
     "test:cli": "node --test scripts/test-cli.mjs",
-    "tastefile": "node scripts/tastefile.mjs"
+    "tastefile": "node scripts/tastefile.mjs",
+    "cf:build": "node scripts/generate-registry.mjs && opennextjs-cloudflare build",
+    "cf:preview": "pnpm run cf:build && wrangler dev",
+    "cf:deploy": "pnpm run cf:build && wrangler deploy"
   },
   "dependencies": {
-    "next": "^15.3.0",
+    "next": "^15.5.31",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.176.0"
   }
 }
