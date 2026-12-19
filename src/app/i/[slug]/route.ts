@@ -762,7 +762,12 @@ function buildConfig(
   ).trim();
   const explicitAdopt = VALID_ADOPT_MODES.has(rawAdopt) ? rawAdopt : "";
 
-  const rawToken = (params.get("tokenFormat") ?? params.get("t") ?? "").trim();
+  const rawToken = (
+    params.get("tokenFormat") ??
+    params.get("token") ??
+    params.get("t") ??
+    ""
+  ).trim();
   const explicitTokenFormat =
     rawToken === "auto" ||
     (rawToken && VALID_TOKEN_FORMATS.has(rawToken as TokenFormat))

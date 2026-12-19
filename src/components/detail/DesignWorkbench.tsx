@@ -1178,8 +1178,6 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   </button>
                 ))}
               </div>
-
-              {previewModeToggle}
             </div>
 
             <div className="flex items-center gap-1.5">

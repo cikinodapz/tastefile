@@ -120,7 +120,7 @@ export function parseCompileSearchParams(
     defaultStack
   );
   const rawTokenFormat =
-    params.get("tokenFormat") ?? params.get("t") ?? "auto";
+    params.get("tokenFormat") ?? params.get("token") ?? params.get("t") ?? "auto";
   const tokenFormat = resolveValidTokenFormat(rawTokenFormat, stack);
 
   const radiusRaw = params.get("radius") ?? params.get("r") ?? "original";
