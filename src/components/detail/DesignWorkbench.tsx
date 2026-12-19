@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { DesignRecord } from "@/lib/registry/schema";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
@@ -29,6 +37,8 @@ import {
   TOKEN_FORMATS,
   compileDesignExport,
   compileSectionPrompt,
+  compileTokenFile,
+  getTokenFilename,
   resolveTokenFormatForStack,
   type AdoptionMode,
   type AgentFormat,
@@ -58,10 +68,76 @@ interface DesignWorkbenchProps {
 
 type ViewportMode = "desktop" | "tablet" | "mobile";
 type LowerTab = "export" | "dna" | "sections";
+type OutputPreviewTab = "rule" | "tokens";
+
+function WorkbenchUrlSync({
+  onInitialParams,
+}: {
+  onInitialParams: (params: URLSearchParams) => void;
+}) {
+  const searchParams = useSearchParams();
+  const didInitRef = useRef(false);
+
+  useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
+    onInitialParams(new URLSearchParams(searchParams.toString()));
+  }, [onInitialParams, searchParams]);
+
+  return null;
+}
+
+function buildWorkbenchParams({
+  remix,
+  adoptionMode,
+  format,
+  stack,
+  tokenFormat,
+}: {
+  remix: RemixState;
+  adoptionMode: AdoptionMode;
+  format: AgentFormat;
+  stack: TargetStack;
+  tokenFormat: TokenFormat | "auto";
+}): URLSearchParams {
+  const params = new URLSearchParams();
+  if (remix.accentHex) {
+    params.set("accent", remix.accentHex);
+  }
+  if (remix.fontPairingId !== "original") {
+    params.set("font", remix.fontPairingId);
+  }
+  if (remix.radiusPreset !== "original") {
+    params.set("radius", remix.radiusPreset);
+  }
+  if (remix.polarity !== "default") {
+    params.set("mode", remix.polarity);
+  }
+  if (remix.brandName.trim()) {
+    params.set("brand", remix.brandName.trim());
+  }
+  if (adoptionMode !== "greenfield") {
+    params.set("adopt", adoptionMode);
+  }
+  if (format !== "design-md" && format !== "css-tokens") {
+    params.set("format", format);
+  }
+  const defaultStackForMode: TargetStack =
+    adoptionMode === "existing" ? "agnostic" : "nextjs-tailwind";
+  if (stack !== defaultStackForMode) {
+    params.set("stack", stack);
+  }
+  if (tokenFormat !== "auto") {
+    params.set("token", tokenFormat);
+  }
+  return params;
+}
 
 export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const viewportWrapRef = useRef<HTMLDivElement>(null);
+  const exportSectionRef = useRef<HTMLElement>(null);
+  const fullscreenModalRef = useRef<HTMLDivElement>(null);
   const fullscreenIframeRef = useRef<HTMLIFrameElement>(null);
   const fullscreenTriggerRef = useRef<HTMLButtonElement>(null);
   const fullscreenCloseRef = useRef<HTMLButtonElement>(null);
@@ -71,21 +147,99 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   const [fullscreen, setFullscreen] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [fullscreenLoaded, setFullscreenLoaded] = useState(false);
+  const [remixOpen, setRemixOpen] = useState(true);
   const [remix, setRemix] = useState<RemixState>(DEFAULT_REMIX_STATE);
   const [format, setFormat] = useState<AgentFormat>("design-md");
+  const [hasPickedFormat, setHasPickedFormat] = useState(false);
   const [stack, setStack] = useState<TargetStack>("nextjs-tailwind");
   const [adoptionMode, setAdoptionMode] = useState<AdoptionMode>("greenfield");
   const [tokenFormat, setTokenFormat] = useState<TokenFormat | "auto">("auto");
   const [cliRunner, setCliRunner] = useState<"curl" | "ps" | "node">("curl");
   const [activeTab, setActiveTab] = useState<LowerTab>("export");
+  const [outputPreviewTab, setOutputPreviewTab] =
+    useState<OutputPreviewTab>("rule");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [cliOrigin, setCliOrigin] = useState("http://localhost:3000");
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     setCliOrigin(window.location.origin);
   }, []);
+
+  const handleInitialUrlParams = useCallback((params: URLSearchParams) => {
+    const rawAccent = params.get("accent");
+    const rawFont = params.get("font");
+    const rawRadius = params.get("radius");
+    const rawMode = params.get("mode");
+    const rawBrand = params.get("brand");
+    const rawAdopt = params.get("adopt");
+    const rawFormat = params.get("format");
+    const rawStack = params.get("stack");
+    const rawToken = params.get("token");
+
+    setRemix((prev) => ({
+      accentHex:
+        rawAccent && isValidHex(rawAccent)
+          ? normalizeHex(rawAccent)
+          : prev.accentHex,
+      fontPairingId:
+        rawFont && FONT_PAIRINGS.some((f) => f.id === rawFont)
+          ? rawFont
+          : prev.fontPairingId,
+      radiusPreset:
+        rawRadius === "sharp" ||
+        rawRadius === "balanced" ||
+        rawRadius === "soft"
+          ? rawRadius
+          : prev.radiusPreset,
+      polarity: rawMode === "inverted" ? "inverted" : prev.polarity,
+      brandName: rawBrand ? rawBrand.slice(0, 64) : prev.brandName,
+    }));
+
+    const nextAdopt: AdoptionMode =
+      rawAdopt === "existing" ? "existing" : "greenfield";
+    if (rawAdopt === "existing" || rawAdopt === "greenfield") {
+      setAdoptionMode(nextAdopt);
+    }
+
+    if (rawFormat && AGENT_FORMATS.some((f) => f.id === rawFormat)) {
+      setFormat(rawFormat as AgentFormat);
+      setHasPickedFormat(true);
+    }
+
+    if (rawStack && TARGET_STACKS.some((s) => s.id === rawStack)) {
+      setStack(rawStack as TargetStack);
+    } else if (nextAdopt === "existing") {
+      setStack("agnostic");
+    }
+
+    if (rawToken && TOKEN_FORMATS.some((t) => t.id === rawToken)) {
+      setTokenFormat(rawToken as TokenFormat);
+    }
+
+    setUrlHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlHydrated || typeof window === "undefined") return;
+    const params = buildWorkbenchParams({
+      remix,
+      adoptionMode,
+      format,
+      stack,
+      tokenFormat,
+    });
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [adoptionMode, format, remix, stack, tokenFormat, urlHydrated]);
 
   const { bookmarks, toggleBookmark } = useTastefileUi();
   const isSaved = bookmarks.includes(design.meta.slug);
@@ -190,12 +344,40 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     [adoptionMode, design, format, remix, resolvedTokenFormat, stack]
   );
 
+  const quickDesignMd = useMemo(
+    () =>
+      compileDesignExport(design, "design-md", stack, remix, {
+        adoptionMode,
+        tokenFormat: resolvedTokenFormat,
+      }),
+    [adoptionMode, design, remix, resolvedTokenFormat, stack]
+  );
+
+  const compiledTokens = useMemo(() => {
+    if (resolvedTokenFormat === "none") return "";
+    return compileTokenFile(design, remix, resolvedTokenFormat);
+  }, [design, remix, resolvedTokenFormat]);
+
+  const tokenFilename = useMemo(() => {
+    if (resolvedTokenFormat === "none") return "";
+    return getTokenFilename(design.meta.slug, resolvedTokenFormat);
+  }, [design.meta.slug, resolvedTokenFormat]);
+
+  useEffect(() => {
+    if (resolvedTokenFormat === "none" && outputPreviewTab === "tokens") {
+      setOutputPreviewTab("rule");
+    }
+  }, [outputPreviewTab, resolvedTokenFormat]);
+
   const handleAdoptionModeChange = (nextMode: AdoptionMode) => {
     setAdoptionMode(nextMode);
     if (nextMode === "existing" && stack === "nextjs-tailwind") {
       setStack("agnostic");
     } else if (nextMode === "greenfield" && stack === "agnostic") {
       setStack("nextjs-tailwind");
+    }
+    if (!hasPickedFormat) {
+      setFormat("design-md");
     }
   };
 
@@ -246,7 +428,16 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       return `node -e "fetch('${url}').then(r=>r.text()).then(eval)"`;
     }
     return `curl -fsSL ${quotedUrl} | sh`;
-  }, [adoptionMode, cliOrigin, cliRunner, design.meta.slug, format, remix, stack, tokenFormat]);
+  }, [
+    adoptionMode,
+    cliOrigin,
+    cliRunner,
+    design.meta.slug,
+    format,
+    remix,
+    stack,
+    tokenFormat,
+  ]);
 
   const fileImpactLabel = useMemo(() => {
     const agentFileMap: Record<AgentFormat, string> = {
@@ -260,21 +451,42 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     };
     const rawAgentFile = agentFileMap[format];
     const pointerTargets = new Set(["AGENTS.md", "CLAUDE.md", "GEMINI.md"]);
-    const agentSummary =
-      adoptionMode === "existing" && pointerTargets.has(rawAgentFile)
-        ? `DESIGN.md (+ ${dict.detail.cliPointerNote} ${rawAgentFile})`
-        : rawAgentFile;
+    const isolatedSpecPath = `.tastefile/${design.meta.slug}-DESIGN.md`;
 
-    const files = [agentSummary];
-    if (resolvedTokenFormat === "tailwind-v3") {
-      files.push(`${design.meta.slug}-tailwind.theme.js`);
-    } else if (resolvedTokenFormat === "json") {
-      files.push(`${design.meta.slug}-tokens.json`);
-    } else if (resolvedTokenFormat !== "none") {
-      files.push(`${design.meta.slug}-tokens.css`);
+    const files: string[] = [];
+    if (adoptionMode === "existing") {
+      if (format === "design-md") {
+        files.push(`${dict.detail.cliIsolatedNote} ${isolatedSpecPath}`);
+      } else if (pointerTargets.has(rawAgentFile)) {
+        files.push(`${dict.detail.cliIsolatedNote} ${isolatedSpecPath}`);
+        files.push(`${dict.detail.cliPointerNote} ${rawAgentFile}`);
+      } else if (format === "cursor-mdc") {
+        files.push(`${dict.detail.cliIsolatedNote} ${isolatedSpecPath}`);
+        files.push(rawAgentFile);
+      } else {
+        files.push(rawAgentFile);
+      }
+    } else if (pointerTargets.has(rawAgentFile) || format === "cursor-mdc") {
+      files.push("DESIGN.md");
+      files.push(rawAgentFile);
+    } else {
+      files.push(rawAgentFile);
     }
+
+    if (tokenFilename) {
+      files.push(tokenFilename);
+    }
+
     return `${files.join(", ")} · ${dict.detail.cliNoDeps}`;
-  }, [adoptionMode, design.meta.slug, dict.detail.cliNoDeps, dict.detail.cliPointerNote, format, resolvedTokenFormat]);
+  }, [
+    adoptionMode,
+    design.meta.slug,
+    dict.detail.cliIsolatedNote,
+    dict.detail.cliNoDeps,
+    dict.detail.cliPointerNote,
+    format,
+    tokenFilename,
+  ]);
 
   const activeFormatMeta = useMemo(
     () => AGENT_FORMATS.find((f) => f.id === format) ?? AGENT_FORMATS[0],
@@ -327,28 +539,67 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     }
   }, [pushRemixToIframe, fullscreen]);
 
+  const closeFullscreen = useCallback(() => {
+    setFullscreen(false);
+    window.setTimeout(() => fullscreenTriggerRef.current?.focus(), 0);
+  }, []);
+
   useEffect(() => {
     if (!fullscreen) return;
     setFullscreenLoaded(false);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     fullscreenCloseRef.current?.focus();
+
+    const getFocusables = () => {
+      const modal = fullscreenModalRef.current;
+      if (!modal) return [];
+      return Array.from(
+        modal.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0);
+    };
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setFullscreen(false);
-        fullscreenTriggerRef.current?.focus();
+        e.preventDefault();
+        closeFullscreen();
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const focusables = getFocusables();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        const modal = fullscreenModalRef.current;
+
+        if (e.shiftKey) {
+          if (!active || active === first || !modal?.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !modal?.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [fullscreen]);
 
-  const closeFullscreen = () => {
-    setFullscreen(false);
-    window.setTimeout(() => fullscreenTriggerRef.current?.focus(), 0);
-  };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [closeFullscreen, fullscreen]);
 
   const handleReplay = () => {
-    iframeRef.current?.contentWindow?.postMessage({ type: "TASTEFILE_REPLAY" }, "*");
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: "TASTEFILE_REPLAY" },
+      "*"
+    );
     fullscreenIframeRef.current?.contentWindow?.postMessage(
       { type: "TASTEFILE_REPLAY" },
       "*"
@@ -415,7 +666,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       const message =
         err instanceof Error
           ? err.message
-          : "Could not download the remixed HTML file. Try again.";
+          : dict.catalog.errorTitle;
       setDownloadError(message);
     } finally {
       setDownloadingHtml(false);
@@ -423,9 +674,27 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   };
 
   const handleShareUrl = () => {
-    if (typeof window !== "undefined") {
-      void copyText("share-url", window.location.href);
-    }
+    if (typeof window === "undefined") return;
+    const params = buildWorkbenchParams({
+      remix,
+      adoptionMode,
+      format,
+      stack,
+      tokenFormat,
+    });
+    const qs = params.toString();
+    const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
+    void copyText("share-url", shareUrl);
+  };
+
+  const handleJumpToExport = () => {
+    setActiveTab("export");
+    window.requestAnimationFrame(() => {
+      exportSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
   };
 
   const targetWidth =
@@ -460,10 +729,21 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       ? dict.catalog.darkMode
       : dict.catalog.lightMode;
 
+  const viewportOptions = [
+    { id: "desktop", label: dict.detail.viewportDesktop, Icon: DesktopIcon },
+    { id: "tablet", label: dict.detail.viewportTablet, Icon: TabletIcon },
+    { id: "mobile", label: dict.detail.viewportMobile, Icon: MobileIcon },
+  ] as const;
+
+  const viewportGroupLabel = `${dict.detail.viewportDesktop} / ${dict.detail.viewportTablet} / ${dict.detail.viewportMobile}`;
+
   return (
     <div className="space-y-7">
+      <Suspense fallback={null}>
+        <WorkbenchUrlSync onInitialParams={handleInitialUrlParams} />
+      </Suspense>
 
-      {/* Focused Header Bar */}
+      {/* Focused Header Bar + Above-the-Fold Quick Export/Install Bar */}
       <header className="space-y-4 border-b border-[var(--hairline)] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -509,20 +789,72 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="font-spec flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-            <span className="text-[var(--ink)]">{categoryLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span>{design.meta.vibe}</span>
-            <span aria-hidden="true">·</span>
-            <span>{modeLabel}</span>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-2">
+            <div className="font-spec flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+              <span className="text-[var(--ink)]">{categoryLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{design.meta.vibe}</span>
+              <span aria-hidden="true">·</span>
+              <span>{modeLabel}</span>
+            </div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+              {design.meta.title}
+            </h1>
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+              {design.meta.tagline[locale]}
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
-            {design.meta.title}
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-            {design.meta.tagline[locale]}
-          </p>
+
+          {/* Quick Export & Install Bar above the fold */}
+          <div
+            role="group"
+            aria-label={dict.detail.quickExportCta}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => void copyText("quick-design-md", quickDesignMd.content)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--primary-pill-bg)] px-4 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 active:scale-[0.97] md:min-h-[38px]"
+            >
+              {copiedId === "quick-design-md" ? (
+                <CheckIcon size={14} />
+              ) : (
+                <CopyIcon size={14} />
+              )}
+              <span>
+                {copiedId === "quick-design-md"
+                  ? dict.catalog.copied
+                  : dict.catalog.copyDesignMd}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void copyText("quick-cli", cliCommand)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+            >
+              {copiedId === "quick-cli" ? (
+                <CheckIcon size={14} />
+              ) : (
+                <CopyIcon size={14} />
+              )}
+              <span>
+                {copiedId === "quick-cli"
+                  ? dict.catalog.copied
+                  : dict.detail.copyCli}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleJumpToExport}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+            >
+              <DownloadIcon size={14} />
+              <span>{dict.detail.quickExportCta}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -534,15 +866,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <div
               className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
               role="group"
-              aria-label="Viewport size"
+              aria-label={viewportGroupLabel}
             >
-              {(
-                [
-                  { id: "desktop", label: dict.detail.viewportDesktop, Icon: DesktopIcon },
-                  { id: "tablet", label: dict.detail.viewportTablet, Icon: TabletIcon },
-                  { id: "mobile", label: dict.detail.viewportMobile, Icon: MobileIcon },
-                ] as const
-              ).map(({ id, label, Icon }) => (
+              {viewportOptions.map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   type="button"
@@ -616,8 +942,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 <iframe
                   ref={iframeRef}
                   src={previewSrc}
-                  title={`${design.meta.title} live interactive preview`}
+                  title={`${design.meta.title} (${resolved.brandName})`}
                   sandbox="allow-scripts"
+                  allow="clipboard-write"
                   width={targetWidth}
                   height={iframeVirtualHeight}
                   onLoad={() => {
@@ -648,282 +975,298 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <h2 className="text-base font-semibold text-[var(--ink)]">
               {dict.detail.remixTitle}
             </h2>
-            {resolved.isCustomized && (
+            <div className="flex items-center gap-1.5">
+              {resolved.isCustomized && (
+                <button
+                  type="button"
+                  onClick={() => setRemix(DEFAULT_REMIX_STATE)}
+                  className="font-spec inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-2 text-xs text-[var(--accent)] underline underline-offset-4 md:min-h-[32px]"
+                >
+                  {dict.detail.remixReset}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setRemix(DEFAULT_REMIX_STATE)}
-                className="font-spec inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] px-2 text-xs text-[var(--accent)] underline underline-offset-4 md:min-h-[32px]"
+                aria-expanded={remixOpen}
+                onClick={() => setRemixOpen((prev) => !prev)}
+                className="font-spec inline-flex min-h-[44px] items-center rounded-[8px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-2.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)] xl:hidden"
               >
-                {dict.detail.remixReset}
+                {dict.detail.remixToggle}
               </button>
-            )}
-          </div>
-
-          {/* Brand Name Injection */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="remix-brand-input"
-              className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
-            >
-              {dict.detail.remixBrandLabel}
-            </label>
-            <input
-              id="remix-brand-input"
-              type="text"
-              value={remix.brandName}
-              onChange={(e) =>
-                setRemix((prev) => ({ ...prev, brandName: e.target.value }))
-              }
-              placeholder={dict.detail.remixBrandPlaceholder}
-              className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
-            />
-          </div>
-
-          {/* Accent Presets + Custom HEX */}
-          <div className="space-y-2">
-            <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {dict.detail.remixPresetLabel}
             </div>
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="group"
-              aria-label={dict.detail.remixPresetLabel}
-            >
-              {ACCENT_PRESETS.map((preset) => {
-                const presetHex = getPresetAccentHex(preset, effectiveMode);
-                const active =
-                  preset.id === "original"
-                    ? !remix.accentHex
-                    : remix.accentHex.toLowerCase() === presetHex.toLowerCase();
-                const swatchBg =
-                  preset.id === "original"
-                    ? remix.polarity === "inverted"
-                      ? design.tokens.invertedColors.accent
-                      : design.tokens.colors.accent
-                    : presetHex;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setRemix((prev) => ({ ...prev, accentHex: presetHex }))
-                    }
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
-                      active
-                        ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                        : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+          </div>
+
+          <div className={`${remixOpen ? "space-y-4" : "hidden xl:block xl:space-y-4"}`}>
+            {/* Brand Name Injection */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="remix-brand-input"
+                className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+              >
+                {dict.detail.remixBrandLabel}
+              </label>
+              <input
+                id="remix-brand-input"
+                type="text"
+                value={remix.brandName}
+                onChange={(e) =>
+                  setRemix((prev) => ({ ...prev, brandName: e.target.value }))
+                }
+                placeholder={dict.detail.remixBrandPlaceholder}
+                className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
+              />
+            </div>
+
+            {/* Accent Presets + Custom HEX */}
+            <div className="space-y-2">
+              <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                {dict.detail.remixPresetLabel}
+              </div>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label={dict.detail.remixPresetLabel}
+              >
+                {ACCENT_PRESETS.map((preset) => {
+                  const presetHex = getPresetAccentHex(preset, effectiveMode);
+                  const active =
+                    preset.id === "original"
+                      ? !remix.accentHex
+                      : remix.accentHex.toLowerCase() === presetHex.toLowerCase();
+                  const swatchBg =
+                    preset.id === "original"
+                      ? remix.polarity === "inverted"
+                        ? design.tokens.invertedColors.accent
+                        : design.tokens.colors.accent
+                      : presetHex;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setRemix((prev) => ({ ...prev, accentHex: presetHex }))
+                      }
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
+                        active
+                          ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-[4px] border border-[var(--border-strong)]"
+                        style={{ backgroundColor: swatchBg }}
+                      />
+                      <span>
+                        {preset.id === "original"
+                          ? dict.detail.remixModeDefault
+                          : preset.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label
+                    htmlFor="remix-color-picker"
+                    className="font-spec text-[11px] text-[var(--ink-muted)]"
+                  >
+                    {dict.detail.remixCustomAccent}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="remix-color-picker"
+                      type="color"
+                      value={resolved.colors.accent}
+                      onChange={(e) =>
+                        setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
+                      }
+                      className="h-11 w-12 shrink-0 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-9"
+                    />
+                    <label htmlFor="remix-hex-input" className="sr-only">
+                      {dict.detail.remixHexInputLabel}
+                    </label>
+                    <input
+                      id="remix-hex-input"
+                      type="text"
+                      inputMode="text"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      value={hexInput}
+                      onChange={(e) => handleHexInputChange(e.target.value)}
+                      onBlur={handleHexInputBlur}
+                      placeholder="#c72a1d"
+                      aria-invalid={hexInvalid}
+                      aria-describedby={hexInvalid ? "remix-hex-error" : undefined}
+                      className={`font-spec min-h-[44px] w-28 rounded-[10px] border bg-[var(--glass-tile-bg)] px-2.5 text-xs text-[var(--ink)] tabular-nums transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
+                        hexInvalid
+                          ? "border-[var(--warn)]"
+                          : "border-[var(--glass-tile-border)]"
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                {hexInvalid && (
+                  <p
+                    id="remix-hex-error"
+                    role="alert"
+                    className="font-spec text-[11px] text-[var(--warn)]"
+                  >
+                    {dict.detail.remixHexInvalid}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    aria-label={`${dict.detail.remixContrastBadgeLabel}: ${accentContrast}:1`}
+                    className={`font-spec inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+                      isLowAccentContrast
+                        ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
+                        : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
                     }`}
                   >
-                    <span
-                      className="h-3 w-3 rounded-[4px] border border-[var(--border-strong)]"
-                      style={{ backgroundColor: swatchBg }}
-                    />
-                    <span>{preset.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="space-y-2 pt-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <label
-                  htmlFor="remix-color-picker"
-                  className="font-spec text-[11px] text-[var(--ink-muted)]"
-                >
-                  {dict.detail.remixCustomAccent}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="remix-color-picker"
-                    type="color"
-                    value={resolved.colors.accent}
-                    onChange={(e) =>
-                      setRemix((prev) => ({ ...prev, accentHex: e.target.value }))
-                    }
-                    className="h-11 w-12 shrink-0 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:h-9"
-                  />
-                  <label htmlFor="remix-hex-input" className="sr-only">
-                    {dict.detail.remixHexInputLabel}
-                  </label>
-                  <input
-                    id="remix-hex-input"
-                    type="text"
-                    inputMode="text"
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    value={hexInput}
-                    onChange={(e) => handleHexInputChange(e.target.value)}
-                    onBlur={handleHexInputBlur}
-                    placeholder="#c72a1d"
-                    aria-invalid={hexInvalid}
-                    aria-describedby={hexInvalid ? "remix-hex-error" : undefined}
-                    className={`font-spec min-h-[44px] w-28 rounded-[10px] border bg-[var(--glass-tile-bg)] px-2.5 text-xs text-[var(--ink)] tabular-nums transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[36px] ${
-                      hexInvalid
-                        ? "border-[var(--warn)]"
-                        : "border-[var(--glass-tile-border)]"
-                    }`}
-                  />
+                    {isLowAccentContrast
+                      ? `${dict.detail.remixContrastLow} ${accentContrast}:1`
+                      : `${accentContrast}:1 ${
+                          accentGrade === "AAA"
+                            ? dict.detail.dnaPassAAA
+                            : dict.detail.dnaPassAA
+                        }`}
+                  </span>
+
+                  {isLowAccentContrast && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fixed = suggestAccessibleAccent(
+                          resolved.colors.accent,
+                          resolved.colors.bg,
+                          4.5
+                        );
+                        setRemix((prev) => ({ ...prev, accentHex: fixed }));
+                      }}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--warn)] bg-[var(--warn-soft)] px-3 text-xs font-semibold text-[var(--warn)] transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[34px]"
+                    >
+                      {dict.detail.remixAutoFixAa}
+                    </button>
+                  )}
                 </div>
               </div>
+            </div>
 
-              {hexInvalid && (
-                <p
-                  id="remix-hex-error"
-                  role="alert"
-                  className="font-spec text-[11px] text-[var(--warn)]"
-                >
-                  {dict.detail.remixHexInvalid}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  aria-label={`${dict.detail.remixContrastBadgeLabel}: ${accentContrast}:1`}
-                  className={`font-spec inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[11px] font-medium tabular-nums ${
-                    isLowAccentContrast
-                      ? "border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]"
-                      : "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                  }`}
-                >
-                  {isLowAccentContrast
-                    ? `${dict.detail.remixContrastLow} ${accentContrast}:1`
-                    : `${accentContrast}:1 ${
-                        accentGrade === "AAA"
-                          ? dict.detail.dnaPassAAA
-                          : dict.detail.dnaPassAA
-                      }`}
-                </span>
-
-                {isLowAccentContrast && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const fixed = suggestAccessibleAccent(
-                        resolved.colors.accent,
-                        resolved.colors.bg,
-                        4.5
-                      );
-                      setRemix((prev) => ({ ...prev, accentHex: fixed }));
-                    }}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[var(--warn)] bg-[var(--warn-soft)] px-3 text-xs font-semibold text-[var(--warn)] transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:min-h-[34px]"
+            {/* Typography Pairing */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="remix-font-select"
+                className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+              >
+                {dict.detail.remixFontLabel}
+              </label>
+              <select
+                id="remix-font-select"
+                value={remix.fontPairingId}
+                onChange={(e) =>
+                  setRemix((prev) => ({ ...prev, fontPairingId: e.target.value }))
+                }
+                className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
+              >
+                {FONT_PAIRINGS.map((fp) => (
+                  <option
+                    key={fp.id}
+                    value={fp.id}
+                    className="bg-[var(--surface)] text-[var(--ink)]"
                   >
-                    {dict.detail.remixAutoFixAa}
-                  </button>
-                )}
+                    {fp.id === "original" ? dict.detail.remixModeDefault : fp.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Corner Geometry */}
+            <div className="space-y-1.5">
+              <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                {dict.detail.remixRadiusLabel}
+              </div>
+              <div
+                className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                role="group"
+                aria-label={dict.detail.remixRadiusLabel}
+              >
+                {(["original", "sharp", "balanced", "soft"] as const).map((rad) => {
+                  const label =
+                    rad === "original"
+                      ? dict.detail.remixModeDefault
+                      : rad === "sharp"
+                        ? dict.detail.remixRadiusSharp
+                        : rad === "balanced"
+                          ? dict.detail.remixRadiusBalanced
+                          : dict.detail.remixRadiusSoft;
+                  return (
+                    <button
+                      key={rad}
+                      type="button"
+                      aria-pressed={remix.radiusPreset === rad}
+                      onClick={() =>
+                        setRemix((prev) => ({
+                          ...prev,
+                          radiusPreset: rad as RadiusPreset | "original",
+                        }))
+                      }
+                      className={`min-h-[44px] rounded-[10px] border px-2 text-xs font-medium transition-colors md:min-h-[36px] ${
+                        remix.radiusPreset === rad
+                          ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
 
-          {/* Typography Pairing */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="remix-font-select"
-              className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
-            >
-              {dict.detail.remixFontLabel}
-            </label>
-            <select
-              id="remix-font-select"
-              value={remix.fontPairingId}
-              onChange={(e) =>
-                setRemix((prev) => ({ ...prev, fontPairingId: e.target.value }))
-              }
-              className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
-            >
-              {FONT_PAIRINGS.map((fp) => (
-                <option
-                  key={fp.id}
-                  value={fp.id}
-                  className="bg-[var(--surface)] text-[var(--ink)]"
-                >
-                  {fp.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Corner Geometry */}
-          <div className="space-y-1.5">
-            <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {dict.detail.remixRadiusLabel}
-            </div>
-            <div
-              className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
-              role="group"
-              aria-label={dict.detail.remixRadiusLabel}
-            >
-              {(["original", "sharp", "balanced", "soft"] as const).map((rad) => {
-                const label =
-                  rad === "original"
-                    ? "Spec"
-                    : rad === "sharp"
-                      ? dict.detail.remixRadiusSharp
-                      : rad === "balanced"
-                        ? dict.detail.remixRadiusBalanced
-                        : dict.detail.remixRadiusSoft;
-                return (
+            {/* Surface Polarity */}
+            <div className="space-y-1.5">
+              <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                {dict.detail.remixModeLabel}
+              </div>
+              <div
+                className="grid grid-cols-2 gap-1.5"
+                role="group"
+                aria-label={dict.detail.remixModeLabel}
+              >
+                {(["default", "inverted"] as const).map((pol) => (
                   <button
-                    key={rad}
+                    key={pol}
                     type="button"
-                    aria-pressed={remix.radiusPreset === rad}
-                    onClick={() =>
-                      setRemix((prev) => ({
-                        ...prev,
-                        radiusPreset: rad as RadiusPreset | "original",
-                      }))
-                    }
-                    className={`min-h-[44px] rounded-[10px] border px-2 text-xs font-medium transition-colors md:min-h-[36px] ${
-                      remix.radiusPreset === rad
+                    aria-pressed={remix.polarity === pol}
+                    onClick={() => handlePolarityChange(pol)}
+                    className={`min-h-[44px] rounded-[10px] border text-xs font-medium transition-colors md:min-h-[36px] ${
+                      remix.polarity === pol
                         ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                         : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    {label}
+                    {pol === "default"
+                      ? dict.detail.remixModeDefault
+                      : dict.detail.remixModeInvert}
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Surface Polarity */}
-          <div className="space-y-1.5">
-            <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {dict.detail.remixModeLabel}
-            </div>
-            <div
-              className="grid grid-cols-2 gap-1.5"
-              role="group"
-              aria-label={dict.detail.remixModeLabel}
-            >
-              {(["default", "inverted"] as const).map((pol) => (
-                <button
-                  key={pol}
-                  type="button"
-                  aria-pressed={remix.polarity === pol}
-                  onClick={() => handlePolarityChange(pol)}
-                  className={`min-h-[44px] rounded-[10px] border text-xs font-medium transition-colors md:min-h-[36px] ${
-                    remix.polarity === pol
-                      ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                      : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {pol === "default"
-                    ? dict.detail.remixModeDefault
-                    : dict.detail.remixModeInvert}
-                </button>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </aside>
       </div>
 
       {/* Lower Workbench Tabs: Export & .md Files | Design DNA X-Ray | Section Prompts */}
-      <section className="space-y-5">
+      <section ref={exportSectionRef} className="space-y-5 scroll-mt-24">
         <div
           className="inline-flex max-w-full flex-wrap gap-1 rounded-[14px] border border-[var(--glass-surface-border)] bg-[var(--glass-surface-bg)] p-1.5"
           role="tablist"
-          aria-label="Design workbench views"
+          aria-label={dict.detail.exportTitle}
         >
           {(
             [
@@ -963,8 +1306,52 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             id="workbench-panel-export"
             role="tabpanel"
             aria-labelledby="workbench-tab-export"
-            className="glass-surface space-y-4 rounded-[18px] p-5 sm:p-6"
+            className="glass-surface space-y-5 rounded-[18px] p-5 sm:p-6"
           >
+            {/* 1 Prominent Intent Switch: Start Fresh | Existing App */}
+            <div className="space-y-2 rounded-[14px] border border-[var(--hairline-strong)] bg-[var(--bg)]/45 p-3.5 sm:p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <span className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    {dict.detail.exportAdoptLabel}
+                  </span>
+                  <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                    {adoptionMode === "greenfield"
+                      ? dict.detail.intentStartFreshHint
+                      : dict.detail.intentExistingAppHint}
+                  </p>
+                </div>
+
+                <div
+                  className="inline-flex shrink-0 items-center gap-1 rounded-[12px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
+                  role="group"
+                  aria-label={dict.detail.exportAdoptLabel}
+                >
+                  {(
+                    [
+                      { id: "greenfield", label: dict.detail.intentStartFresh },
+                      { id: "existing", label: dict.detail.intentExistingApp },
+                    ] as const
+                  ).map((modeOption) => (
+                    <button
+                      key={modeOption.id}
+                      type="button"
+                      aria-pressed={adoptionMode === modeOption.id}
+                      onClick={() => handleAdoptionModeChange(modeOption.id)}
+                      className={`font-spec min-h-[44px] rounded-[9px] px-4 text-xs font-medium transition-colors md:min-h-[34px] ${
+                        adoptionMode === modeOption.id
+                          ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      {modeOption.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Axis 1: Rule / Prompt Format (6 formats) + Target Stack */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -985,7 +1372,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                       key={f.id}
                       type="button"
                       aria-pressed={format === f.id}
-                      onClick={() => setFormat(f.id)}
+                      onClick={() => {
+                        setFormat(f.id);
+                        setHasPickedFormat(true);
+                      }}
                       className={`font-spec min-h-[44px] rounded-[10px] border px-3 text-xs font-medium transition-colors md:min-h-[36px] ${
                         format === f.id
                           ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
@@ -1024,38 +1414,46 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
-            {/* Project Context & Token Output Controls */}
-            <div className="grid gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px]">
-              <div className="space-y-1.5">
-                <span className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  {dict.detail.exportAdoptLabel}
-                </span>
-                <div
-                  className="inline-flex flex-wrap gap-1.5"
-                  role="group"
-                  aria-label={dict.detail.exportAdoptLabel}
-                >
-                  {(
-                    [
-                      { id: "greenfield", label: dict.detail.exportAdoptNew },
-                      { id: "existing", label: dict.detail.exportAdoptExisting },
-                    ] as const
-                  ).map((modeOption) => (
+            {/* Axis 2: Token Output */}
+            <div className="grid gap-3 pt-1 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {resolvedTokenFormat !== "none" && (
+                  <>
                     <button
-                      key={modeOption.id}
                       type="button"
-                      aria-pressed={adoptionMode === modeOption.id}
-                      onClick={() => handleAdoptionModeChange(modeOption.id)}
-                      className={`font-spec min-h-[44px] rounded-[10px] border px-3.5 text-xs font-medium transition-colors md:min-h-[36px] ${
-                        adoptionMode === modeOption.id
-                          ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                          : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                      onClick={() => void copyText("tokens-main", compiledTokens)}
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
+                        adoptionMode === "existing"
+                          ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
+                          : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
                       }`}
                     >
-                      {modeOption.label}
+                      {copiedId === "tokens-main" ? (
+                        <CheckIcon size={15} />
+                      ) : (
+                        <CopyIcon size={15} />
+                      )}
+                      <span>
+                        {copiedId === "tokens-main"
+                          ? dict.catalog.copied
+                          : `${dict.detail.copyTokens} (${tokenFilename})`}
+                      </span>
                     </button>
-                  ))}
-                </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerDownload(tokenFilename, compiledTokens)
+                      }
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                    >
+                      <DownloadIcon size={15} />
+                      <span>
+                        {dict.detail.downloadTokens} ({tokenFilename})
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -1073,7 +1471,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   }
                   className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[38px]"
                 >
-                  <option value="auto" className="bg-[var(--surface)] text-[var(--ink)]">
+                  <option
+                    value="auto"
+                    className="bg-[var(--surface)] text-[var(--ink)]"
+                  >
                     {dict.detail.exportTokenAuto}
                   </option>
                   {TOKEN_FORMATS.map((tf) => (
@@ -1089,13 +1490,17 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
-            {/* Direct Export Actions */}
+            {/* Rule / Prompt & HTML Export Actions */}
             <div className="flex flex-wrap items-center gap-2.5 border-y border-[var(--hairline)] py-3.5">
               <button
                 type="button"
                 disabled={!compiled.content}
                 onClick={() => void copyText("compiled-main", compiled.content)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--primary-pill-bg)] px-5 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
+                className={`inline-flex min-h-[44px] items-center gap-2 px-5 text-xs transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px] ${
+                  adoptionMode === "greenfield"
+                    ? "rounded-full bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
+                    : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                }`}
               >
                 {copiedId === "compiled-main" ? (
                   <CheckIcon size={15} />
@@ -1119,7 +1524,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               >
                 <DownloadIcon size={15} />
                 <span>
-                  {dict.detail.downloadFile}{compiled.filename ? ` (${compiled.filename})` : ""}
+                  {dict.detail.downloadFile}
+                  {compiled.filename ? ` (${compiled.filename})` : ""}
                 </span>
               </button>
 
@@ -1147,9 +1553,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 <button
                   type="button"
                   onClick={() => setDownloadError(null)}
-                  className="font-spec underline underline-offset-4"
+                  className="font-spec min-h-[44px] px-2 underline underline-offset-4 md:min-h-[32px]"
                 >
-                  Dismiss
+                  {dict.detail.dismissLabel}
                 </button>
               </div>
             )}
@@ -1158,12 +1564,12 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <div className="space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  CLI Quick Install ({dict.detail.cliLabel})
+                  {dict.detail.cliLabel}
                 </div>
                 <div
                   className="inline-flex gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
                   role="group"
-                  aria-label="CLI runner"
+                  aria-label={dict.detail.cliLabel}
                 >
                   {(
                     [
@@ -1177,7 +1583,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                       type="button"
                       aria-pressed={cliRunner === runner.id}
                       onClick={() => setCliRunner(runner.id)}
-                      className={`font-spec min-h-[30px] rounded-[6px] px-2.5 text-[11px] font-medium transition-colors ${
+                      className={`font-spec min-h-[36px] rounded-[6px] px-2.5 text-[11px] font-medium transition-colors md:min-h-[30px] ${
                         cliRunner === runner.id
                           ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
                           : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -1196,10 +1602,22 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 <button
                   type="button"
                   onClick={() => void copyText("cli-cmd", cliCommand)}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
+                    adoptionMode === "existing"
+                      ? "rounded-full bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
+                      : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                  }`}
                 >
-                  {copiedId === "cli-cmd" ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                  <span>{copiedId === "cli-cmd" ? dict.catalog.copied : "Copy CLI"}</span>
+                  {copiedId === "cli-cmd" ? (
+                    <CheckIcon size={14} />
+                  ) : (
+                    <CopyIcon size={14} />
+                  )}
+                  <span>
+                    {copiedId === "cli-cmd"
+                      ? dict.catalog.copied
+                      : dict.detail.copyCli}
+                  </span>
                 </button>
               </div>
 
@@ -1208,9 +1626,45 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
+            {/* Output Preview Switcher (Rule vs Tokens) */}
+            {tokenFilename && (
+              <div
+                className="inline-flex gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
+                role="group"
+                aria-label={dict.detail.exportTitle}
+              >
+                <button
+                  type="button"
+                  aria-pressed={outputPreviewTab === "rule"}
+                  onClick={() => setOutputPreviewTab("rule")}
+                  className={`font-spec min-h-[36px] rounded-[7px] px-3 text-xs font-medium transition-colors md:min-h-[30px] ${
+                    outputPreviewTab === "rule"
+                      ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {compiled.filename}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={outputPreviewTab === "tokens"}
+                  onClick={() => setOutputPreviewTab("tokens")}
+                  className={`font-spec min-h-[36px] rounded-[7px] px-3 text-xs font-medium transition-colors md:min-h-[30px] ${
+                    outputPreviewTab === "tokens"
+                      ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {tokenFilename}
+                </button>
+              </div>
+            )}
+
             {/* Full Compiled Output */}
             <pre className="font-spec max-h-[440px] overflow-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/70 p-4 text-xs leading-relaxed text-[var(--ink)]">
-              {compiled.content || "// Token file disabled (None). Select a token format above to preview."}
+              {outputPreviewTab === "tokens" && compiledTokens
+                ? compiledTokens
+                : compiled.content}
             </pre>
           </div>
         )}
@@ -1280,19 +1734,45 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         )}
       </section>
 
-      {/* Fullscreen Sandbox Modal */}
+      {/* Fullscreen Sandbox Modal with Focus Trap, Scroll Lock & Viewport Switcher */}
       {fullscreen && (
         <div
+          ref={fullscreenModalRef}
           className="fixed inset-0 z-50 flex flex-col bg-[var(--bg)]"
           role="dialog"
           aria-modal="true"
-          aria-label={`${design.meta.title} fullscreen preview`}
+          aria-label={`${design.meta.title} (${dict.detail.fullscreen})`}
         >
           <div className="glass-popover flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-2.5">
             <span className="text-sm font-semibold text-[var(--ink)]">
               {resolved.brandName} ({design.meta.title})
             </span>
-            <div className="flex items-center gap-2">
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
+                role="group"
+                aria-label={viewportGroupLabel}
+              >
+                {viewportOptions.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={viewport === id}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setViewport(id)}
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-[7px] transition-colors md:h-8 md:w-8 ${
+                      viewport === id
+                        ? "bg-[var(--primary-pill-bg)] text-[var(--primary-pill-ink)]"
+                        : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    <Icon size={16} />
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={handleReplay}
@@ -1315,7 +1795,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
           </div>
 
-          <div className="relative flex-1 bg-[var(--surface)]">
+          <div
+            className={`relative flex-1 overflow-auto bg-[var(--surface)] ${
+              viewport === "desktop" ? "" : "flex justify-center p-4 sm:p-6"
+            }`}
+          >
             {!fullscreenLoaded && (
               <div
                 role="status"
@@ -1330,15 +1814,22 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             <iframe
               ref={fullscreenIframeRef}
               src={previewSrc}
-              title={`${design.meta.title} fullscreen sandbox`}
+              title={`${design.meta.title} (${dict.detail.fullscreen})`}
               sandbox="allow-scripts"
-              width={1440}
+              allow="clipboard-write"
+              width={viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1440}
               height={900}
               onLoad={() => {
                 setFullscreenLoaded(true);
                 pushRemixToIframe(fullscreenIframeRef.current);
               }}
-              className="h-full w-full border-0"
+              className={
+                viewport === "desktop"
+                  ? "h-full w-full border-0"
+                  : viewport === "tablet"
+                    ? "h-full w-full max-w-[768px] rounded-[12px] border border-[var(--hairline)] shadow-2xl"
+                    : "h-full w-full max-w-[390px] rounded-[12px] border border-[var(--hairline)] shadow-2xl"
+              }
             />
           </div>
         </div>
