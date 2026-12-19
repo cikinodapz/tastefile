@@ -70,7 +70,7 @@ export function ShowcaseRail({
   if (designs.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <section className="mx-auto max-w-[1320px] overflow-x-clip px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h2 className="font-display text-[clamp(1.35rem,2.2vw,1.85rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">

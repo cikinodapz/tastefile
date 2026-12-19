@@ -101,7 +101,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   };
 
   return (
-    <section className="relative mx-auto max-w-[1320px] px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12 lg:px-8">
+    <section className="relative mx-auto max-w-[1320px] overflow-x-clip px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12 lg:px-8">
       {/* Subtle specimen-tinted radial aura centered behind the hero */}
       <div
         aria-hidden="true"
@@ -218,7 +218,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
         <div key={active.meta.slug} className="animate-tf-specimen grid md:grid-cols-[1.08fr_0.92fr]">
           {/* Live specimen miniature rendered with exact tokens */}
           <div
-            className="flex flex-col justify-between gap-5 border-b border-[var(--hairline)] p-5 transition-colors duration-300 sm:p-6 md:border-r md:border-b-0"
+            className="flex min-w-0 flex-col justify-between gap-5 border-b border-[var(--hairline)] p-5 transition-colors duration-300 sm:p-6 md:border-r md:border-b-0"
             style={{
               backgroundColor: colors.bg,
               color: colors.ink,
@@ -226,7 +226,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
             }}
           >
             <div
-              className="flex items-center justify-between gap-3 border-b pb-3"
+              className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"
               style={{ borderColor: colors.border }}
             >
               <span
@@ -359,7 +359,7 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
           </div>
 
           {/* Synchronized frosted DESIGN.md token pane */}
-          <div className="flex flex-col justify-between gap-3 p-5 sm:p-6">
+          <div className="flex min-w-0 flex-col justify-between gap-3 p-5 sm:p-6">
             <div>
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <span className="font-spec text-xs font-medium text-[var(--ink)]">

@@ -40,15 +40,15 @@
   --glass-tile-hover: rgba(255, 255, 255, 0.125);
   --glass-tile-border: rgba(255, 255, 255, 0.14);
 
-  --glass-pill-bg: rgba(24, 34, 39, 0.46);
-  --glass-pill-border: rgba(255, 255, 255, 0.18);
-  --glass-pill-inset: rgba(255, 255, 255, 0.22);
+  --glass-pill-bg: rgba(14, 22, 26, 0.9);
+  --glass-pill-border: rgba(255, 255, 255, 0.2);
+  --glass-pill-inset: rgba(255, 255, 255, 0.24);
 
-  --glass-popover-bg: rgba(24, 35, 41, 0.72);
+  --glass-popover-bg: rgba(18, 28, 33, 0.94);
   --glass-popover-border: rgba(255, 255, 255, 0.2);
   --glass-popover-inset: rgba(255, 255, 255, 0.22);
 
-  --nav-glass-bg: rgba(24, 34, 39, 0.46);
+  --nav-glass-bg: rgba(14, 22, 26, 0.9);
   --nav-glass-border: rgba(255, 255, 255, 0.18);
   --nav-glass-ink: #d6e2e6;
   --nav-active-bg: #f5f7f8;
@@ -102,15 +102,15 @@
   --glass-tile-hover: rgba(255, 255, 255, 0.8);
   --glass-tile-border: rgba(15, 23, 26, 0.11);
 
-  --glass-pill-bg: rgba(255, 255, 255, 0.72);
-  --glass-pill-border: rgba(15, 23, 26, 0.13);
-  --glass-pill-inset: rgba(255, 255, 255, 0.9);
+  --glass-pill-bg: rgba(248, 251, 252, 0.9);
+  --glass-pill-border: rgba(15, 23, 26, 0.15);
+  --glass-pill-inset: rgba(255, 255, 255, 0.95);
 
-  --glass-popover-bg: rgba(248, 251, 252, 0.88);
+  --glass-popover-bg: rgba(248, 251, 252, 0.94);
   --glass-popover-border: rgba(15, 23, 26, 0.14);
   --glass-popover-inset: rgba(255, 255, 255, 0.92);
 
-  --nav-glass-bg: rgba(255, 255, 255, 0.72);
+  --nav-glass-bg: rgba(248, 251, 252, 0.9);
   --nav-glass-border: rgba(15, 23, 26, 0.13);
   --nav-glass-ink: #344348;
   --nav-active-bg: #0f171a;
@@ -225,8 +225,8 @@
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.36),
     inset 0 1px 0 var(--glass-surface-inset);
-  backdrop-filter: blur(26px) saturate(1.45);
   -webkit-backdrop-filter: blur(26px) saturate(1.45);
+  backdrop-filter: blur(26px) saturate(1.45);
 }
 
 [data-theme="light"] .glass-surface {
@@ -238,8 +238,8 @@
 .glass-tile {
   background-color: var(--glass-tile-bg);
   border: 1px solid var(--glass-tile-border);
-  backdrop-filter: blur(18px) saturate(1.35);
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  backdrop-filter: blur(18px) saturate(1.35);
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
@@ -322,8 +322,8 @@
   box-shadow:
     var(--shadow-nav),
     inset 0 1px 0 var(--glass-pill-inset);
-  backdrop-filter: blur(28px) saturate(1.55);
   -webkit-backdrop-filter: blur(28px) saturate(1.55);
+  backdrop-filter: blur(28px) saturate(1.55);
 }
 
 .glass-popover {
@@ -332,8 +332,8 @@
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.5),
     inset 0 1px 0 var(--glass-popover-inset);
-  backdrop-filter: blur(34px) saturate(1.6);
   -webkit-backdrop-filter: blur(34px) saturate(1.6);
+  backdrop-filter: blur(34px) saturate(1.6);
 }
 
 [data-theme="light"] .glass-popover {

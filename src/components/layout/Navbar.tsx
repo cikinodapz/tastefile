@@ -327,8 +327,8 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
         className="sticky top-0 z-40 border-b border-[var(--hairline)] md:hidden"
         style={{
           backgroundColor: "var(--glass-pill-bg)",
-          backdropFilter: "blur(24px) saturate(1.45)",
           WebkitBackdropFilter: "blur(24px) saturate(1.45)",
+          backdropFilter: "blur(24px) saturate(1.45)",
         }}
       >
         <div className="flex min-h-[60px] items-center justify-between gap-2 px-4">

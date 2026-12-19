@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { DesignRecord } from "@/lib/registry/schema";
@@ -1986,13 +1987,13 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
             {/* CLI Quick Install One-Liner + Pre-Install File Preview */}
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-              <div className="space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
+              <div className="min-w-0 space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     {dict.detail.cliLabel}
                   </div>
                   <div
-                    className="inline-flex gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
+                    className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
                     role="group"
                     aria-label={dict.detail.cliLabel}
                   >
@@ -2020,8 +2021,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <code className="font-spec block min-w-0 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <code className="font-spec block max-w-full min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">
                     {cliCommand}
                   </code>
                   <button
@@ -2052,7 +2053,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
 
               {/* Pre-Install File Preview + Starter Pack Download */}
-              <div className="space-y-3 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
+              <div className="min-w-0 space-y-3 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
@@ -2217,14 +2218,16 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       </section>
 
       {/* Fullscreen Sandbox Modal with Focus Trap, Scroll Lock & Viewport Switcher */}
-      {fullscreen && (
-        <div
-          ref={fullscreenModalRef}
-          className="fixed inset-0 z-50 flex flex-col bg-[var(--bg)]"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${design.meta.title} (${dict.detail.fullscreen})`}
-        >
+      {fullscreen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={fullscreenModalRef}
+            className="fixed inset-0 z-[80] flex flex-col bg-[var(--bg)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${design.meta.title} (${dict.detail.fullscreen})`}
+          >
           <div className="glass-popover flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-2.5">
             <span className="text-sm font-semibold text-[var(--ink)]">
               {resolved.brandName} ({design.meta.title})
@@ -2318,8 +2321,9 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               }
             />
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
