@@ -355,7 +355,7 @@ function computePolarityPalette(
   const danger = ensureStatus(isDark ? "#f87171" : "#991b1b");
   const info = ensureStatus(isDark ? "#60a5fa" : "#1e40af");
 
-  const accentHover = mixHex(base.accent, isDark ? "#ffffff" : "#000000", 0.14);
+  const accentHover = mixHex(base.accent, isDark ? "#ffffff" : "#000000", 0.86);
   const accentSoft = mixHex(base.accent, base.surface, isDark ? 0.18 : 0.11);
   const surfaceHover = mixHex(base.ink, base.surface, isDark ? 0.08 : 0.04);
   const focusRing =
@@ -1354,7 +1354,7 @@ export function compileDesignExport(
   }
 
   const interpolatedDesignMd = interpolateTemplate(
-    design.designMd,
+    design.designMd.replace(/\r\n/g, "\n"),
     resolved,
     stackObj.guidance
   );
@@ -1773,7 +1773,7 @@ export function compileScreenPrompt(
     `Build a production UI screen for ${stripEmDashes(resolved.brandName)} using the ${stripEmDashes(design.meta.title)} visual system.`;
 
   const interpolatedDesignMd = interpolateTemplate(
-    design.designMd,
+    design.designMd.replace(/\r\n/g, "\n"),
     resolved,
     stackObj.guidance
   );

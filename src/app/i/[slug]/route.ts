@@ -303,6 +303,9 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
       fs.mkdirSync(path.dirname(absTok), { recursive: true });
       fs.writeFileSync(absTok, tokContent, "utf8");
       console.log("  [write] " + tokRel);
+      if (tokenFmt === "shadcn-css" || tokenFmt === "tailwind-v4") {
+        console.log('  [next]  Add @import "./' + path.basename(tokRel) + '"; after @import "tailwindcss"; in your globals.css');
+      }
     }
   }
 
@@ -515,6 +518,9 @@ if [ "$TOK_FMT" != "none" ]; then
   mkdir -p "$(dirname "$TOK_OUT")"
   curl -fsSL "$ORIGIN/api/designs/$SLUG/raw?format=css-tokens&$QS" -o "$TOK_OUT"
   echo "  [write] $TOK_OUT"
+  if [ "$TOK_FMT" = "shadcn-css" ] || [ "$TOK_FMT" = "tailwind-v4" ]; then
+    echo "  [next]  Add @import \\"./$(basename "$TOK_OUT")\\"; after @import \\"tailwindcss\\"; in your globals.css"
+  fi
 fi
 
 echo "Done! Zero extra dependencies installed."
@@ -719,6 +725,10 @@ if ($TokFmt -ne "none") {
   $tokContent = Fetch-RawText "$Origin/api/designs/$Slug/raw?format=css-tokens&$Qs"
   Write-Utf8NoBom $TokOut $tokContent
   Write-Host "  [write] $TokOut"
+  if ($TokFmt -eq "shadcn-css" -or $TokFmt -eq "tailwind-v4") {
+    $tokBase = [System.IO.Path]::GetFileName($TokOut)
+    Write-Host "  [next]  Add @import \`"./$tokBase\`"; after @import \`"tailwindcss\`"; in your globals.css"
+  }
 }
 
 Write-Host "Done! Zero extra dependencies installed."

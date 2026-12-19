@@ -740,7 +740,7 @@ function computePolarityPaletteLocal(base, mode) {
   const danger = ensureStatus(isDark ? "#f87171" : "#991b1b");
   const info = ensureStatus(isDark ? "#60a5fa" : "#1e40af");
 
-  const accentHover = mixHexLocal(base.accent, isDark ? "#ffffff" : "#000000", 0.14);
+  const accentHover = mixHexLocal(base.accent, isDark ? "#ffffff" : "#000000", 0.86);
   const accentSoft = mixHexLocal(base.accent, base.surface, isDark ? 0.18 : 0.11);
   const surfaceHover = mixHexLocal(base.ink, base.surface, isDark ? 0.08 : 0.04);
   const focusRing =
