@@ -191,6 +191,39 @@ export const en = {
     bookmarkSaved: "Saved",
     shareLink: "Copy URL",
     urlCopied: "Link Copied",
+    previewModeLabel: "Preview view mode",
+    previewModePage: "Page View",
+    previewModeUiKit: "UI Kit View",
+    tokenQuickPickLabel: "Quick token preset",
+    shadcnRecommendedHint: "Recommended for shadcn/ui & Tailwind apps",
+    downloadBundle: "Download Starter Pack (.zip)",
+    downloadingBundle: "Preparing ZIP...",
+    bundleQuickCta: "Starter Pack .zip",
+    packPreviewTitle: "Pre-Install File Preview",
+    packPreviewSubtitle:
+      "Exact files included in the CLI installer and Starter Pack ZIP:",
+    packFilesCountLabel: "files",
+    screenComposerTitle: "Apply to My Screen",
+    screenComposerHint:
+      "Describe the screen you are building to compile a focused, token-accurate agent prompt.",
+    screenComposerInputLabel: "Target screen or feature",
+    screenComposerPlaceholder:
+      "e.g. Billing settings with usage table and upgrade modal",
+    screenComposerCopy: "Copy Screen Prompt",
+    screenComposerToggleShow: "Preview Prompt",
+    screenComposerToggleHide: "Hide Preview",
+    screenPresetBilling: "Billing Settings",
+    screenPresetBillingGoal:
+      "Billing settings page with current plan summary, usage quota table, invoice history, and plan upgrade modal",
+    screenPresetAuth: "Auth & Onboarding",
+    screenPresetAuthGoal:
+      "Sign-in and workspace onboarding flow with email validation, passkey option, and clear inline error states",
+    screenPresetTable: "Data Table & Filters",
+    screenPresetTableGoal:
+      "Filterable data table screen with search bar, status filter chips, multi-row selection, and empty state",
+    screenPresetProfile: "Settings Profile",
+    screenPresetProfileGoal:
+      "Account settings profile page with form validation, notification preferences, API token list, and save confirmation",
   },
   licensePage: {
     title: "Open Usage and License",
@@ -365,6 +398,32 @@ export type Dictionary = {
     bookmarkSaved: string;
     shareLink: string;
     urlCopied: string;
+    previewModeLabel: string;
+    previewModePage: string;
+    previewModeUiKit: string;
+    tokenQuickPickLabel: string;
+    shadcnRecommendedHint: string;
+    downloadBundle: string;
+    downloadingBundle: string;
+    bundleQuickCta: string;
+    packPreviewTitle: string;
+    packPreviewSubtitle: string;
+    packFilesCountLabel: string;
+    screenComposerTitle: string;
+    screenComposerHint: string;
+    screenComposerInputLabel: string;
+    screenComposerPlaceholder: string;
+    screenComposerCopy: string;
+    screenComposerToggleShow: string;
+    screenComposerToggleHide: string;
+    screenPresetBilling: string;
+    screenPresetBillingGoal: string;
+    screenPresetAuth: string;
+    screenPresetAuthGoal: string;
+    screenPresetTable: string;
+    screenPresetTableGoal: string;
+    screenPresetProfile: string;
+    screenPresetProfileGoal: string;
   };
   licensePage: {
     title: string;

@@ -193,6 +193,39 @@ export const id: Dictionary = {
     bookmarkSaved: "Tersimpan",
     shareLink: "Salin URL",
     urlCopied: "Tautan Tersalin",
+    previewModeLabel: "Mode tampilan pratinjau",
+    previewModePage: "Tampilan Halaman",
+    previewModeUiKit: "Tampilan UI Kit",
+    tokenQuickPickLabel: "Preset token cepat",
+    shadcnRecommendedHint: "Direkomendasikan untuk proyek shadcn/ui & Tailwind",
+    downloadBundle: "Unduh Starter Pack (.zip)",
+    downloadingBundle: "Menyiapkan ZIP...",
+    bundleQuickCta: "Starter Pack .zip",
+    packPreviewTitle: "Pratinjau File Sebelum Install",
+    packPreviewSubtitle:
+      "Daftar file yang ditulis oleh CLI installer dan Starter Pack ZIP:",
+    packFilesCountLabel: "file",
+    screenComposerTitle: "Terapkan ke Layar Saya",
+    screenComposerHint:
+      "Jelaskan layar yang sedang kamu bangun untuk menyusun prompt agent yang ringkas dan akurat.",
+    screenComposerInputLabel: "Target layar atau fitur",
+    screenComposerPlaceholder:
+      "contoh: Pengaturan billing dengan tabel pemakaian dan modal upgrade",
+    screenComposerCopy: "Salin Prompt Layar",
+    screenComposerToggleShow: "Lihat Prompt",
+    screenComposerToggleHide: "Sembunyikan",
+    screenPresetBilling: "Pengaturan Billing",
+    screenPresetBillingGoal:
+      "Halaman pengaturan billing dengan ringkasan paket aktif, tabel kuota pemakaian, riwayat tagihan, dan modal upgrade paket",
+    screenPresetAuth: "Auth & Onboarding",
+    screenPresetAuthGoal:
+      "Alur masuk dan onboarding workspace dengan validasi email, opsi passkey, dan pesan error inline yang jelas",
+    screenPresetTable: "Tabel Data & Filter",
+    screenPresetTableGoal:
+      "Layar tabel data dengan kolom pencarian, filter status, seleksi banyak baris, dan tampilan kosong",
+    screenPresetProfile: "Profil Pengaturan",
+    screenPresetProfileGoal:
+      "Halaman pengaturan profil akun dengan validasi formulir, preferensi notifikasi, daftar token API, dan konfirmasi simpan",
   },
   licensePage: {
     title: "Lisensi dan Penggunaan Terbuka",

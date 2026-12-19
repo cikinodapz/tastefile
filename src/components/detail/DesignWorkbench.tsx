@@ -35,16 +35,20 @@ import {
   AGENT_FORMATS,
   TARGET_STACKS,
   TOKEN_FORMATS,
+  buildStarterPackManifest,
   compileDesignExport,
+  compileScreenPrompt,
   compileSectionPrompt,
   compileTokenFile,
   getTokenFilename,
   resolveTokenFormatForStack,
   type AdoptionMode,
   type AgentFormat,
+  type StarterPackFile,
   type TargetStack,
   type TokenFormat,
 } from "@/lib/compiler";
+import { buildUiKitPreviewHtml } from "@/lib/uikit-preview";
 import { useTastefileUi } from "@/components/layout/ThemeProvider";
 import { DesignDnaXray } from "./DesignDnaXray";
 import {
@@ -67,8 +71,14 @@ interface DesignWorkbenchProps {
 }
 
 type ViewportMode = "desktop" | "tablet" | "mobile";
+type PreviewMode = "page" | "uikit";
 type LowerTab = "export" | "dna" | "sections";
 type OutputPreviewTab = "rule" | "tokens";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
 
 function WorkbenchUrlSync({
   onInitialParams,
@@ -93,12 +103,14 @@ function buildWorkbenchParams({
   format,
   stack,
   tokenFormat,
+  previewMode,
 }: {
   remix: RemixState;
   adoptionMode: AdoptionMode;
   format: AgentFormat;
   stack: TargetStack;
   tokenFormat: TokenFormat | "auto";
+  previewMode: PreviewMode;
 }): URLSearchParams {
   const params = new URLSearchParams();
   if (remix.accentHex) {
@@ -130,6 +142,9 @@ function buildWorkbenchParams({
   if (tokenFormat !== "auto") {
     params.set("token", tokenFormat);
   }
+  if (previewMode === "uikit") {
+    params.set("view", "uikit");
+  }
   return params;
 }
 
@@ -143,6 +158,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   const fullscreenCloseRef = useRef<HTMLButtonElement>(null);
 
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("page");
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
@@ -160,7 +176,10 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     useState<OutputPreviewTab>("rule");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
+  const [downloadingBundle, setDownloadingBundle] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [screenGoal, setScreenGoal] = useState("");
+  const [screenPreviewOpen, setScreenPreviewOpen] = useState(true);
   const [cliOrigin, setCliOrigin] = useState("http://localhost:3000");
   const [urlHydrated, setUrlHydrated] = useState(false);
 
@@ -178,6 +197,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     const rawFormat = params.get("format");
     const rawStack = params.get("stack");
     const rawToken = params.get("token");
+    const rawView = params.get("view");
 
     setRemix((prev) => ({
       accentHex:
@@ -219,6 +239,12 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       setTokenFormat(rawToken as TokenFormat);
     }
 
+    if (rawView === "uikit" || rawView === "page") {
+      setPreviewMode(rawView);
+    } else if (nextAdopt === "existing") {
+      setPreviewMode("uikit");
+    }
+
     setUrlHydrated(true);
   }, []);
 
@@ -230,6 +256,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       format,
       stack,
       tokenFormat,
+      previewMode,
     });
     const qs = params.toString();
     const nextUrl = qs
@@ -239,7 +266,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [adoptionMode, format, remix, stack, tokenFormat, urlHydrated]);
+  }, [adoptionMode, format, previewMode, remix, stack, tokenFormat, urlHydrated]);
 
   const { bookmarks, toggleBookmark } = useTastefileUi();
   const isSaved = bookmarks.includes(design.meta.slug);
@@ -363,6 +390,68 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     return getTokenFilename(design.meta.slug, resolvedTokenFormat);
   }, [design.meta.slug, resolvedTokenFormat]);
 
+  const packManifest: StarterPackFile[] = useMemo(
+    () =>
+      buildStarterPackManifest(design, format, stack, remix, {
+        adoptionMode,
+        tokenFormat: resolvedTokenFormat,
+      }),
+    [adoptionMode, design, format, remix, resolvedTokenFormat, stack]
+  );
+
+  const packTotalBytes = useMemo(
+    () => packManifest.reduce((sum, file) => sum + file.bytes, 0),
+    [packManifest]
+  );
+
+  const compiledScreenPrompt = useMemo(
+    () => compileScreenPrompt(design, remix, screenGoal, stack, adoptionMode),
+    [adoptionMode, design, remix, screenGoal, stack]
+  );
+
+  const quickTokenFormats = useMemo(
+    () =>
+      TOKEN_FORMATS.filter((tf) =>
+        ["shadcn-css", "tailwind-v4", "css-vars"].includes(tf.id)
+      ),
+    []
+  );
+
+  const screenPresets = useMemo(
+    () => [
+      {
+        id: "billing",
+        label: dict.detail.screenPresetBilling,
+        goal: dict.detail.screenPresetBillingGoal,
+      },
+      {
+        id: "auth",
+        label: dict.detail.screenPresetAuth,
+        goal: dict.detail.screenPresetAuthGoal,
+      },
+      {
+        id: "table",
+        label: dict.detail.screenPresetTable,
+        goal: dict.detail.screenPresetTableGoal,
+      },
+      {
+        id: "profile",
+        label: dict.detail.screenPresetProfile,
+        goal: dict.detail.screenPresetProfileGoal,
+      },
+    ],
+    [
+      dict.detail.screenPresetAuth,
+      dict.detail.screenPresetAuthGoal,
+      dict.detail.screenPresetBilling,
+      dict.detail.screenPresetBillingGoal,
+      dict.detail.screenPresetProfile,
+      dict.detail.screenPresetProfileGoal,
+      dict.detail.screenPresetTable,
+      dict.detail.screenPresetTableGoal,
+    ]
+  );
+
   useEffect(() => {
     if (resolvedTokenFormat === "none" && outputPreviewTab === "tokens") {
       setOutputPreviewTab("rule");
@@ -371,6 +460,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
   const handleAdoptionModeChange = (nextMode: AdoptionMode) => {
     setAdoptionMode(nextMode);
+    setPreviewMode(nextMode === "existing" ? "uikit" : "page");
     if (nextMode === "existing" && stack === "nextjs-tailwind") {
       setStack("agnostic");
     } else if (nextMode === "greenfield" && stack === "agnostic") {
@@ -378,6 +468,15 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     }
     if (!hasPickedFormat) {
       setFormat("design-md");
+    }
+  };
+
+  const handlePreviewModeChange = (nextView: PreviewMode) => {
+    if (nextView === previewMode) return;
+    setPreviewMode(nextView);
+    setIframeLoaded(false);
+    if (fullscreen) {
+      setFullscreenLoaded(false);
     }
   };
 
@@ -495,9 +594,18 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
   const previewSrc = `/api/designs/${design.meta.slug}/preview`;
 
+  const uiKitHtml = useMemo(
+    () =>
+      buildUiKitPreviewHtml(
+        design,
+        resolveRemixTokens(design.tokens, DEFAULT_REMIX_STATE, design.meta.title)
+      ),
+    [design]
+  );
+
   useEffect(() => {
     setIframeLoaded(false);
-  }, [previewSrc]);
+  }, [previewSrc, previewMode]);
 
   useEffect(() => {
     const el = viewportWrapRef.current;
@@ -673,6 +781,50 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     }
   };
 
+  const handleDownloadBundle = async () => {
+    setDownloadingBundle(true);
+    setDownloadError(null);
+    try {
+      const bundleParams = new URLSearchParams();
+      bundleParams.set("format", format);
+      bundleParams.set("stack", stack);
+      bundleParams.set("adopt", adoptionMode);
+      bundleParams.set("tokenFormat", resolvedTokenFormat);
+      if (remix.accentHex) bundleParams.set("accent", remix.accentHex);
+      if (remix.fontPairingId !== "original") {
+        bundleParams.set("font", remix.fontPairingId);
+      }
+      if (remix.radiusPreset !== "original") {
+        bundleParams.set("radius", remix.radiusPreset);
+      }
+      if (remix.polarity !== "default") bundleParams.set("mode", remix.polarity);
+      if (remix.brandName.trim()) {
+        bundleParams.set("brand", remix.brandName.trim());
+      }
+      const res = await fetch(
+        `/api/designs/${design.meta.slug}/bundle?${bundleParams.toString()}`
+      );
+      if (!res.ok) {
+        throw new Error(`Bundle download returned status ${res.status}.`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${design.meta.slug}-tastefile-pack.zip`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : dict.catalog.errorTitle;
+      setDownloadError(message);
+    } finally {
+      setDownloadingBundle(false);
+    }
+  };
+
   const handleShareUrl = () => {
     if (typeof window === "undefined") return;
     const params = buildWorkbenchParams({
@@ -681,6 +833,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
       format,
       stack,
       tokenFormat,
+      previewMode,
     });
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
@@ -736,6 +889,128 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
   ] as const;
 
   const viewportGroupLabel = `${dict.detail.viewportDesktop} / ${dict.detail.viewportTablet} / ${dict.detail.viewportMobile}`;
+
+  const previewModeToggle = (
+    <div
+      className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
+      role="group"
+      aria-label={dict.detail.previewModeLabel}
+    >
+      {(
+        [
+          { id: "page", label: dict.detail.previewModePage },
+          { id: "uikit", label: dict.detail.previewModeUiKit },
+        ] as const
+      ).map((modeOption) => (
+        <button
+          key={modeOption.id}
+          type="button"
+          aria-pressed={previewMode === modeOption.id}
+          onClick={() => handlePreviewModeChange(modeOption.id)}
+          className={`font-spec min-h-[44px] rounded-[7px] px-3 text-xs font-medium transition-colors md:min-h-[32px] ${
+            previewMode === modeOption.id
+              ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+              : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+          }`}
+        >
+          {modeOption.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const screenComposerCard = (
+    <div className="space-y-3 rounded-[14px] border border-[var(--hairline-strong)] bg-[var(--bg)]/55 p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <h3 className="text-sm font-semibold text-[var(--ink)]">
+            {dict.detail.screenComposerTitle}
+          </h3>
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            {dict.detail.screenComposerHint}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={screenPreviewOpen}
+            onClick={() => setScreenPreviewOpen((prev) => !prev)}
+            className="font-spec inline-flex min-h-[44px] items-center rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)] md:min-h-[36px]"
+          >
+            {screenPreviewOpen
+              ? dict.detail.screenComposerToggleHide
+              : dict.detail.screenComposerToggleShow}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void copyText("screen-prompt", compiledScreenPrompt)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--primary-pill-bg)] px-4 text-xs font-semibold text-[var(--primary-pill-ink)] transition-opacity hover:opacity-90 active:scale-[0.97] md:min-h-[36px]"
+          >
+            {copiedId === "screen-prompt" ? (
+              <CheckIcon size={14} />
+            ) : (
+              <CopyIcon size={14} />
+            )}
+            <span>
+              {copiedId === "screen-prompt"
+                ? dict.catalog.copied
+                : dict.detail.screenComposerCopy}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="screen-goal-input"
+          className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+        >
+          {dict.detail.screenComposerInputLabel}
+        </label>
+        <input
+          id="screen-goal-input"
+          type="text"
+          value={screenGoal}
+          onChange={(e) => setScreenGoal(e.target.value)}
+          placeholder={dict.detail.screenComposerPlaceholder}
+          className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[40px]"
+        />
+      </div>
+
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="group"
+        aria-label={dict.detail.screenComposerInputLabel}
+      >
+        {screenPresets.map((preset) => {
+          const isSelected = screenGoal.trim() === preset.goal;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setScreenGoal(preset.goal)}
+              className={`font-spec min-h-[44px] rounded-[9px] border px-3 text-xs font-medium transition-colors md:min-h-[34px] ${
+                isSelected
+                  ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                  : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {screenPreviewOpen && (
+        <pre className="font-spec max-h-52 overflow-auto rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/80 p-3.5 text-xs leading-relaxed text-[var(--ink)]">
+          {compiledScreenPrompt}
+        </pre>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-7">
@@ -848,6 +1123,20 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
 
             <button
               type="button"
+              disabled={downloadingBundle}
+              onClick={handleDownloadBundle}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
+            >
+              <DownloadIcon size={14} />
+              <span>
+                {downloadingBundle
+                  ? dict.detail.downloadingBundle
+                  : dict.detail.bundleQuickCta}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleJumpToExport}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
             >
@@ -863,28 +1152,34 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
         {/* Live Interactive Sandbox */}
         <div className="glass-surface overflow-hidden rounded-[18px]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 py-2.5">
-            <div
-              className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
-              role="group"
-              aria-label={viewportGroupLabel}
-            >
-              {viewportOptions.map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={viewport === id}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setViewport(id)}
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-[7px] transition-colors md:h-8 md:w-8 ${
-                    viewport === id
-                      ? "bg-[var(--primary-pill-bg)] text-[var(--primary-pill-ink)]"
-                      : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  <Icon size={16} />
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {previewModeToggle}
+
+              <div
+                className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
+                role="group"
+                aria-label={viewportGroupLabel}
+              >
+                {viewportOptions.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={viewport === id}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setViewport(id)}
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-[7px] transition-colors md:h-8 md:w-8 ${
+                      viewport === id
+                        ? "bg-[var(--primary-pill-bg)] text-[var(--primary-pill-ink)]"
+                        : "text-[var(--ink-muted)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    <Icon size={16} />
+                  </button>
+                ))}
+              </div>
+
+              {previewModeToggle}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -940,9 +1235,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                 )}
 
                 <iframe
+                  key={previewMode}
                   ref={iframeRef}
-                  src={previewSrc}
-                  title={`${design.meta.title} (${resolved.brandName})`}
+                  src={previewMode === "page" ? previewSrc : undefined}
+                  srcDoc={previewMode === "uikit" ? uiKitHtml : undefined}
+                  title={`${design.meta.title} (${resolved.brandName} - ${previewMode === "uikit" ? dict.detail.previewModeUiKit : dict.detail.previewModePage})`}
                   sandbox="allow-scripts"
                   allow="clipboard-write"
                   width={targetWidth}
@@ -1351,6 +1648,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             </div>
 
+            {adoptionMode === "greenfield" && screenComposerCard}
+
             {/* Axis 1: Rule / Prompt Format (6 formats) + Target Stack */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
               <div className="space-y-2">
@@ -1415,79 +1714,133 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </div>
 
             {/* Axis 2: Token Output */}
-            <div className="grid gap-3 pt-1 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {resolvedTokenFormat !== "none" && (
-                  <>
+            <div className="space-y-3 pt-1">
+              <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      {dict.detail.tokenQuickPickLabel}
+                    </span>
+                    {adoptionMode === "existing" && (
+                      <span className="font-spec rounded-[6px] border border-[var(--border-strong)] bg-[var(--glass-tile-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink)]">
+                        {dict.detail.shadcnRecommendedHint}
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label={dict.detail.tokenQuickPickLabel}
+                  >
                     <button
                       type="button"
-                      onClick={() => void copyText("tokens-main", compiledTokens)}
-                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
-                        adoptionMode === "existing"
-                          ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
-                          : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                      aria-pressed={tokenFormat === "auto"}
+                      onClick={() => setTokenFormat("auto")}
+                      className={`font-spec min-h-[44px] rounded-[10px] border px-3 text-xs font-medium transition-colors md:min-h-[34px] ${
+                        tokenFormat === "auto"
+                          ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                          : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
                       }`}
                     >
-                      {copiedId === "tokens-main" ? (
-                        <CheckIcon size={15} />
-                      ) : (
-                        <CopyIcon size={15} />
-                      )}
-                      <span>
-                        {copiedId === "tokens-main"
-                          ? dict.catalog.copied
-                          : `${dict.detail.copyTokens} (${tokenFilename})`}
-                      </span>
+                      {dict.detail.exportTokenAuto}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerDownload(tokenFilename, compiledTokens)
-                      }
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
-                    >
-                      <DownloadIcon size={15} />
-                      <span>
-                        {dict.detail.downloadTokens} ({tokenFilename})
-                      </span>
-                    </button>
-                  </>
-                )}
-              </div>
+                    {quickTokenFormats.map((tf) => {
+                      const active = tokenFormat === tf.id;
+                      const isShadcn = (tf.id as string) === "shadcn-css";
+                      return (
+                        <button
+                          key={tf.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setTokenFormat(tf.id)}
+                          className={`font-spec min-h-[44px] rounded-[10px] border px-3 text-xs font-medium transition-colors md:min-h-[34px] ${
+                            active
+                              ? "border-transparent bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                              : adoptionMode === "existing" && isShadcn
+                                ? "border-[var(--accent)] bg-[var(--glass-tile-bg)] font-semibold text-[var(--ink)] hover:bg-[var(--glass-tile-hover)]"
+                                : "border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          {tf.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="export-token-select"
-                  className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
-                >
-                  {dict.detail.exportTokenLabel}
-                </label>
-                <select
-                  id="export-token-select"
-                  value={tokenFormat}
-                  onChange={(e) =>
-                    setTokenFormat(e.target.value as TokenFormat | "auto")
-                  }
-                  className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[38px]"
-                >
-                  <option
-                    value="auto"
-                    className="bg-[var(--surface)] text-[var(--ink)]"
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="export-token-select"
+                    className="font-spec block text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
                   >
-                    {dict.detail.exportTokenAuto}
-                  </option>
-                  {TOKEN_FORMATS.map((tf) => (
+                    {dict.detail.exportTokenLabel}
+                  </label>
+                  <select
+                    id="export-token-select"
+                    value={tokenFormat}
+                    onChange={(e) =>
+                      setTokenFormat(e.target.value as TokenFormat | "auto")
+                    }
+                    className="min-h-[44px] w-full rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--border-strong)] focus:outline-none md:min-h-[38px]"
+                  >
                     <option
-                      key={tf.id}
-                      value={tf.id}
+                      value="auto"
                       className="bg-[var(--surface)] text-[var(--ink)]"
                     >
-                      {tf.label}
+                      {dict.detail.exportTokenAuto}
                     </option>
-                  ))}
-                </select>
+                    {TOKEN_FORMATS.map((tf) => (
+                      <option
+                        key={tf.id}
+                        value={tf.id}
+                        className="bg-[var(--surface)] text-[var(--ink)]"
+                      >
+                        {tf.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
+              {resolvedTokenFormat !== "none" && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void copyText("tokens-main", compiledTokens)}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
+                      adoptionMode === "existing"
+                        ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
+                        : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                    }`}
+                  >
+                    {copiedId === "tokens-main" ? (
+                      <CheckIcon size={15} />
+                    ) : (
+                      <CopyIcon size={15} />
+                    )}
+                    <span>
+                      {copiedId === "tokens-main"
+                        ? dict.catalog.copied
+                        : `${dict.detail.copyTokens} (${tokenFilename})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerDownload(tokenFilename, compiledTokens)
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] md:min-h-[38px]"
+                  >
+                    <DownloadIcon size={15} />
+                    <span>
+                      {dict.detail.downloadTokens} ({tokenFilename})
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Rule / Prompt & HTML Export Actions */}
@@ -1542,6 +1895,20 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                     : dict.detail.downloadSource}
                 </span>
               </button>
+
+              <button
+                type="button"
+                disabled={downloadingBundle}
+                onClick={handleDownloadBundle}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
+              >
+                <DownloadIcon size={15} />
+                <span>
+                  {downloadingBundle
+                    ? dict.detail.downloadingBundle
+                    : dict.detail.downloadBundle}
+                </span>
+              </button>
             </div>
 
             {downloadError && (
@@ -1560,71 +1927,129 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             )}
 
-            {/* CLI Quick Install One-Liner */}
-            <div className="space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  {dict.detail.cliLabel}
+            {/* CLI Quick Install One-Liner + Pre-Install File Preview */}
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="space-y-2.5 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    {dict.detail.cliLabel}
+                  </div>
+                  <div
+                    className="inline-flex gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
+                    role="group"
+                    aria-label={dict.detail.cliLabel}
+                  >
+                    {(
+                      [
+                        { id: "curl", label: "cURL" },
+                        { id: "ps", label: "PowerShell" },
+                        { id: "node", label: "Node" },
+                      ] as const
+                    ).map((runner) => (
+                      <button
+                        key={runner.id}
+                        type="button"
+                        aria-pressed={cliRunner === runner.id}
+                        onClick={() => setCliRunner(runner.id)}
+                        className={`font-spec min-h-[36px] rounded-[6px] px-2.5 text-[11px] font-medium transition-colors md:min-h-[30px] ${
+                          cliRunner === runner.id
+                            ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
+                            : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        {runner.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div
-                  className="inline-flex gap-1 rounded-[8px] border border-[var(--hairline)] bg-[var(--surface)]/70 p-0.5"
-                  role="group"
-                  aria-label={dict.detail.cliLabel}
-                >
-                  {(
-                    [
-                      { id: "curl", label: "cURL" },
-                      { id: "ps", label: "PowerShell" },
-                      { id: "node", label: "Node" },
-                    ] as const
-                  ).map((runner) => (
-                    <button
-                      key={runner.id}
-                      type="button"
-                      aria-pressed={cliRunner === runner.id}
-                      onClick={() => setCliRunner(runner.id)}
-                      className={`font-spec min-h-[36px] rounded-[6px] px-2.5 text-[11px] font-medium transition-colors md:min-h-[30px] ${
-                        cliRunner === runner.id
-                          ? "bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)]"
-                          : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                      }`}
-                    >
-                      {runner.label}
-                    </button>
-                  ))}
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <code className="font-spec block min-w-0 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">
+                    {cliCommand}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copyText("cli-cmd", cliCommand)}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
+                      adoptionMode === "existing"
+                        ? "rounded-full bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
+                        : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
+                    }`}
+                  >
+                    {copiedId === "cli-cmd" ? (
+                      <CheckIcon size={14} />
+                    ) : (
+                      <CopyIcon size={14} />
+                    )}
+                    <span>
+                      {copiedId === "cli-cmd"
+                        ? dict.catalog.copied
+                        : dict.detail.copyCli}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="font-spec text-[11px] text-[var(--ink-muted)]">
+                  {dict.detail.cliImpactPrefix}: {fileImpactLabel}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <code className="font-spec block min-w-0 overflow-x-auto whitespace-nowrap text-xs text-[var(--ink)]">
-                  {cliCommand}
-                </code>
+              {/* Pre-Install File Preview + Starter Pack Download */}
+              <div className="space-y-3 rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)]/55 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="font-spec text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      {dict.detail.packPreviewTitle}
+                    </div>
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      {dict.detail.packPreviewSubtitle}
+                    </p>
+                  </div>
+
+                  <span className="font-spec text-[11px] text-[var(--ink-muted)] tabular-nums">
+                    {packManifest.length} {dict.detail.packFilesCountLabel} ·{" "}
+                    {formatBytes(packTotalBytes)}
+                  </span>
+                </div>
+
+                <ul className="divide-y divide-[var(--hairline)] rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)]/65">
+                  {packManifest.map((file) => (
+                    <li
+                      key={file.path}
+                      className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-spec break-all text-xs font-medium text-[var(--ink)]">
+                          {file.path}
+                        </div>
+                        <div className="text-[11px] text-[var(--ink-muted)]">
+                          {file.description}
+                        </div>
+                      </div>
+                      <span className="font-spec shrink-0 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                        {formatBytes(file.bytes)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
                 <button
                   type="button"
-                  onClick={() => void copyText("cli-cmd", cliCommand)}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-4 text-xs transition-all active:scale-[0.97] md:min-h-[38px] ${
-                    adoptionMode === "existing"
-                      ? "rounded-full bg-[var(--primary-pill-bg)] font-semibold text-[var(--primary-pill-ink)] hover:opacity-90"
-                      : "rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] font-medium text-[var(--ink)] hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)]"
-                  }`}
+                  disabled={downloadingBundle}
+                  onClick={handleDownloadBundle}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--glass-tile-hover)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[38px]"
                 >
-                  {copiedId === "cli-cmd" ? (
-                    <CheckIcon size={14} />
-                  ) : (
-                    <CopyIcon size={14} />
-                  )}
+                  <DownloadIcon size={15} />
                   <span>
-                    {copiedId === "cli-cmd"
-                      ? dict.catalog.copied
-                      : dict.detail.copyCli}
+                    {downloadingBundle
+                      ? dict.detail.downloadingBundle
+                      : dict.detail.downloadBundle}
                   </span>
                 </button>
               </div>
-
-              <div className="font-spec text-[11px] text-[var(--ink-muted)]">
-                {dict.detail.cliImpactPrefix}: {fileImpactLabel}
-              </div>
             </div>
+
+            {adoptionMode === "existing" && screenComposerCard}
 
             {/* Output Preview Switcher (Rule vs Tokens) */}
             {tokenFilename && (
@@ -1749,6 +2174,8 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
+              {previewModeToggle}
+
               <div
                 className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--glass-tile-border)] bg-[var(--glass-tile-bg)] p-1"
                 role="group"
@@ -1812,9 +2239,11 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
               </div>
             )}
             <iframe
+              key={previewMode}
               ref={fullscreenIframeRef}
-              src={previewSrc}
-              title={`${design.meta.title} (${dict.detail.fullscreen})`}
+              src={previewMode === "page" ? previewSrc : undefined}
+              srcDoc={previewMode === "uikit" ? uiKitHtml : undefined}
+              title={`${design.meta.title} (${dict.detail.fullscreen} - ${previewMode === "uikit" ? dict.detail.previewModeUiKit : dict.detail.previewModePage})`}
               sandbox="allow-scripts"
               allow="clipboard-write"
               width={viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1440}
