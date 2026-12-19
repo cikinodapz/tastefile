@@ -77,552 +77,274 @@ function InspectArrowIcon() {
   );
 }
 
+function getDisplayFontClass(displayFont: string, tags: Set<string>): string {
+  const lower = displayFont.toLowerCase();
+  if (/serif|garamond|playfair|newsreader|fraunces|lora|merriweather|instrument/.test(lower)) {
+    return "font-editorial";
+  }
+  return tags.has("cli") || tags.has("terminal") ? "font-spec" : "font-display";
+}
+
+function getFontLabel(fontStack: string): string {
+  return (fontStack.split(",")[0] ?? "").trim().replace(/^["']|["']$/g, "") || "Sans";
+}
+
 function PosterArtwork({ design }: { design: DesignRecord | HomeDesignSummary }) {
-  const { colors, geometry } = design.tokens;
-  const slug = design.meta.slug;
-  const cat = design.meta.category;
+  const dotMaskId = React.useId();
+  const { colors, geometry, typography } = design.tokens;
+  const { category, dials, tags, title, vibe } = design.meta;
   const accentInk = pickReadableInk(colors.accent);
+  const tagSet = new Set(tags.map((t) => t.toLowerCase()));
+  const hasTag = (...keys: string[]) => keys.some((k) => tagSet.has(k));
+  const displayClass = getDisplayFontClass(typography.displayFont, tagSet);
+  const fontLabel = getFontLabel(typography.displayFont);
 
-  if (slug === "fulcrum-growth") {
-    const dotHeights = [2, 5, 4, 2, 6, 8, 5, 3, 7, 4, 6, 3];
+  const border = `${geometry.borderWidth} solid ${colors.border}`;
+  const card: React.CSSProperties = { backgroundColor: colors.surface, border, borderRadius: geometry.radius };
+  const shell: React.CSSProperties = { backgroundColor: colors.bg, color: colors.ink };
+  const bar = (w: string, bg: string, opacity = 1, h = "h-1.5") => (
+    <span className={`block ${h} ${w}`} style={{ backgroundColor: bg, opacity }} />
+  );
+  const header = (left: React.ReactNode, right: React.ReactNode) => (
+    <div className="flex items-center justify-between gap-2 pb-2" style={{ borderBottom: border }}>
+      {left}
+      {right}
+    </div>
+  );
+  const pill = (text: string) => (
+    <span className="font-spec shrink-0 px-1.5 py-0.5 text-[8px] font-semibold uppercase" style={{ backgroundColor: colors.accent, color: accentInk, borderRadius: geometry.radius }}>
+      {text}
+    </span>
+  );
+
+  if (category === "hero-shader") {
+    const count = 5 + dials.energy * 2;
+    const amp = 18 + dials.motion * 10;
     return (
-      <div
-        className="flex h-full w-full flex-col justify-between p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <div
-          className="flex items-center justify-between border-b pb-2 pt-8"
-          style={{ borderColor: colors.border }}
-        >
-          <span className="font-spec text-[9.5px] font-semibold uppercase tracking-wider opacity-85">
-            FULCRUM / GOALS
-          </span>
-          <span
-            className="font-spec rounded-full px-2 py-0.5 text-[8.5px] font-semibold"
-            style={{ backgroundColor: colors.accent, color: accentInk }}
-          >
-            + AI AGENT
-          </span>
+      <div className="relative flex h-full w-full flex-col justify-between overflow-hidden p-4 pt-12 pb-32" style={shell}>
+        <svg viewBox="0 0 280 340" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none" aria-hidden="true">
+          {Array.from({ length: count }, (_, i) => {
+            const y = 34 + i * Math.round(210 / count);
+            const acc = i % 3 === 1;
+            return <path key={i} d={`M-10 ${y} C 70 ${y - amp}, 150 ${y + amp}, 290 ${y - Math.round(amp * 0.45)}`} stroke={acc ? colors.accent : colors.border} strokeWidth={acc ? "2" : "1.1"} strokeOpacity={acc ? "0.92" : "0.55"} />;
+          })}
+        </svg>
+        <div className="relative z-10">
+          <div className="font-spec text-[9.5px] uppercase tracking-widest" style={{ color: colors.accent }}>{vibe}</div>
+          <div className={`${displayClass} mt-2 text-2xl font-bold leading-[1.03] tracking-tight`}>{title}</div>
         </div>
+        <div className="relative z-10 flex items-center justify-between pt-2.5 font-spec text-[9px]" style={{ borderTop: border, color: colors.muted }}>
+          <span className="truncate">{fontLabel}</span>
+          {pill(colors.accent)}
+        </div>
+      </div>
+    );
+  }
 
-        <div className="my-2.5 grid flex-1 grid-cols-[26px_1fr_44px] gap-1.5">
-          {/* Mini Left Rail */}
-          <div
-            className="flex flex-col justify-between p-1.5"
-            style={{
-              backgroundColor: colors.surface,
-              border: `1px solid ${colors.border}`,
-              borderRadius: geometry.radius,
-            }}
-          >
+  let body: React.ReactNode;
+  if (category === "ecommerce") {
+    const cols = dials.rhythm === 3 ? 3 : 2;
+    body = (
+      <>
+        {header(<span className={`${displayClass} truncate text-sm font-semibold`}>{title}</span>, <span className="font-spec text-[8.5px] uppercase" style={{ color: colors.muted }}>{vibe}</span>)}
+        <div className="my-2.5 flex flex-1 flex-col gap-2">
+          <div className="flex flex-1 items-center justify-between p-3" style={card}>
             <div className="space-y-1.5">
-              <span className="block h-2 w-full rounded-[2px]" style={{ backgroundColor: colors.accent }} />
-              <span className="block h-1.5 w-full rounded-[2px] opacity-35" style={{ backgroundColor: colors.muted }} />
-              <span className="block h-1.5 w-3/4 rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
-              <span className="block h-1.5 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
+              <div className={`${displayClass} text-sm leading-tight`}>{fontLabel}</div>
+              {bar("w-20", colors.muted, 0.5)}
+              <div className="flex gap-1.5 pt-1">
+                {[colors.ink, colors.accent, colors.muted].map((hex, i) => <span key={i} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: hex }} />)}
+              </div>
             </div>
-            <span className="block h-2.5 w-full rounded-[3px] opacity-60" style={{ backgroundColor: colors.accent }} />
+            <svg width="46" height="54" viewBox="0 0 46 54" fill="none" aria-hidden="true">
+              <ellipse cx="23" cy="49" rx="14" ry="3" fill={colors.border} />
+              <path d="M17 8H29L33 22C35 30 33 45 23 45C13 45 11 30 13 22L17 8Z" fill={colors.accent} fillOpacity="0.85" />
+            </svg>
           </div>
-
-          {/* Mini Center Workspace: Dual KPIs + Dot-Matrix Progress */}
+          <div className={`grid gap-2 ${cols === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {Array.from({ length: cols }, (_, i) => (
+              <div key={i} className="flex flex-col justify-between p-2" style={card}>
+                <div className="h-9 w-full" style={{ backgroundColor: colors.bg, border, borderRadius: geometry.radius }} />
+                <div className="mt-2">{bar("w-2/3", colors.ink, 0.65)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
+    );
+  } else if (category === "design-system") {
+    const rightRail = dials.rhythm >= 2;
+    body = (
+      <>
+        {header(<div className="flex flex-1 items-center gap-1.5 px-2 py-1" style={card}><span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colors.accent }} />{bar("w-16", colors.muted, 0.45)}</div>, pill(geometry.radius))}
+        <div className={`my-2.5 grid flex-1 gap-1.5 ${rightRail ? "grid-cols-[34px_1fr_30px]" : "grid-cols-[38px_1fr]"}`}>
+          <div className="space-y-1.5 p-1.5" style={card}>
+            {bar("w-full", colors.accent)}{bar("w-4/5", colors.muted, 0.45)}{bar("w-3/4", colors.muted, 0.35)}{bar("w-full", colors.muted, 0.25)}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="space-y-1.5 p-2" style={card}>
+              <div className={`${displayClass} truncate text-xs font-semibold`}>{vibe}</div>
+              {bar("w-full", colors.ink, 0.65)}{bar("w-5/6", colors.muted, 0.35)}
+            </div>
+            <div className="flex flex-1 flex-col justify-center gap-1 p-2 font-spec text-[8px]" style={card}>
+              <div><span style={{ color: colors.accent }}>--bg</span> {colors.bg}</div>
+              <div><span style={{ color: colors.accent }}>--accent</span> {colors.accent}</div>
+            </div>
+          </div>
+          {rightRail && (
+            <div className="space-y-1.5 p-1.5" style={card}>
+              {bar("w-full", colors.accent, 1, "h-1")}{bar("w-3/4", colors.muted, 0.4, "h-1")}{bar("w-4/5", colors.muted, 0.3, "h-1")}
+            </div>
+          )}
+        </div>
+      </>
+    );
+  } else if (category === "dashboard" && hasTag("auth", "security", "onboarding", "login", "passkey", "account")) {
+    body = (
+      <>
+        {header(<span className="font-spec truncate text-[9px] uppercase tracking-wider" style={{ color: colors.muted }}>{vibe}</span>, <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.accent }} />)}
+        <div className="my-2.5 flex flex-1 flex-col justify-center gap-2 p-3" style={card}>
+          <div className="grid grid-cols-2 gap-1 p-1" style={{ backgroundColor: colors.bg, border, borderRadius: geometry.radius }}>
+            <span className="h-2.5" style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }} />
+            <span className="h-2.5 opacity-25" style={{ backgroundColor: colors.muted, borderRadius: geometry.radius }} />
+          </div>
+          {[0, 1].map((i) => <div key={i} className="h-5 w-full" style={{ backgroundColor: colors.bg, border, borderRadius: geometry.radius }} />)}
+          <div className="flex h-6 items-center justify-center font-spec text-[8.5px] font-semibold uppercase" style={{ backgroundColor: colors.accent, color: accentInk, borderRadius: geometry.radius }}>
+            {fontLabel}
+          </div>
+        </div>
+      </>
+    );
+  } else if (category === "dashboard" && hasTag("mobile", "pwa", "habit", "consumer", "checklist", "tracker")) {
+    body = (
+      <div className="mx-auto flex h-full w-4/5 flex-col justify-between p-2.5" style={card}>
+        <div className="flex items-center justify-between">
+          <span className={`${displayClass} truncate text-xs font-semibold`}>{vibe}</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke={colors.border} strokeWidth="2.5" />
+            <circle cx="12" cy="12" r="9" fill="none" stroke={colors.accent} strokeWidth="2.5" strokeDasharray="38 18" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="space-y-1.5">
+          {[true, true, false].map((checked, i) => (
+            <div key={i} className="flex items-center gap-2 px-2 py-1.5" style={{ backgroundColor: colors.bg, border, borderRadius: geometry.radius }}>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: checked ? colors.accent : "transparent", border }} />
+              {bar("flex-1", checked ? colors.ink : colors.muted, 0.6)}
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-1 pt-1" style={{ borderTop: border }}>
+          {[0, 1, 2].map((t) => <span key={t} className="h-2" style={{ backgroundColor: t === 0 ? colors.accent : colors.border, borderRadius: geometry.radius }} />)}
+        </div>
+      </div>
+    );
+  } else if (category === "dashboard" && hasTag("copilot", "chat", "assistant", "thread") && !hasTag("dot-matrix", "analytics")) {
+    body = (
+      <>
+        {header(<span className="font-spec truncate text-[9px] uppercase tracking-wider" style={{ color: colors.muted }}>{vibe}</span>, <span className="h-2 w-8" style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }} />)}
+        <div className="my-2.5 grid flex-1 grid-cols-[26px_1fr_32px] gap-1.5">
+          <div className="space-y-1.5 p-1.5" style={card}>{bar("w-full", colors.accent, 1, "h-2")}{bar("w-4/5", colors.muted, 0.35)}{bar("w-full", colors.muted, 0.25)}</div>
+          <div className="flex flex-col justify-between gap-1.5">
+            <div className="space-y-1.5 p-2" style={{ ...card, borderLeft: `2px solid ${colors.accent}` }}>{bar("w-4/5", colors.ink, 0.75)}{bar("w-full", colors.muted, 0.4)}{bar("w-3/5", colors.muted, 0.3)}</div>
+            <div className="flex items-center justify-between px-2 py-1.5" style={card}>{bar("w-16", colors.muted, 0.45)}<span className="h-2.5 w-4" style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }} /></div>
+          </div>
+          <div className="space-y-1.5 p-1.5" style={card}>{bar("w-full", colors.border, 0.6, "h-3")}{bar("w-full", colors.muted, 0.4)}</div>
+        </div>
+      </>
+    );
+  } else if (category === "dashboard") {
+    const useDot = hasTag("dot-matrix");
+    const hasDrawer = hasTag("ai-agent", "copilot", "drawer");
+    body = (
+      <>
+        {header(<span className="font-spec truncate text-[9px] uppercase tracking-wider opacity-80">{vibe}</span>, pill(geometry.radius))}
+        <div className={`my-2.5 grid flex-1 gap-1.5 ${hasDrawer ? "grid-cols-[24px_1fr_36px]" : "grid-cols-[28px_1fr]"}`}>
+          <div className="space-y-1.5 p-1.5" style={card}>{bar("w-full", colors.accent, 1, "h-2")}{bar("w-full", colors.muted, 0.35)}{bar("w-3/4", colors.muted, 0.25)}</div>
           <div className="flex flex-col gap-1.5">
             <div className="grid grid-cols-2 gap-1.5">
-              {[
-                { label: "TOTAL", val: "15,612" },
-                { label: "IMPACT", val: "$780K" },
-              ].map((kpi) => (
-                <div
-                  key={kpi.label}
-                  className="p-2"
-                  style={{
-                    backgroundColor: colors.surface,
-                    border: `1px solid ${colors.border}`,
-                    borderRadius: geometry.radius,
-                  }}
-                >
-                  <div className="font-spec text-[7px] opacity-70">{kpi.label}</div>
-                  <div className="mt-0.5 text-[12px] font-bold tracking-tight tabular-nums">
-                    {kpi.val}
-                  </div>
+              {[0, 1].map((i) => (
+                <div key={i} className="space-y-1.5 p-2" style={card}>
+                  {bar("w-8", colors.muted, 0.55, "h-1")}{bar("w-12", i === 0 ? colors.accent : colors.ink, 1, "h-2.5")}
                 </div>
               ))}
             </div>
-
-            {/* Dot-Matrix Progress Grid */}
-            <div
-              className="flex flex-1 items-end p-2"
-              style={{
-                backgroundColor: colors.surface,
-                border: `1px solid ${colors.border}`,
-                borderRadius: geometry.radius,
-              }}
-            >
-              <svg viewBox="0 0 118 46" className="h-full w-full" aria-hidden="true">
-                <defs>
-                  <pattern
-                    id="tf-dot-rows"
-                    width="10"
-                    height="6"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect width="7" height="4" rx="1" fill="#ffffff" />
-                  </pattern>
-                  <mask id="tf-dot-mask">
-                    <rect width="118" height="46" fill="url(#tf-dot-rows)" />
-                  </mask>
-                </defs>
-                <g mask="url(#tf-dot-mask)">
-                  {dotHeights.map((count, colIdx) => {
-                    const x = colIdx * 10;
-                    const activeH = count * 6;
-                    return (
-                      <React.Fragment key={colIdx}>
-                        <rect
-                          x={x}
-                          y={0}
-                          width={7}
-                          height={46}
-                          fill={colors.border}
-                          opacity={0.45}
-                        />
-                        <rect
-                          x={x}
-                          y={48 - activeH}
-                          width={7}
-                          height={activeH}
-                          fill={colors.accent}
-                        />
+            <div className="flex flex-1 items-end p-2" style={card}>
+              {useDot ? (
+                <svg viewBox="0 0 118 46" className="h-full w-full" aria-hidden="true">
+                  <defs>
+                    <pattern id={`${dotMaskId}-p`} width="10" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="4" rx="1" fill="#ffffff" /></pattern>
+                    <mask id={`${dotMaskId}-m`}><rect width="118" height="46" fill={`url(#${dotMaskId}-p)`} /></mask>
+                  </defs>
+                  <g mask={`url(#${dotMaskId}-m)`}>
+                    {[2, 5, 4, 3, 6, 8, 5, 4, 7, 4, 6, 3].map((cnt, i) => (
+                      <React.Fragment key={i}>
+                        <rect x={i * 10} y={0} width={7} height={46} fill={colors.border} opacity={0.45} />
+                        <rect x={i * 10} y={48 - cnt * 6} width={7} height={cnt * 6} fill={colors.accent} />
                       </React.Fragment>
-                    );
-                  })}
-                </g>
-              </svg>
-            </div>
-          </div>
-
-          {/* Mini Right AI Agent Panel */}
-          <div
-            className="flex flex-col items-center justify-between p-1.5"
-            style={{
-              backgroundColor: colors.surface,
-              border: `1px solid ${colors.border}`,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <span
-              className="mt-2 h-3.5 w-3.5 rounded-full"
-              style={{ backgroundColor: "#e8593c" }}
-            />
-            <div className="w-full space-y-1">
-              <span className="block h-1.5 w-full rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
-              <span className="block h-1.5 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
-            </div>
-            <span
-              className="h-3.5 w-full rounded-[4px]"
-              style={{ backgroundColor: colors.accent }}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (slug === "pulse-ops" || cat === "dashboard") {
-    return (
-      <div
-        className="flex h-full w-full flex-col justify-between p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <div
-          className="flex items-center justify-between border-b pb-2.5 pt-8"
-          style={{ borderColor: colors.border }}
-        >
-          <span className="font-spec text-[10px] uppercase tracking-wider opacity-80">
-            QUEUE / LIVE OPS
-          </span>
-          <span
-            className="font-spec rounded-[4px] px-1.5 py-0.5 text-[9px] font-semibold"
-            style={{ backgroundColor: colors.accent, color: accentInk }}
-          >
-            4 WORKERS
-          </span>
-        </div>
-
-        <div className="my-3 grid grid-cols-[36px_1fr] gap-2.5">
-          <div
-            className="flex flex-col gap-2 p-1.5"
-            style={{
-              backgroundColor: colors.surface,
-              border: `1px solid ${colors.border}`,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <span className="h-2.5 w-full rounded-[2px]" style={{ backgroundColor: colors.accent }} />
-            <span className="h-2 w-full rounded-[2px] opacity-40" style={{ backgroundColor: colors.muted }} />
-            <span className="h-2 w-3/4 rounded-[2px] opacity-30" style={{ backgroundColor: colors.muted }} />
-            <span className="h-2 w-4/5 rounded-[2px] opacity-25" style={{ backgroundColor: colors.muted }} />
-          </div>
-
-          <div className="space-y-2.5">
-            {/* Stepped throughput bars */}
-            <div
-              className="flex h-16 items-end gap-1 p-2"
-              style={{
-                backgroundColor: colors.surface,
-                border: `1px solid ${colors.border}`,
-                borderRadius: geometry.radius,
-              }}
-            >
-              {[35, 58, 42, 76, 64, 92, 48, 84, 70, 52].map((h, i) => (
-                <span
-                  key={i}
-                  className="flex-1 rounded-t-[2px]"
-                  style={{
-                    height: `${h}%`,
-                    backgroundColor: i === 5 || i === 7 ? colors.accent : colors.border,
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Job queue rows */}
-            <div
-              className="space-y-1.5 p-2.5"
-              style={{
-                backgroundColor: colors.surface,
-                border: `1px solid ${colors.border}`,
-                borderRadius: geometry.radius,
-              }}
-            >
-              {[
-                { id: "job_9041", st: "retry", active: true },
-                { id: "job_9042", st: "ok", active: false },
-                { id: "job_9043", st: "ok", active: false },
-              ].map((row) => (
-                <div
-                  key={row.id}
-                  className="flex items-center justify-between border-b pb-1 last:border-b-0 last:pb-0"
-                  style={{ borderColor: colors.border }}
-                >
-                  <span className="font-spec text-[9px] opacity-85">{row.id}</span>
-                  <span
-                    className="font-spec px-1.5 py-0.5 text-[8px] uppercase"
-                    style={{
-                      border: `1px solid ${row.active ? colors.accent : colors.border}`,
-                      color: row.active ? colors.accent : colors.muted,
-                    }}
-                  >
-                    {row.st}
-                  </span>
+                    ))}
+                  </g>
+                </svg>
+              ) : (
+                <div className="flex h-full w-full items-end gap-1">
+                  {[36, 62, 44, 78, 56, 90, 48, 82, 66, 50].map((h, i) => (
+                    <span key={i} className="flex-1 rounded-t-[2px]" style={{ height: `${h}%`, backgroundColor: i === 5 || i === 7 ? colors.accent : colors.border }} />
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (slug === "prism-drift" || cat === "hero-shader") {
-    return (
-      <div
-        className="relative flex h-full w-full flex-col justify-between overflow-hidden p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <svg
-          viewBox="0 0 280 340"
-          className="absolute inset-0 h-full w-full"
-          fill="none"
-          aria-hidden="true"
-        >
-          {[36, 62, 88, 114, 140, 166, 192, 218, 244].map((y, idx) => (
-            <path
-              key={y}
-              d={`M-10 ${y} C 65 ${y - 34}, 145 ${y + 38}, 290 ${y - 16}`}
-              stroke={idx % 3 === 1 ? colors.accent : colors.border}
-              strokeWidth={idx % 3 === 1 ? "1.9" : "1.1"}
-              strokeOpacity={idx % 3 === 1 ? "0.9" : "0.55"}
-            />
-          ))}
-        </svg>
-
-        <div className="relative z-10 pt-9">
-          <div className="font-spec text-[10px] uppercase tracking-widest" style={{ color: colors.accent }}>
-            LIGHTFIELD / 0 DEPS
-          </div>
-          <div className="font-display mt-2 text-2xl font-bold leading-[1.02] tracking-tight">
-            Topographic Canvas Hero
-          </div>
-        </div>
-
-        <div
-          className="relative z-10 flex items-center justify-between border-t pt-2.5 font-spec text-[9px]"
-          style={{ borderColor: colors.border, color: colors.muted }}
-        >
-          <span>60FPS CONTOUR</span>
-          <span>REMIX REACTIVE</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (slug === "meridian-wealth") {
-    return (
-      <div
-        className="flex h-full w-full flex-col justify-between p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <div
-          className="mt-8 flex h-full flex-col justify-between border p-3.5"
-          style={{ borderColor: colors.border, backgroundColor: colors.surface }}
-        >
-          <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: colors.border }}>
-            <span className="font-editorial text-sm">Meridian</span>
-            <span className="font-spec text-[9px] uppercase" style={{ color: colors.accent }}>
-              TREASURY
-            </span>
-          </div>
-
-          <div className="my-3 space-y-2">
-            <div className="font-editorial text-xl leading-[1.08]">
-              Capital allocation with institutional restraint.
+          {hasDrawer && (
+            <div className="flex flex-col justify-between p-1.5" style={card}>
+              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: colors.accent }} />
+              <div className="space-y-1">{bar("w-full", colors.muted, 0.35)}{bar("w-4/5", colors.muted, 0.25)}</div>
+              <span className="h-3 w-full" style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }} />
             </div>
-            <div className="grid grid-cols-3 gap-1.5 pt-2">
-              {[
-                { label: "30D", val: "44%" },
-                { label: "90D", val: "36%" },
-                { label: "180D", val: "20%" },
-              ].map((b) => (
-                <div
-                  key={b.label}
-                  className="border p-1.5 text-center"
-                  style={{ borderColor: colors.border, backgroundColor: colors.bg }}
-                >
-                  <div className="font-spec text-[8px]" style={{ color: colors.muted }}>
-                    {b.label}
-                  </div>
-                  <div className="font-spec mt-0.5 text-[11px] font-semibold" style={{ color: colors.accent }}>
-                    {b.val}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-end gap-1.5 pt-1">
-            {[45, 72, 58, 88, 66].map((h, i) => (
-              <span
-                key={i}
-                className="flex-1"
-                style={{
-                  height: `${Math.round(h * 0.36)}px`,
-                  backgroundColor: i === 3 ? colors.accent : colors.border,
-                }}
-              />
-            ))}
-          </div>
+          )}
         </div>
-      </div>
+      </>
     );
-  }
-
-  if (slug === "forge-cli") {
-    return (
-      <div
-        className="flex h-full w-full flex-col justify-between p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <div
-          className="mt-8 flex items-center justify-between border-b pb-2"
-          style={{ borderColor: colors.border }}
-        >
-          <span className="font-spec text-[10px] font-semibold">FORGE CLI</span>
-          <span className="font-spec text-[9px]" style={{ color: colors.accent }}>
-            REV 04.2
-          </span>
-        </div>
-
-        <div className="my-3 space-y-2.5">
-          <div
-            className="border p-2.5 font-spec text-[10px]"
-            style={{
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <span style={{ color: colors.accent }}>$</span> forge run --fast --json
+  } else if (hasTag("cli", "devtool", "terminal", "technical", "sdk")) {
+    body = (
+      <>
+        {header(<span className="font-spec truncate text-[9.5px] font-semibold uppercase">{title}</span>, <span className="font-spec text-[8.5px]" style={{ color: colors.accent }}>{fontLabel}</span>)}
+        <div className="my-2.5 flex-1 space-y-2">
+          <div className="p-2 font-spec text-[9.5px]" style={card}><span style={{ color: colors.accent }}>$</span> <span className="opacity-85">{vibe.toLowerCase()}</span></div>
+          <div className="flex gap-1.5">
+            {[0, 1, 2].map((i) => <span key={i} className="h-3.5 flex-1" style={{ backgroundColor: i === 0 ? colors.accent : colors.surface, border: i === 0 ? `1px solid ${colors.accent}` : border, borderRadius: geometry.radius }} />)}
           </div>
-
-          <div className="flex flex-wrap gap-1">
-            {["--concurrency=8", "--cache", "--dag"].map((flag, i) => (
-              <span
-                key={flag}
-                className="font-spec px-1.5 py-0.5 text-[8.5px]"
-                style={{
-                  backgroundColor: i === 0 ? colors.accent : colors.surface,
-                  color: i === 0 ? accentInk : colors.muted,
-                  border: `1px solid ${i === 0 ? colors.accent : colors.border}`,
-                  borderRadius: geometry.radius,
-                }}
-              >
-                {flag}
-              </span>
-            ))}
-          </div>
-
-          {/* Mini DAG flow */}
-          <div
-            className="flex items-center justify-between border p-2.5"
-            style={{
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: geometry.radius,
-            }}
-          >
-            {["PARSE", "BUILD", "SHIP"].map((node, i) => (
-              <React.Fragment key={node}>
-                <span
-                  className="font-spec px-1.5 py-1 text-[8px] font-medium"
-                  style={{
-                    border: `1px solid ${i === 1 ? colors.accent : colors.border}`,
-                    color: i === 1 ? colors.accent : colors.ink,
-                  }}
-                >
-                  {node}
-                </span>
-                {i < 2 && (
-                  <span className="h-px flex-1 mx-1" style={{ backgroundColor: colors.border }} />
-                )}
+          <div className="flex items-center justify-between p-2.5" style={card}>
+            {[0, 1, 2].map((n) => (
+              <React.Fragment key={n}>
+                <span className="h-4 w-10" style={{ border: n === 1 ? `1px solid ${colors.accent}` : border, backgroundColor: n === 1 ? colors.accent : colors.bg, borderRadius: geometry.radius }} />
+                {n < 2 && <span className="mx-1 h-px flex-1" style={{ backgroundColor: colors.border }} />}
               </React.Fragment>
             ))}
           </div>
         </div>
-      </div>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {header(<span className="font-spec truncate text-[9px] uppercase tracking-wider" style={{ color: colors.muted }}>{vibe}</span>, <span className="h-2.5 w-6" style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }} />)}
+        <div className="my-2.5 space-y-2.5">
+          <div className={`${displayClass} line-clamp-2 text-[20px] leading-[1.05] tracking-tight`}>{title}</div>
+          <div className={`grid gap-2 ${dials.rhythm === 3 ? "grid-cols-[1.25fr_0.75fr]" : "grid-cols-2"}`}>
+            <div className="space-y-1.5 p-2.5" style={card}>
+              <div className="font-spec truncate text-[8px]" style={{ color: colors.muted }}>{fontLabel}</div>
+              {bar("w-full", colors.ink, 0.8)}{bar("w-4/5", colors.muted, 0.45)}{bar("w-3/5", colors.muted, 0.3)}
+            </div>
+            <div className="flex flex-col justify-between p-2.5" style={{ backgroundColor: colors.accent, color: accentInk, borderRadius: geometry.radius }}>
+              <span className="font-spec text-[8px] uppercase opacity-85">{geometry.radius}</span>
+              <span className="font-spec text-[10px] font-semibold">{colors.accent}</span>
+            </div>
+          </div>
+        </div>
+      </>
     );
   }
 
-  if (slug === "kanso-commerce" || cat === "ecommerce") {
-    return (
-      <div
-        className="flex h-full w-full flex-col justify-between p-4 pb-32"
-        style={{ backgroundColor: colors.bg, color: colors.ink }}
-      >
-        <div
-          className="mt-8 flex items-center justify-between border-b pb-2"
-          style={{ borderColor: colors.border }}
-        >
-          <span className="font-editorial text-sm">Kanso Objects</span>
-          <span className="font-spec text-[9px]" style={{ color: colors.muted }}>
-            ARCHIVE 06
-          </span>
-        </div>
-
-        <div className="my-3 grid flex-1 grid-cols-2 gap-2">
-          <div
-            className="col-span-2 flex items-center justify-between border p-3"
-            style={{
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <div className="space-y-1">
-              <div className="font-editorial text-base leading-tight">
-                Stoneware Carafe
-              </div>
-              <div className="flex gap-1.5 pt-1">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.ink }} />
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.accent }} />
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.muted }} />
-              </div>
-            </div>
-            <svg width="46" height="58" viewBox="0 0 46 58" fill="none" aria-hidden="true">
-              <ellipse cx="23" cy="52" rx="14" ry="3" fill={colors.border} />
-              <path
-                d="M17 10H29L33 24C35 32 33 48 23 48C13 48 11 32 13 24L17 10Z"
-                fill={colors.accent}
-                fillOpacity="0.82"
-              />
-            </svg>
-          </div>
-
-          {[0, 1].map((idx) => (
-            <div
-              key={idx}
-              className="flex flex-col justify-between border p-2"
-              style={{
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: geometry.radius,
-              }}
-            >
-              <div
-                className="h-10 w-full"
-                style={{ backgroundColor: colors.bg, border: `1px solid ${colors.border}` }}
-              />
-              <div className="mt-2 h-1.5 w-2/3 opacity-60" style={{ backgroundColor: colors.ink }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  /* Default: Editorial Swiss specimen (atelier-mono & editorial landing pages) */
-  return (
-    <div
-      className="flex h-full w-full flex-col justify-between p-4 pb-32"
-      style={{ backgroundColor: colors.bg, color: colors.ink }}
-    >
-      <div
-        className="mt-8 flex items-center justify-between border-b pb-2"
-        style={{ borderColor: colors.border }}
-      >
-        <span className="font-spec text-[9px] uppercase tracking-wider" style={{ color: colors.muted }}>
-          FOLIO 01 / SWISS GRID
-        </span>
-        <span
-          className="h-2.5 w-6"
-          style={{ backgroundColor: colors.accent, borderRadius: geometry.radius }}
-        />
-      </div>
-
-      <div className="my-3 space-y-3">
-        <div className="font-editorial text-2xl leading-[1.03] tracking-tight">
-          {design.meta.vibe}
-        </div>
-        <div className="grid grid-cols-[1.2fr_0.8fr] gap-2">
-          <div
-            className="space-y-1.5 border p-2.5"
-            style={{
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <div className="font-spec text-[8.5px]" style={{ color: colors.muted }}>
-              SPECIMEN
-            </div>
-            <div className="h-1.5 w-full opacity-75" style={{ backgroundColor: colors.ink }} />
-            <div className="h-1.5 w-4/5 opacity-45" style={{ backgroundColor: colors.muted }} />
-            <div className="h-1.5 w-3/5 opacity-30" style={{ backgroundColor: colors.muted }} />
-          </div>
-          <div
-            className="flex flex-col justify-between p-2.5"
-            style={{
-              backgroundColor: colors.accent,
-              color: accentInk,
-              borderRadius: geometry.radius,
-            }}
-          >
-            <span className="font-spec text-[8px] uppercase opacity-85">INK</span>
-            <span className="font-spec text-[10px] font-semibold">{colors.accent}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="flex h-full w-full flex-col justify-between p-4 pt-12 pb-32" style={shell}>{body}</div>;
 }
 
 export function DesignCard({ design, locale, dict }: DesignCardProps) {
