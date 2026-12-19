@@ -3,52 +3,62 @@
 ## 1. Visual Thesis
 Dial: ENERGY 2 / RHYTHM 3 / MOTION 2
 
-{{brand}} uses a tactile Swiss editorial language built on archival warm paper (`{{bg}}`), deep charcoal ink (`{{ink}}`), and a restrained vermilion accent (`{{accent}}`). Authority comes from typographic scale contrast between display serif headlines, a subtle archival paper grain overlay (`0.035` opacity SVG turbulence), folio numbering (`FOLIO 01` to `FOLIO 04`), and crisp 1px horizontal and vertical column guides, never from floating drop shadows or colorful background blobs.
+{{brand}} establishes a disciplined Swiss editorial visual system built on quiet canvas restraint (`{{bg}}`), crisp elevated surfaces (`{{surface}}`), high-contrast primary ink (`{{ink}}`), secondary muted ink (`{{muted}}`), and a single focal accent (`{{accent}}` paired with `{{accentInk}}` text). Visual authority comes from decisive typographic scale contrast, asymmetric multi-column grids, subtle paper-grain texture where appropriate, and crisp `1px` structural hairlines (`{{border}}`), never from heavy drop shadows, neon glows, or decorative background blobs.
 
-Typography rationale: `Instrument Serif` carries the sharp vertical contrast of Swiss monograph display titling; `Plus Jakarta Sans` provides open, disciplined geometry for dense body paragraphs without competing with the serif; `IBM Plex Mono` anchors folio coordinates, grid ratios, and deliverable metadata with crisp tabular alignment.
+### Typography Roles
+- **Display (`{{displayFont}}`):** High-contrast editorial display voice reserved for hero headlines, section leads, and major page titles.
+- **Body (`{{bodyFont}}`):** Clean, open prose font built for sustained reading across articles, forms, and UI copy without competing with display headings.
+- **Mono (`{{monoFont}}`):** Tabular technical voice (`font-variant-numeric: tabular-nums`) for indices, timestamps, numeric metadata, labels, and grid coordinates.
 
 ## 2. Anti-Patterns
-- Never introduce purple-blue gradients, frosted glass panels, or glowing borders.
-- Never place equal 3-column feature cards with circular icons directly beneath the hero.
-- Never use capsule eyebrow pills with pulsing status dots above headlines.
-- Never apply border radius larger than `{{radius}}` to editorial containers.
-- Never ship dead inquiry buttons or meta-toast stubs; every primary CTA opens a real accessible sheet.
-- Never hide primary navigation on mobile without a working menu drawer trigger.
-- Never use em dashes in UI copy; use commas, periods, or colons.
+- Never introduce multi-stop decorative gradients, frosted glass blur panels, or glowing outer shadows.
+- Never repeat identical 3-column icon-in-circle feature card grids across consecutive sections when `RHYTHM 3` calls for structural variety.
+- Never place capsule eyebrow pills with pulsing status dots above headlines.
+- Never exceed `{{radius}}` corner radius on editorial cards, inputs, or structural containers.
+- Never ship dead CTA buttons, placeholder toast stubs, or placeholder-only form fields without visible `<label>` elements.
+- Never hide primary navigation on mobile without an accessible drawer trigger.
+- Never use em dashes in UI copy or documentation; use commas, periods, or colons.
 
 ## 3. Design Tokens
-- **Canvas:** `{{bg}}`
-- **Surface:** `{{surface}}`
-- **Primary Ink:** `{{ink}}`
-- **Muted Ink:** `{{muted}}`
-- **Accent:** `{{accent}}` (text on accent: `{{accentInk}}`)
-- **Hairline Border:** `{{border}}`
-- **Display Font:** `{{displayFont}}`
-- **Body Font:** `{{bodyFont}}`
-- **Mono Font:** `{{monoFont}}`
-- **Corner Radius:** `{{radius}}`
-- **Motion Curve:** `cubic-bezier(0.22, 1, 0.36, 1)` (`280ms` transitions, staggered `90ms` entrance choreography)
+- **Canvas (`--tf-bg`):** `{{bg}}`
+- **Surface (`--tf-surface`):** `{{surface}}`
+- **Primary Ink (`--tf-ink`):** `{{ink}}`
+- **Muted Ink (`--tf-muted`):** `{{muted}}`
+- **Focal Accent (`--tf-accent`):** `{{accent}}` (text on accent: `{{accentInk}}`, minimum `4.5:1` WCAG AA)
+- **Hairline Border (`--tf-border`):** `{{border}}`
+- **Semantic Status:** Derive polarity-adaptive `success`, `warning`, and `danger` tones against `{{bg}}` and `{{surface}}` so every status indicator exceeds `4.5:1` WCAG AA in both light and dark polarities.
+- **Display Font (`--tf-font-display`):** `{{displayFont}}`
+- **Body Font (`--tf-font-body`):** `{{bodyFont}}`
+- **Mono Font (`--tf-font-mono`):** `{{monoFont}}`
+- **Corner Radius (`--tf-radius`):** `{{radius}}`
+- **Container Max Width:** `1240px`
+- **Motion Curve:** `280ms cubic-bezier(0.22, 1, 0.36, 1)` (calm editorial transitions, staggered `90ms` entrance choreography under `MOTION 2`)
 
 ## 4. Layout and Rhythm
-- Max container width: `1240px` with `clamp(20px, 4vw, 48px)` horizontal padding and faint vertical Swiss column hairlines.
-- **FOLIO 01 (Hero Spread):** Asymmetric 12-column spread pairing a 7-column serif headline and studio thesis with a 5-column interactive Type and Grid Specimen Plate (toggleable 12-column grid overlay and live optical-size preview).
-- **FOLIO 02 (Practice Index):** Discipline filter tabs above full-width expandable hairline rows using smooth CSS grid-row expansion (`0fr` to `1fr`).
-- **FOLIO 03 (Editorial Principles):** Contrasting borderless typographic band with asymmetric left statement and compact numbered rules so consecutive sections never repeat the same layout (earning `RHYTHM 3`).
-- **FOLIO 04 (Engagement Formats):** Two-column hairline comparison (`Focused Launch Sprint` vs `Embedded Design Partner`) wired directly to the slide-over Inquiry Sheet.
-- Mobile (`<820px`) collapses cleanly to a single column with a working slide-over navigation drawer, minimum `44px` tap targets, and zero horizontal overflow.
+- **Container & Gutters:** Max content width `1240px`, centered with `clamp(20px, 4vw, 48px)` horizontal padding and an underlying 12-column grid with `24px` desktop column gutters.
+- **Spacing Scale:** Use an `8px` spatial rhythm (`8px`, `16px`, `24px`, `32px`, `48px`, `64px`, `96px`). Section bands separate by `clamp(56px, 8vw, 112px)` vertically and use crisp `1px solid {{border}}` rules rather than stacked cards.
+- **Surface Hierarchy:** Keep `{{bg}}` as the primary editorial ground, reserve `{{surface}}` for framed interactive plates, inputs, drawers, and highlighted panels, and separate zones with `1px solid {{border}}` hairlines.
+- **Rhythm Alternation (`RHYTHM 3`):** Alternate section structures deliberately (for example: asymmetric 7/5 hero spread, full-width expandable hairline index list, borderless typographic statement band, and two-column comparative grid) so no two adjacent bands repeat the same silhouette.
+- **Responsive Behavior:** Collapse 12-column spreads cleanly to a single column below `820px`, move secondary header navigation into a slide-over drawer triggered by a `44px` control, and preserve zero horizontal overflow down to `390px`.
 
 ## 5. Component Contracts
-- **Primary Button:** Solid `{{accent}}` fill with `{{accentInk}}` text, `{{radius}}` corners, minimum `44px` height, crisp hover darkening, visible `2px` focus outline.
-- **Secondary Button:** Transparent fill, `1px solid {{border}}` shifting to `{{ink}}` and `{{surface}}` on hover, minimum `44px` height.
-- **Specimen Plate:** Framed `{{surface}}` showcase card with `1px solid {{border}}`, live toggle for a 12-column grid overlay (`aria-pressed`), optical-size switcher (`Display`, `Editorial`, `Caption`), and dynamic CSS token readouts.
-- **Index Rows:** Full-width interactive `<button>` rows separated by `1px solid {{border}}` with a hover accent hairline sweep, mono index, serif title, and smooth `0fr -> 1fr` CSS grid panel reveal.
-- **Inquiry Sheet (`role="dialog"`):** Slide-over form drawer pre-selectable by engagement or practice row, featuring visible labels, honest placeholders (`Your Name`, `name@studio.com`), client-side validation errors, confirmation state, Escape/backdrop close, and focus return.
-- **Navigation & Mobile Drawer:** Single-row sticky bar with brand wordmark left, 3 real anchor links center, primary inquiry CTA right, and a `44px` mobile menu button opening an accessible drawer below `820px`.
+- **Buttons (Action Hierarchy):**
+  - *Primary:* Solid `{{accent}}` fill, `{{accentInk}}` text (`>= 4.5:1`), `{{radius}}` corners, minimum `44px` height, subtle brightness/contrast shift on hover.
+  - *Secondary:* Transparent or `{{surface}}` fill, `1px solid {{border}}` transitioning to `{{ink}}` border on hover, `{{ink}}` text, minimum `44px` height.
+  - *Ghost:* Borderless text action with `{{ink}}` label and subtle underline or surface tint on hover.
+  - *Destructive:* Polarity-adaptive danger border/fill paired with explicit confirmation text; never rely on color alone.
+- **Form Inputs & Validation:** Always render a visible `<label>` linked via `for`/`id`. Inputs use `{{surface}}` fill, `1px solid {{border}}`, `{{ink}}` text, `{{radius}}` corners, and at least `44px` height. Validation errors render inline beneath the field with `aria-invalid="true"`, `aria-describedby`, and polarity-adaptive danger ink plus clear corrective text.
+- **Cards, Panels & Expandable Index Rows:** Framed `{{surface}}` containers use `1px solid {{border}}` and zero drop shadow. Full-width hairline index rows use semantic `<button>` triggers with `aria-expanded` and smooth `0fr -> 1fr` CSS grid expansion.
+- **Tables & Lists:** Use `1px solid {{border}}` horizontal rules, uppercase `{{monoFont}}` column headers in `{{muted}}`, left-aligned text columns, and right-aligned `tabular-nums` numeric columns. Wrap wide tables in `overflow-x: auto` containers on narrow screens.
+- **Modals, Drawers & Popovers:** Slide-over drawers and dialogs use `role="dialog"` and `aria-modal="true"`, a subtle backdrop scrim, `Escape` and backdrop dismissal, active focus trapping while open, and deterministic focus return to the invoking trigger on close.
+- **Empty, Loading & Error States:** Empty states explain what is missing and provide a clear primary action; loading states render quiet geometric skeleton bars using `{{border}}` tint without frantic shimmer; error states identify the failure clearly and expose a working retry action.
+- **Focus Rings & Reduced Motion:** Every interactive element displays a high-contrast `2px` `:focus-visible` outline (`outline-offset: 2px`) in `{{accent}}` or `{{ink}}`. Under `@media (prefers-reduced-motion: reduce)`, disable staggered entrances and transform transitions while preserving instant state feedback.
 
 ## 6. Agent Verification Checklist
-- Confirm `{{ink}}`, `{{muted}}`, and `{{accent}}` on both `{{bg}}` and `{{surface}}`, plus `{{accentInk}}` on `{{accent}}`, meet WCAG AA (`>= 4.5:1`) in original and inverted polarities.
-- Confirm the Specimen Plate grid overlay toggle and optical-size buttons update the plate cleanly.
-- Confirm Practice Index filter tabs and expandable rows animate smoothly via click and keyboard (`Enter`/`Space`).
-- Confirm Inquiry Sheet validates missing inputs, submits into a confirmation state, closes on `Escape` or backdrop click, and returns focus to its trigger.
-- Confirm mobile drawer opens/closes cleanly with zero horizontal scroll at `390px` viewport width and `44px` minimum tap targets.
-- Confirm only one `<h1>` exists, heading levels do not skip, and `prefers-reduced-motion: reduce` disables entrance animations.
+- Confirm `{{ink}}`, `{{muted}}`, and `{{accent}}` against both `{{bg}}` and `{{surface}}`, plus `{{accentInk}}` on `{{accent}}`, all meet WCAG AA (`>= 4.5:1`) in default and inverted polarities.
+- Confirm full keyboard operability: logical `Tab` order, visible `:focus-visible` outlines, `Enter`/`Space` activation on expandable rows/controls, and `Escape` + focus return on drawers and modals.
+- Confirm every interactive button, link, tab, and form control meets the `44px x 44px` minimum mobile tap target size.
+- Confirm zero horizontal page overflow (`scrollWidth <= innerWidth`) at `390px` viewport width.
+- Confirm zero em dashes exist anywhere in UI copy, labels, or generated markdown.
+- Confirm semantic HTML landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), a single `<h1>` per page, and non-skipping heading hierarchy.
+- Confirm strict token compliance: no unapproved hardcoded hex values, no drop-shadow bloat, no decorative pulsing dots, and full `@media (prefers-reduced-motion: reduce)` support.

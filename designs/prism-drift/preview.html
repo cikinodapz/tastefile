@@ -976,7 +976,45 @@
       specToggleBtn.focus();
     });
 
-    document.getElementById('copy-spec-btn').addEventListener('click', (e) => {
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_err) {
+          // Fall back to execCommand inside sandboxed iframes where Clipboard API is restricted
+        }
+      }
+      const prevFocus = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      let ok = false;
+      try {
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = Boolean(document.execCommand('copy'));
+      } catch (_err) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+        if (prevFocus && typeof prevFocus.focus === 'function') {
+          prevFocus.focus({ preventScroll: true });
+        }
+      }
+      return ok;
+    }
+
+    let copySpecTimer = null;
+    document.getElementById('copy-spec-btn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       const snippet = [
         ':root {',
         '  --tf-bg: ' + getVar('--tf-bg') + ';',
@@ -987,12 +1025,16 @@
         '}',
         '/* Prism Drift: mode=' + fieldMode + ', density=' + density + ' */'
       ].join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(snippet).catch(() => {});
+      const copied = await copyTextWithFallback(snippet);
+      clearTimeout(copySpecTimer);
+      if (copied) {
+        btn.textContent = 'Copied';
+        noteEl.textContent = 'Copied live CSS token and canvas configuration to clipboard.';
+      } else {
+        btn.textContent = 'Copy failed';
+        noteEl.textContent = 'Clipboard blocked in this sandbox. Copy the token values directly from the spec drawer.';
       }
-      e.currentTarget.textContent = 'Copied';
-      noteEl.textContent = 'Copied live CSS token and canvas configuration to clipboard.';
-      setTimeout(() => { document.getElementById('copy-spec-btn').textContent = 'Copy Token Spec'; }, 1500);
+      copySpecTimer = setTimeout(() => { btn.textContent = 'Copy Token Spec'; }, 1500);
     });
 
     window.addEventListener('keydown', (e) => {

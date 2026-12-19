@@ -1068,15 +1068,70 @@
       btn.addEventListener('click', () => selectPm(btn.dataset.pm));
     });
 
-    document.getElementById('copy-cmd').addEventListener('click', () => {
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_err) {
+          // Fall back to execCommand inside sandboxed iframes where Clipboard API is restricted
+        }
+      }
+      const prevFocus = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      let ok = false;
+      try {
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = Boolean(document.execCommand('copy'));
+      } catch (_err) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+        if (prevFocus && typeof prevFocus.focus === 'function') {
+          prevFocus.focus({ preventScroll: true });
+        }
+      }
+      return ok;
+    }
+
+    function selectElementText(el) {
+      if (!el || !window.getSelection || !document.createRange) return;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (_err) {
+        // Ignore selection errors
+      }
+    }
+
+    let copyCmdTimer = null;
+    document.getElementById('copy-cmd').addEventListener('click', async () => {
       const btn = document.getElementById('copy-cmd');
       const live = document.getElementById('copy-live');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(pmData[currentPm].cmd).catch(() => {});
+      const copied = await copyTextWithFallback(pmData[currentPm].cmd);
+      clearTimeout(copyCmdTimer);
+      if (copied) {
+        btn.textContent = 'Copied';
+        live.textContent = 'Copied install command.';
+      } else {
+        selectElementText(document.getElementById('cmd-text'));
+        btn.textContent = 'Copy failed';
+        live.textContent = 'Clipboard blocked. Install command selected for manual copy.';
       }
-      btn.textContent = 'Copied';
-      live.textContent = 'Copied install command.';
-      setTimeout(() => {
+      copyCmdTimer = setTimeout(() => {
         btn.textContent = 'Copy';
         live.textContent = '';
       }, 1700);
@@ -1118,16 +1173,23 @@
       });
     });
 
-    document.getElementById('copy-composed').addEventListener('click', () => {
-      const cmd = document.getElementById('composed-cmd').textContent;
+    let copyComposedTimer = null;
+    document.getElementById('copy-composed').addEventListener('click', async () => {
+      const cmdEl = document.getElementById('composed-cmd');
+      const cmd = cmdEl.textContent;
       const btn = document.getElementById('copy-composed');
       const live = document.getElementById('composer-live');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cmd).catch(() => {});
+      const copied = await copyTextWithFallback(cmd);
+      clearTimeout(copyComposedTimer);
+      if (copied) {
+        btn.textContent = 'Copied Command';
+        live.textContent = 'Copied composed command to clipboard.';
+      } else {
+        selectElementText(cmdEl);
+        btn.textContent = 'Copy failed';
+        live.textContent = 'Clipboard blocked. Composed command selected for manual copy.';
       }
-      btn.textContent = 'Copied Command';
-      live.textContent = 'Copied composed command to clipboard.';
-      setTimeout(() => { btn.textContent = 'Copy Command'; }, 1700);
+      copyComposedTimer = setTimeout(() => { btn.textContent = 'Copy Command'; }, 1700);
     });
 
     document.getElementById('reset-composed').addEventListener('click', () => {

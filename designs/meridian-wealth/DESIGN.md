@@ -1,50 +1,62 @@
-# DESIGN.md: {{brand}} (Meridian Architectural Wealth)
-
-Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
+# DESIGN.md: {{brand}} (Meridian Architectural Financial System)
 
 ## 1. Visual Thesis
-{{brand}} conveys quiet institutional trust through deep pine slate (`{{bg}}`), elevated ledger panels (`{{surface}}`), crisp warm ivory ink (`{{ink}}`), and brushed brass accents (`{{accent}}`). High-contrast display serif headlines (`{{displayFont}}`) bring architectural gravitas and printed-prospectus poise, paired with clean humanist UI sans (`{{bodyFont}}`) for prose and tabular monospace (`{{monoFont}}`) for allocation percentages, maturity rungs, and fee schedules. Architectural double-hairline framing and brass corner register marks act as the repeated identity motif across ledger panels.
+Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
 
-### Typography Rationale
-- **Display (`{{displayFont}}`):** Chosen for classical institutional authority and fine stroke contrast that reads like a private annual report rather than a startup landing page.
-- **Body (`{{bodyFont}}`):** Neutral geometric-humanist sans that keeps dense custody terms and form labels effortlessly scannable at small sizes.
-- **Mono (`{{monoFont}}`):** Tabular figures keep liquidity splits, 30d/90d/180d ladder rungs, and basis-point schedules vertically aligned without horizontal jitter during slider drags.
+{{brand}} conveys quiet institutional trust through composed tonal depth (`{{bg}}` canvas and `{{surface}}` ledger panels), crisp primary ink (`{{ink}}`), understated muted ink (`{{muted}}`), and a restrained metallic-inspired focal accent (`{{accent}}` paired with `{{accentInk}}` text). Architectural double-hairline framing (`{{border}}`), subtle corner register marks, and disciplined typographic scale contrast replace glossy fintech gradients, floating 3D cards, and speculative marketing hype.
+
+### Typography Roles
+- **Display (`{{displayFont}}`):** Classical editorial authority and refined stroke contrast suitable for annual reports, institutional headings, and major section titles.
+- **Body (`{{bodyFont}}`):** Neutral humanist sans engineered for high-clarity financial terms, disclosures, navigation, and form labels at compact sizes.
+- **Mono (`{{monoFont}}`):** Tabular figures (`font-variant-numeric: tabular-nums`) that keep allocations, percentages, basis points, schedules, and account metrics vertically aligned without horizontal jitter during live updates.
 
 ## 2. Anti-Patterns
-- Never display fabricated AUM statistics, unverified APR claims, fake client logos, or stock handshake photos.
-- Never use glossy fintech gradients, neon glows, or floating 3D credit card renders.
-- Never use capsule badges reading "Bank-Grade Security" or "AI Powered".
-- Never omit explicit "Illustrative schedule only" labels on interactive sample calculators and fee tables.
-- Never ship stub toast messages on primary CTAs or hide mobile navigation without a working drawer trigger.
+- Never display fabricated asset figures, unverified return claims, invented client logos, or generic stock handshake photography.
+- Never use glossy fintech gradients, neon border glows, or decorative 3D card renders.
+- Never add hollow trust badges or vague hype pills above headlines.
+- Never omit clear disclosure captions (such as "Illustrative example only") on interactive calculators, projections, or sample fee schedules.
+- Never ship dead CTA buttons, placeholder toast stubs, or mobile layouts that hide navigation without an accessible drawer trigger.
+- Never use em dashes in UI copy or disclosures; use commas, periods, or colons.
 
 ## 3. Design Tokens
-- **Canvas:** `{{bg}}`
-- **Surface:** `{{surface}}`
-- **Primary Ink:** `{{ink}}`
-- **Muted Ink:** `{{muted}}`
-- **Accent:** `{{accent}}` (text on accent: `{{accentInk}}`)
-- **Border:** `{{border}}`
-- **Display Font:** `{{displayFont}}`
-- **Body Font:** `{{bodyFont}}`
-- **Mono Font:** `{{monoFont}}`
-- **Corner Radius:** `{{radius}}`
+- **Canvas (`--tf-bg`):** `{{bg}}`
+- **Ledger Surface (`--tf-surface`):** `{{surface}}`
+- **Primary Ink (`--tf-ink`):** `{{ink}}`
+- **Muted Ink (`--tf-muted`):** `{{muted}}`
+- **Focal Accent (`--tf-accent`):** `{{accent}}` (text on accent: `{{accentInk}}`, minimum `4.5:1` WCAG AA)
+- **Architectural Border (`--tf-border`):** `{{border}}`
+- **Semantic Status:** Compute polarity-adaptive `success`, `warning`, and `danger` tokens against `{{bg}}` and `{{surface}}` so positive/negative deltas, disclosures, and validation errors exceed `4.5:1` WCAG AA in both light and dark modes.
+- **Display Font (`--tf-font-display`):** `{{displayFont}}`
+- **Body Font (`--tf-font-body`):** `{{bodyFont}}`
+- **Mono Font (`--tf-font-mono`):** `{{monoFont}}`
+- **Corner Radius (`--tf-radius`):** `{{radius}}`
+- **Container Max Width:** `1200px`
+- **Motion Curve:** `280ms cubic-bezier(0.22, 1, 0.36, 1)` (measured, dignified transitions under `MOTION 2`)
 
 ## 4. Layout and Hierarchy
-- **Asymmetric Hero Split:** Institutional serif headline and primary actions on the left paired with an architectural double-framed Liquidity Sleeve Simulator on the right (mandate presets, custom brass sliders, live segmented bar, and 30d/90d/180d SVG maturity ladder).
-- **Contrasting Custody & Settlement Architecture Band:** Full-width surface-contrasted band separating Hero and Fee Ledger, pairing custody rules on the left with an interactive SVG settlement flow diagram on the right (`RHYTHM 2` structural break).
-- **Transparent Fee Ledger:** Clean bordered specification table with explicit illustrative-schedule labeling and entity-context toggle (`Operating Company` / `Family Office` / `Foundation`) using `tabular-nums` alignment.
-- **Account Brief Dialog:** Accessible modal (`role="dialog"`, `aria-modal="true"`) with entity selector, honest placeholders, inline validation, and confirmation state.
+- **Container & Gutters:** Max width `1200px`, centered with `clamp(20px, 4vw, 48px)` horizontal padding and a 12-column architectural grid with `24px` desktop gutters.
+- **Spacing Scale:** Composed `8px` spacing scale (`8px`, `16px`, `24px`, `32px`, `48px`, `64px`, `96px`) giving financial figures, disclosures, and tables clear visual separation without crowding.
+- **Surface Hierarchy:** Ground pages in `{{bg}}`, elevate interactive calculators, ledgers, diagrams, and modals in `{{surface}}`, and articulate structural authority with `1px solid {{border}}` double-hairline frames and corner register ticks rather than drop shadows.
+- **Section Rhythm (`RHYTHM 2`):** Alternate split asymmetric spreads (editorial lead paired with an interactive summary panel) with full-width surface-contrasted architectural bands and crisp bordered specification tables so consecutive sections maintain clear visual cadence.
+- **Responsive Behavior:** Collapse multi-column splits cleanly to single-column stacks below `860px`, move top-bar links into an accessible mobile drawer with `44px` trigger, wrap wide financial tables in horizontal scroll containers, and maintain zero page overflow at `390px`.
 
 ## 5. Component Contracts
-- **Mandate Preset Selector:** Three 44px-tall buttons (`Conservative`, `Balanced`, `Reserve-Heavy`) with `aria-pressed` state that smoothly transition allocation sliders, segmented bar widths, and SVG maturity ladder heights.
-- **Custom Brass Range Slider:** Styled track and brass thumb (`{{accent}}`) inside a 44px touch wrapper with live numeric readout and explicit "Illustrative schedule only" caption.
-- **Interactive SVG Maturity Ladder:** Proportional 30d / 90d / 180d Treasury bill distribution chart tied directly to the Short-Term Treasury slider, animated smoothly under `MOTION 2` and instant under `prefers-reduced-motion`.
-- **Custody Architecture Diagram:** Crisp architectural SVG flow with selectable settlement nodes (keyboard + pointer) updating a live custody note below the diagram.
-- **Account Brief Dialog & Mobile Drawer:** Both trap/manage focus cleanly, close on `Escape` or backdrop click, and restore focus to their invoking button.
+- **Buttons (Action Hierarchy):**
+  - *Primary:* Solid `{{accent}}` fill with `{{accentInk}}` text (`>= 4.5:1`), `{{radius}}` corners, minimum `44px` height, measured `280ms` hover refinement.
+  - *Secondary:* `{{surface}}` or transparent fill with `1px solid {{border}}` and `{{ink}}` text, shifting border toward `{{accent}}` or `{{ink}}` on hover, minimum `44px` height.
+  - *Ghost:* Borderless utility action with `{{muted}}` ink transitioning to `{{ink}}` on hover.
+  - *Destructive:* Polarity-adaptive danger styling paired with explicit confirmation language for irreversible financial or account actions.
+- **Interactive Controls & Range Sliders:** Segmented preset selectors use `44px` minimum height and `aria-pressed` state. Range sliders wrap styled tracks and `{{accent}}` thumbs inside `44px` touch targets, pair with live `tabular-nums` readouts and `<label>` bindings, and display explicit disclosure text when showing illustrative projections.
+- **Form Inputs & Validation:** Every input pairs a visible `<label>` with a `{{surface}}` control (`1px solid {{border}}`, `{{radius}}`, minimum `44px` height). Validation errors appear inline beneath the input using `aria-invalid="true"`, `aria-describedby`, and polarity-adaptive danger ink.
+- **Cards, Ledger Panels & Data Tables:** Elevated panels use `{{surface}}` with `1px solid {{border}}` framing and optional inset double-hairline rule. Financial tables align text labels left and all currency, rate, and percentage columns right using `{{monoFont}}` and `tabular-nums`, with `overflow-x: auto` on narrow viewports.
+- **Modals, Drawers & Popovers:** Dialogs and mobile drawers implement `role="dialog"`, `aria-modal="true"`, backdrop click and `Escape` dismissal, active focus trapping, and deterministic focus return to the invoking control.
+- **Empty, Loading & Error States:** Empty ledger/account views state the condition plainly with a primary setup action; loading states render calm static hairline skeletons matching table or panel heights; errors explain the failure without jargon and provide an immediate retry control.
+- **Focus Rings & Reduced Motion:** Every focusable element displays a high-contrast `2px` `:focus-visible` outline (`outline-offset: 2px`) in `{{accent}}`. Under `@media (prefers-reduced-motion: reduce)`, disable chart animations and panel transitions while keeping immediate state updates.
 
 ## 6. Agent Verification Checklist
-- Confirm `ink/bg`, `ink/surface`, `muted/bg`, `muted/surface`, `accent/bg`, `accent/surface`, and `accentInk/accent` all pass WCAG AA (`>= 4.5:1`) in both dark primary and inverted light polarities.
-- Confirm allocation sliders and mandate presets always sum to 100% and smoothly update the segmented bar and SVG maturity ladder via keyboard and pointer.
-- Confirm explicit "Illustrative schedule only" captions appear on both the simulator and Fee Ledger, with zero invented AUM/APR claims or fake testimonials.
-- Confirm the Account Brief dialog validates empty/invalid inputs, shows clear error/confirmation states, and closes on `Escape`.
-- Confirm mobile navigation drawer, 44px minimum tap targets, single `<h1>`, landmarks (`header`, `nav`, `main`, `footer`), `prefers-reduced-motion` support, and zero horizontal overflow at `390px`.
+- Confirm `{{ink}}`, `{{muted}}`, and `{{accent}}` against both `{{bg}}` and `{{surface}}`, plus `{{accentInk}}` on `{{accent}}`, pass WCAG AA (`>= 4.5:1`) in both default and inverted polarities.
+- Confirm all interactive calculators, presets, and tables update via both pointer and keyboard (`Arrow` keys, `Tab`, `Enter`/`Space`) with right-aligned `tabular-nums` figures.
+- Confirm illustrative calculators and sample schedules include explicit non-fabricated disclosure captions and zero invented testimonials or unverified metrics.
+- Confirm dialogs and mobile drawers validate inputs clearly, close on `Escape` and backdrop click, trap focus, and return focus to their triggers.
+- Confirm `44px x 44px` minimum mobile tap targets, zero horizontal page overflow at `390px`, and zero em dashes anywhere in UI copy.
+- Confirm semantic HTML landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), single `<h1>`, non-skipping heading levels, strict token compliance, and `@media (prefers-reduced-motion: reduce)` support.

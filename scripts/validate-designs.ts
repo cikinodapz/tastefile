@@ -118,6 +118,9 @@ function validateAll(): void {
       }
 
       const designMd = fs.readFileSync(path.join(dir, "DESIGN.md"), "utf8");
+      if (designMd.includes("\u2014")) {
+        errors.push("DESIGN.md contains forbidden em dash (\\u2014)");
+      }
       for (const heading of REQUIRED_DESIGN_MD_HEADINGS) {
         if (!designMd.includes(heading)) {
           errors.push(`DESIGN.md missing required heading: "${heading}"`);

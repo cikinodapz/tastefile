@@ -1289,6 +1289,57 @@
       }, 650);
     }
 
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_err) {
+          // Fall back to execCommand inside sandboxed iframes where Clipboard API is restricted
+        }
+      }
+      const prevFocus = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      let ok = false;
+      try {
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = Boolean(document.execCommand('copy'));
+      } catch (_err) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+        if (prevFocus && typeof prevFocus.focus === 'function') {
+          prevFocus.focus({ preventScroll: true });
+        }
+      }
+      return ok;
+    }
+
+    function selectElementText(el) {
+      if (!el || !window.getSelection || !document.createRange) return;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (_err) {
+        // Ignore selection errors
+      }
+    }
+
+    let copyPayloadTimer = null;
+
     // Delegated Interactions
     document.addEventListener('click', (e) => {
       const navBtn = e.target.closest('[data-nav]');
@@ -1332,12 +1383,24 @@
 
       if (e.target.id === 'copy-payload-btn') {
         const sel = jobs.find((j) => j.id === selectedId) || jobs[0];
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(sel.payload).catch(() => {});
-        }
-        e.target.textContent = 'Copied';
-        announce('Copied payload for ' + sel.id);
-        setTimeout(() => { if (document.getElementById('copy-payload-btn')) document.getElementById('copy-payload-btn').textContent = 'Copy Payload'; }, 1400);
+        copyTextWithFallback(sel.payload).then((copied) => {
+          const btn = document.getElementById('copy-payload-btn');
+          clearTimeout(copyPayloadTimer);
+          if (copied) {
+            if (btn) btn.textContent = 'Copied';
+            announce('Copied payload for ' + sel.id);
+          } else {
+            if (inspectorTab === 'payload') {
+              selectElementText(document.querySelector('.inspector .code-box'));
+            }
+            if (btn) btn.textContent = 'Copy failed';
+            announce('Clipboard blocked for ' + sel.id + '. Copy payload manually from the inspector.');
+          }
+          copyPayloadTimer = setTimeout(() => {
+            const resetBtn = document.getElementById('copy-payload-btn');
+            if (resetBtn) resetBtn.textContent = 'Copy Payload';
+          }, 1400);
+        });
         return;
       }
 

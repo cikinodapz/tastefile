@@ -1,60 +1,61 @@
-# DESIGN.md: {{brand}} (Crisp 3-Pane SaaS Activation & AI Agent Workspace)
+# DESIGN.md: {{brand}} (Crisp 3-Pane SaaS Analytics & Copilot Shell)
 
 ## 1. Visual Thesis
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1
 
-{{brand}} is a precision light-mode SaaS product-activation and onboarding analytics shell structured as three balanced vertical panes: a quiet off-white left navigation rail (`212px`), a crisp pure-white analytical workspace in the center, and a docked AI copilot drawer (`320px`) on the right. Instead of noisy dark-gradient cards or bloated charts, data is communicated through stark hairline cards, large `tabular-nums` metric figures (`15,612` and `$780K`), a signature cobalt dot-matrix waffle bar chart across a 28-day window, and a dense attribution table with tinted status pills (`Running`, `Active`).
+{{brand}} is a precision SaaS analytics and workspace shell built around calm tonal separation: a quiet subtle canvas (`{{bg}}`), crisp primary content cards and workspace panels (`{{surface}}`), high-legibility primary ink (`{{ink}}`), restrained muted ink (`{{muted}}`), and a focused primary accent (`{{accent}}` with `{{accentInk}}` text). Instead of heavy gradients or bloated charts, information is organized through crisp `1px` hairlines (`{{border}}`), high-contrast `tabular-nums` metric summaries, discrete data visualizations (such as dot-matrix or stepped progress bars), dense scannable data tables, and an optional docked assistant drawer.
 
-Typography rationale: `Inter` at tight `-0.025em` display tracking gives large metric totals immediate executive clarity while keeping 12px-13px sidebar labels and table cells legible; `IBM Plex Mono` handles uppercase group headers, `⌘K` keycaps, and tabular attribution ratios (`34.7%`, `$12,493`).
+### Typography Roles
+- **Display & UI (`{{displayFont}}` / `{{bodyFont}}`):** Clean geometric UI sans with tight display tracking (`-0.025em`) for large KPI totals and calm legibility across compact `12px`-`14px` navigation labels, table cells, and form fields. Always enable `font-variant-numeric: tabular-nums` on figures.
+- **Mono (`{{monoFont}}`):** Reserved for uppercase section eyebrows, keyboard shortcut keycaps, identifiers, percentages, and tabular numerical readouts.
 
 ## 2. Anti-Patterns
-- Never use heavy drop shadows or frosted neon glows; separate surfaces using `1px solid {{border}}` hairlines and subtle tonal contrast between `{{bg}}` (`#f7f8fa`) and `{{surface}}` (`#ffffff`).
-- Never replace the signature dot-matrix (waffle) progress chart with a generic smooth gradient area chart or rainbow multi-series spline.
-- Never cram the right-hand AI Agent drawer with fake message spam on initial load; open cleanly with the centered coral sparkle emblem, personal greeting, staggered quick-action prompt chips, and docked composer box.
-- Never omit polarity-aware semantic colors (`--tf-emerald`, `--tf-coral`, `--tf-indigo`, `--tf-dot-idle`) when switching between light and dark remix modes.
-- Never ship dead sidebar items, unclickable filter pills, or static chat chips; every rail group item, legend toggle, table row, and prompt chip must respond cleanly.
-- Never use em dashes in UI copy or labels.
+- Never use heavy drop shadows, neon glows, or frosted glass blur; separate panes and cards with `1px solid {{border}}` hairlines and subtle tonal contrast between `{{bg}}` and `{{surface}}`.
+- Never replace crisp, readable discrete data charts with rainbow multi-series area charts or cluttered 3D visualizations.
+- Never flood an AI assistant drawer with fake message transcripts on initial load; open with a clean welcome state, concise suggested actions, and a docked composer.
+- Never hardcode light-only or dark-only semantic status colors that fail WCAG AA contrast when the palette polarity is inverted.
+- Never ship dead sidebar links, unclickable filter pills, or static action buttons; every control must map to real application state.
+- Never use em dashes in UI copy, navigation labels, or documentation; use commas, periods, or colons.
 
 ## 3. Design Tokens
 - **Rail & Subtle Canvas (`--tf-bg`):** `{{bg}}`
-- **Primary Workspace & Card Surface (`--tf-surface`):** `{{surface}}`
+- **Workspace & Card Surface (`--tf-surface`):** `{{surface}}`
 - **Primary Ink (`--tf-ink`):** `{{ink}}`
 - **Muted Ink (`--tf-muted`):** `{{muted}}`
-- **Primary Cobalt Accent (`--tf-accent`):** `{{accent}}` (text on accent: `{{accentInk}}`)
+- **Primary Accent (`--tf-accent`):** `{{accent}}` (text on accent: `{{accentInk}}`, minimum `4.5:1` WCAG AA)
 - **Hairline Border (`--tf-border`):** `{{border}}`
-- **Semantic Role Accents (polarity-adaptive in CSS):**
-  - Positive / `Running` / `Impact`: Emerald (`#15803d` text on `#ecfdf5` pill in light; `#34d399` on `rgba(52,211,153,0.14)` in dark)
-  - Active / `Active` / Primary Series: Cobalt (`{{accent}}` on `color-mix(in srgb, {{accent}} 10%, transparent)`)
-  - Total Icon / Agent Sparkle: Warm Coral (`#e8593c` on `#fff1ee` in light; `#fb7185` on `rgba(251,113,133,0.15)` in dark)
-  - Plan Badge (`Pro`): Soft Indigo (`#4f46e5` on `#eef2ff` in light; `#a5b4fc` on `rgba(129,140,248,0.18)` in dark)
-- **Display & UI Font:** `{{bodyFont}}` (`font-variant-numeric: tabular-nums`)
-- **Micro-Labels & Shortcuts Font:** `{{monoFont}}`
-- **Corner Radius:** `{{radius}}` (cards `12px`, pills/buttons `8px`, dot-matrix cells `2px`)
+- **Semantic Status Tokens (Polarity-Adaptive):** Derive `success`, `warning`, `danger`, and `info` foregrounds and soft tinted badge backgrounds dynamically from `{{bg}}` luminance so every status pill exceeds `4.5:1` WCAG AA in both light and dark modes.
+- **Display Font (`--tf-font-display`):** `{{displayFont}}`
+- **Body Font (`--tf-font-body`):** `{{bodyFont}}` (`font-variant-numeric: tabular-nums`)
+- **Mono Font (`--tf-font-mono`):** `{{monoFont}}`
+- **Corner Radius (`--tf-radius`):** `{{radius}}` (cards use `{{radius}}`, buttons and inputs use compact step down, pills use full capsule radius)
+- **Container Max Width:** `1440px`
+- **Motion Curve:** `160ms cubic-bezier(0.2, 0.8, 0.2, 1)` (quiet, instantaneous workspace transitions under `MOTION 1`)
 
 ## 4. Layout and 3-Pane Shell Architecture
-- **3-Column Desktop Grid (`>= 1120px`):** `212px` left navigation rail | `minmax(0, 1fr)` center analytics workspace | `320px` docked right AI Agent drawer.
-- **Left Rail (`212px`):**
-  - Brand header with stacked 3-wave logo mark + `{{brand}}` + workspace chevron switcher.
-  - Primary ungrouped links (`Home`, `Agent`), followed by three uppercase quiet groups: `REVIEW` (`Goals` active pill, `Reports`, `User activity`, `Flow activity`), `ONBOARDING` (`Flows`, `Checklists`, `Product tours`, `Nudges`, `Message library`), `AUDIENCE` (`Users`, `Segments`).
-  - Bottom `Settings /Help` group (`Help Center`, `Setting`) anchored above the workspace switcher card (`Lazulix` green app badge + `Pro` indigo pill).
-- **Center Topbar (`52px`):** Left breadcrumb (`Goals • Free Trial Activation`), centered search bar (`Search...` + `⌘K` keycap), right `Need help?` link and 3 compact square icon buttons (notifications with coral indicator dot, settings, feedback).
-- **Center Workspace Stack:**
-  1. **Goal Header:** `Free Trial Activation` (`<h1>`) + `• activation` green status pill + subtitle (`Drive activation from signup to first value`) + right `Edit` button.
-  2. **2-Column KPI Summary Grid:** `Total` (`15,612`, *Users activated in the last 30 days*) and `Impact` (`$780K`, *Revenue influenced in the last 30 days*).
-  3. **Progress Dot-Matrix Card:** Interactive `Total` / `Impact` legend toggles, `Total ⌄` metric dropdown, `Daily ⌄` granularity dropdown, Y-axis labels (`$300K` down to `$0`), 48 columns x 13 rows of crisp `2px`-radius micro-squares filled from bottom up in `{{accent}}` against subtle idle grid cells, and 5 evenly spaced X-axis dates (`Mar 10`, `Mar 16`, `Mar 23`, `Mar 30`, `Apr 6`).
-  4. **Attribution Table Card:** Header with `Edit sources` and `Edit settings` buttons, 4-column hairline ledger (`SOURCE`, `COUNT`, `% OF TOTAL`, `IMPACT`) listing `Welcome flow` (`• Running`, `420`, `34.7%`, `$12,493`), `Product tour: Core features` (`• Active`, `288`, `23.8%`, `$6,742`), `Setup checklist` (`• Running`, `356`, `29.4%`, `$9,180`), and `Nudge: Invite team` (`• Active`, `147`, `12.1%`, `$3,908`).
-- **Right Agent Drawer (`320px`):** Top bar (`Agent` + history & expand icon buttons), centered coral 4-point sparkle orb, greeting (`Good morning, Yasir`), subtitle (`You can ask me anything about {{brand}}.`), staggered quick-prompt chips (`What are flows?`, `Suggest a flow`, `Activation best practices`, `Build a checklist`, `Create a segment`, `Create a nudge`), and docked multi-line composer (`How can I help you today?` with `+` attach button and cobalt `↑` send button).
-- **Responsive Breakpoints:** Below `1120px`, the Agent drawer collapses into a toggleable slide-over sheet via topbar `Agent` button; below `820px`, the left rail collapses into a mobile slide-over drawer with backdrop and Escape focus return.
+- **Desktop 3-Pane Grid (`>= 1120px`):** `212px` left navigation rail (`{{bg}}`) | `minmax(0, 1fr)` center analytical workspace (`{{surface}}` cards on `{{bg}}` or `{{surface}}` canvas) | optional `320px` docked right assistant/detail drawer, separated cleanly by `1px solid {{border}}` hairlines.
+- **Top Utility Bar (`52px`):** Compact header holding contextual breadcrumb/page title on the left, global search trigger with keyboard shortcut hint in the center, and concise utility icon controls on the right.
+- **Spacing Scale:** Use a disciplined `4px`/`8px` SaaS rhythm (`8px` micro gaps, `12px` control padding, `16px`-`20px` card internal padding, `16px`-`24px` vertical section stack). Keep max workspace width bounded within `1440px`.
+- **Workspace Composition (`RHYTHM 2`):** Pair compact header controls with 2-to-3 column summary metric cards, a primary interactive visualization panel, and a structured data table below. Avoid stacking unrelated widgets into cramped grids.
+- **Responsive Breakpoints:** Below `1120px`, collapse the right assistant/detail drawer into an on-demand slide-over sheet triggered from the top bar. Below `820px`, collapse the left navigation rail into a mobile slide-over drawer with backdrop scrim, `Escape` close, and focus return. Guarantee zero horizontal overflow at `390px`.
 
 ## 5. Component Contracts
-- **Dot-Matrix Progress Grid:** Rendered with crisp SVG or CSS grid micro-squares (`6px`–`7px`, `2px` radius) where every column represents a time bucket and supports hover/keyboard focus inspection showing date, count, and dollar impact. Switching `Total` vs `Impact` or `Daily` vs `Weekly` updates both active dot heights and axis labels cleanly.
-- **Status Pills:** Non-glowing inline capsules (`padding: 2px 8px`, `border-radius: 999px`, `11.5px` medium) pairing a `5px` semantic dot with explicit text (`activation`, `Running`, `Active`).
-- **AI Agent Composer & Prompt Chips:** Clicking any prompt chip populates and submits a contextual response inside the drawer while preserving a `New chat` reset button to return to the clean welcome state.
-- **Keyboard & Accessibility:** `⌘K` / `/` focuses global search, `Escape` closes drawers/modals and returns focus to trigger, `44px` minimum mobile tap targets, and visible `2px` `{{accent}}` focus outlines.
+- **Buttons (Action Hierarchy):**
+  - *Primary:* Solid `{{accent}}` fill, `{{accentInk}}` text (`>= 4.5:1`), `{{radius}}` or compact button radius, minimum `36px` desktop / `44px` mobile height.
+  - *Secondary:* `{{surface}}` fill with `1px solid {{border}}` and `{{ink}}` text, subtle `{{bg}}` hover fill.
+  - *Ghost:* Transparent background with `{{muted}}` text shifting to `{{ink}}` and subtle tonal fill on hover; used for sidebar links and toolbar icon buttons.
+  - *Destructive:* Polarity-adaptive danger ink/border with explicit confirmation for irreversible actions.
+- **Form Inputs, Search & Validation:** Global search and form controls use `{{surface}}` fill, `1px solid {{border}}`, visible `<label>` (or `aria-label` on compact search bars with clear placeholder), and crisp `{{accent}}` focus rings. Validation errors render inline beneath fields with `aria-invalid="true"`, `aria-describedby`, and polarity-adaptive danger text.
+- **Cards, KPI Panels & Data Visualizations:** Cards sit in `{{surface}}` with `1px solid {{border}}` and `{{radius}}` corners. Metric figures use `tabular-nums` with concise explanatory subtitles. Interactive charts (including discrete dot-matrix or bar views) support keyboard focus and pointer hover tooltips displaying exact values, plus clear metric/granularity selectors.
+- **Tables & Status Pills:** Dense data tables use uppercase `{{monoFont}}` headers in `{{muted}}`, `1px solid {{border}}` row separators, left-aligned entity names, and right-aligned `tabular-nums` numeric columns inside an `overflow-x: auto` wrapper. Status pills pair a small semantic dot with explicit text inside a soft polarity-adaptive tinted capsule.
+- **Modals, Drawers & Popovers:** Mobile navigation drawers, right-hand assistant sheets, and edit modals implement `role="dialog"`, `aria-modal="true"`, backdrop click and `Escape` dismissal, focus trapping, and focus restoration to the triggering control.
+- **Empty, Loading & Error States:** Empty views explain why no records match (e.g., active filter vs unconfigured state) with a clear reset or creation CTA; loading views display calm `{{border}}`-tinted skeletons matching card/row heights; error banners explain the failed request with an immediate retry button.
+- **Focus Rings & Reduced Motion:** Every interactive control shows a clear `2px` `:focus-visible` ring (`outline-offset: 2px`) in `{{accent}}`. Under `@media (prefers-reduced-motion: reduce)`, disable drawer slides and chart transitions while keeping instant state updates.
 
 ## 6. Agent Verification Checklist
-- Confirm the 3-pane layout maintains exact visual balance: `212px` quiet `#f7f8fa` rail, `#ffffff` center workspace, and `320px` right AI Agent drawer separated by crisp `1px` `{{border}}` hairlines.
-- Confirm the Progress card renders a true dot-matrix grid (idle gray square matrix behind bottom-up cobalt blue columns), not a standard solid bar or area chart.
-- Confirm both `Total` (`15,612`) and `Impact` (`$780K`) KPI cards use `tabular-nums`, tight heading tracking, and coral/green icon accents.
-- Confirm all 4 attribution rows (`Welcome flow`, `Product tour: Core features`, `Setup checklist`, `Nudge: Invite team`) align numeric columns right/tabular and match percentages (`34.7%`, `23.8%`, `29.4%`, `12.1%`).
-- Confirm all text/background pairs pass WCAG AA (`>= 4.5:1`) in both default light mode and inverted dark mode.
+- Confirm `{{ink}}`, `{{muted}}`, and `{{accent}}` against both `{{bg}}` and `{{surface}}`, plus `{{accentInk}}` on `{{accent}}` and all semantic status badges, meet WCAG AA (`>= 4.5:1`) in both light and dark polarities.
+- Confirm keyboard shortcuts (such as `/` or command search, `Escape` closing drawers/modals) and full `Tab` navigation work with visible `:focus-visible` outlines and proper focus return.
+- Confirm all mobile interactive controls meet `44px x 44px` minimum tap targets and zero horizontal page overflow occurs at `390px` viewport width.
+- Confirm numeric KPIs, chart axes, and table columns apply `font-variant-numeric: tabular-nums` and right-align numeric columns cleanly.
+- Confirm zero em dashes exist anywhere in UI copy, labels, or generated docs.
+- Confirm semantic HTML landmarks (`<header>`, `<nav>`, `<main>`, `<aside>`), single `<h1>` per view, non-skipping heading hierarchy, strict token compliance, and `@media (prefers-reduced-motion: reduce)` support.
