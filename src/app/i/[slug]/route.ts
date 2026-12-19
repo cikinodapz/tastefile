@@ -197,15 +197,16 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
   function resolveTokenPath(tFmt) {
     if (tFmt === "tailwind-v3") return slug + "-tailwind.theme.mjs";
     if (tFmt === "json") return exists("design-tokens") ? path.join("design-tokens", slug + "-tokens.json") : slug + "-tokens.json";
+    const cssFile = tFmt === "shadcn-css" ? slug + "-shadcn.css" : slug + "-tokens.css";
     const isNonWebSrc = exists("Cargo.toml") || exists("go.mod") || exists("pyproject.toml") || exists("pubspec.yaml");
     const cssDirs = isNonWebSrc
       ? ["styles", "static/css"]
       : ["src/app", "app/assets/stylesheets", "app", "src/styles", "resources/css", "src", "styles", "static/css"];
     for (const dir of cssDirs) {
       const abs = path.join(cwd, dir);
-      if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) return path.join(dir, slug + "-tokens.css");
+      if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) return path.join(dir, cssFile);
     }
-    return slug + "-tokens.css";
+    return cssFile;
   }
 
   function resolveSafeSpecPath() {
@@ -490,20 +491,25 @@ if [ "$TOK_FMT" != "none" ]; then
   elif [ "$TOK_FMT" = "json" ]; then
     if [ -d "design-tokens" ]; then TOK_OUT="design-tokens/$SLUG-tokens.json"; else TOK_OUT="$SLUG-tokens.json"; fi
   else
+    if [ "$TOK_FMT" = "shadcn-css" ]; then
+      CSS_FILE="$SLUG-shadcn.css"
+    else
+      CSS_FILE="$SLUG-tokens.css"
+    fi
     if [ -f "Cargo.toml" ] || [ -f "go.mod" ] || [ -f "pyproject.toml" ] || [ -f "pubspec.yaml" ]; then
-      if [ -d "styles" ]; then TOK_OUT="styles/$SLUG-tokens.css"
-      elif [ -d "static/css" ]; then TOK_OUT="static/css/$SLUG-tokens.css"
-      else TOK_OUT="$SLUG-tokens.css"
+      if [ -d "styles" ]; then TOK_OUT="styles/$CSS_FILE"
+      elif [ -d "static/css" ]; then TOK_OUT="static/css/$CSS_FILE"
+      else TOK_OUT="$CSS_FILE"
       fi
-    elif [ -d "src/app" ]; then TOK_OUT="src/app/$SLUG-tokens.css"
-    elif [ -d "app/assets/stylesheets" ]; then TOK_OUT="app/assets/stylesheets/$SLUG-tokens.css"
-    elif [ -d "app" ]; then TOK_OUT="app/$SLUG-tokens.css"
-    elif [ -d "src/styles" ]; then TOK_OUT="src/styles/$SLUG-tokens.css"
-    elif [ -d "resources/css" ]; then TOK_OUT="resources/css/$SLUG-tokens.css"
-    elif [ -d "src" ]; then TOK_OUT="src/$SLUG-tokens.css"
-    elif [ -d "styles" ]; then TOK_OUT="styles/$SLUG-tokens.css"
-    elif [ -d "static/css" ]; then TOK_OUT="static/css/$SLUG-tokens.css"
-    else TOK_OUT="$SLUG-tokens.css"
+    elif [ -d "src/app" ]; then TOK_OUT="src/app/$CSS_FILE"
+    elif [ -d "app/assets/stylesheets" ]; then TOK_OUT="app/assets/stylesheets/$CSS_FILE"
+    elif [ -d "app" ]; then TOK_OUT="app/$CSS_FILE"
+    elif [ -d "src/styles" ]; then TOK_OUT="src/styles/$CSS_FILE"
+    elif [ -d "resources/css" ]; then TOK_OUT="resources/css/$CSS_FILE"
+    elif [ -d "src" ]; then TOK_OUT="src/$CSS_FILE"
+    elif [ -d "styles" ]; then TOK_OUT="styles/$CSS_FILE"
+    elif [ -d "static/css" ]; then TOK_OUT="static/css/$CSS_FILE"
+    else TOK_OUT="$CSS_FILE"
     fi
   fi
   mkdir -p "$(dirname "$TOK_OUT")"
@@ -704,10 +710,11 @@ if ($TokFmt -ne "none") {
   if ($TokFmt -eq "tailwind-v3") { $TokOut = "$Slug-tailwind.theme.mjs" }
   elseif ($TokFmt -eq "json") { $TokOut = if (Test-Path "design-tokens" -PathType Container) { "design-tokens/$Slug-tokens.json" } else { "$Slug-tokens.json" } }
   else {
+    $cssFile = if ($TokFmt -eq "shadcn-css") { "$Slug-shadcn.css" } else { "$Slug-tokens.css" }
     $isNonWeb = (Test-Path "Cargo.toml") -or (Test-Path "go.mod") -or (Test-Path "pyproject.toml") -or (Test-Path "pubspec.yaml")
     $dirs = if ($isNonWeb) { @("styles","static/css") } else { @("src/app","app/assets/stylesheets","app","src/styles","resources/css","src","styles","static/css") }
     $foundDir = $dirs | Where-Object { Test-Path $_ -PathType Container } | Select-Object -First 1
-    $TokOut = if ($foundDir) { "$foundDir/$Slug-tokens.css" } else { "$Slug-tokens.css" }
+    $TokOut = if ($foundDir) { "$foundDir/$cssFile" } else { "$cssFile" }
   }
   $tokContent = Fetch-RawText "$Origin/api/designs/$Slug/raw?format=css-tokens&$Qs"
   Write-Utf8NoBom $TokOut $tokContent

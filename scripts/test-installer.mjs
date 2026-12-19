@@ -669,3 +669,98 @@ test(
     });
   }
 );
+
+test("Phase 2 (A-02): installer t=shadcn-css writes ${slug}-shadcn.css cleanly across node, sh, and ps runners", async () => {
+  await withStubServer(async ({ origin }) => {
+    const hostHeader = new URL(origin).host;
+
+    // 1. Node runner
+    await withTempDir(async (dir) => {
+      fs.mkdirSync(path.join(dir, "src", "app"), { recursive: true });
+      const { status, body } = await invokeInstaller(
+        "fulcrum-growth",
+        "runner=node&t=shadcn-css",
+        {
+          "x-forwarded-host": hostHeader,
+          "x-forwarded-proto": "http",
+        }
+      );
+      assert.equal(status, 200);
+      const res = await spawnAsync(process.execPath, ["-e", body], { cwd: dir });
+      assert.equal(res.status, 0, res.stderr);
+
+      const shadcnPath = path.join(dir, "src", "app", "fulcrum-growth-shadcn.css");
+      assert.ok(fs.existsSync(shadcnPath), "Node installer must write src/app/fulcrum-growth-shadcn.css");
+      const css = fs.readFileSync(shadcnPath, "utf8");
+      assert.match(css, /:root\s*\{/);
+      assert.match(css, /\.dark,/);
+      assert.match(css, /--background:/);
+      assert.match(css, /--primary-foreground:/);
+      assert.match(css, /@theme inline\s*\{/);
+    });
+
+    // 2. Shell runner
+    if (SH_BIN) {
+      await withTempDir(async (dir) => {
+        fs.mkdirSync(path.join(dir, "app"), { recursive: true });
+        const { status, body } = await invokeInstaller(
+          "pulse-ops",
+          "runner=sh&t=shadcn-css",
+          {
+            "x-forwarded-host": hostHeader,
+            "x-forwarded-proto": "http",
+          }
+        );
+        assert.equal(status, 200);
+        const syntax = spawnSync(SH_BIN, ["-n"], { input: body, encoding: "utf8" });
+        assert.equal(syntax.status, 0, `sh -n failed: ${syntax.stderr}`);
+
+        const res = await spawnAsync(SH_BIN, [], { cwd: dir, input: body });
+        assert.equal(res.status, 0, `sh t=shadcn-css failed: ${res.stderr}`);
+
+        const shadcnPath = path.join(dir, "app", "pulse-ops-shadcn.css");
+        assert.ok(fs.existsSync(shadcnPath), "sh installer must write app/pulse-ops-shadcn.css");
+        const css = fs.readFileSync(shadcnPath, "utf8");
+        assert.match(css, /:root\s*\{/);
+        assert.match(css, /\.light,/);
+        assert.match(css, /\.dark,/);
+        assert.match(css, /--destructive:/);
+        assert.match(css, /@theme inline\s*\{/);
+      });
+    }
+
+    // 3. PowerShell runner
+    if (PS_BIN) {
+      await withTempDir(async (dir) => {
+        fs.mkdirSync(path.join(dir, "src", "styles"), { recursive: true });
+        const { status, body } = await invokeInstaller(
+          "fulcrum-growth",
+          "runner=ps&t=shadcn-css",
+          {
+            "x-forwarded-host": hostHeader,
+            "x-forwarded-proto": "http",
+          }
+        );
+        assert.equal(status, 200);
+        const psFile = path.join(dir, "_install_shadcn.ps1");
+        fs.writeFileSync(psFile, body, "utf8");
+
+        const res = await spawnAsync(
+          PS_BIN,
+          ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", psFile],
+          { cwd: dir }
+        );
+        assert.equal(res.status, 0, `ps t=shadcn-css failed:\n${res.stdout}\n${res.stderr}`);
+
+        const shadcnPath = path.join(dir, "src", "styles", "fulcrum-growth-shadcn.css");
+        assert.ok(fs.existsSync(shadcnPath), "ps installer must write src/styles/fulcrum-growth-shadcn.css");
+        assertNoUtf8Bom(shadcnPath);
+        const css = fs.readFileSync(shadcnPath, "utf8");
+        assert.match(css, /:root\s*\{/);
+        assert.match(css, /\.dark,/);
+        assert.match(css, /--ring:/);
+        assert.match(css, /@theme inline\s*\{/);
+      });
+    }
+  });
+});

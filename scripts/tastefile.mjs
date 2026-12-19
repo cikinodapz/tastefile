@@ -118,6 +118,7 @@ const STACK_CONFIG = {
 const VALID_TOKEN_FORMATS = new Set([
   "auto",
   "tailwind-v4",
+  "shadcn-css",
   "css-vars",
   "tailwind-v3",
   "json",
@@ -191,7 +192,7 @@ OPTIONS
   --existing                        Shorthand for --adopt existing
   --strategy <auto|reference|replace|skip>
                                     How to handle existing AGENTS.md / CLAUDE.md / GEMINI.md (default: auto)
-  --tokens <auto|tailwind-v4|css-vars|tailwind-v3|json|none>
+  --tokens <auto|tailwind-v4|shadcn-css|css-vars|tailwind-v3|json|none>
                                     Token output format (default: auto per stack)
   --tokens-out <path>               Custom relative output path for the token file
   --no-css                          Alias for --tokens none
@@ -421,13 +422,16 @@ function resolveTokenOutputPath(cwd, slug, tokenFormat, customOut) {
         path.join("static", "css"),
       ];
 
+  const cssFilename =
+    tokenFormat === "shadcn-css" ? `${slug}-shadcn.css` : `${slug}-tokens.css`;
+
   for (const rel of candidates) {
     const abs = path.join(cwd, rel);
     if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
-      return path.join(rel, `${slug}-tokens.css`);
+      return path.join(rel, cssFilename);
     }
   }
-  return `${slug}-tokens.css`;
+  return cssFilename;
 }
 
 function findMainCssFile(cwd) {
@@ -804,12 +808,20 @@ function toYamlDoubleQuotedLocal(text) {
 }
 
 function extractTopAntiPatternsLocal(interpolatedDesignMd, limit = 5) {
-  const sectionMatch = /^##\s+(?:\d+\.\s*)?Anti-Patterns\b[^\n]*\n([\s\S]*?)(?=^##\s|\s*$)/im.exec(
-    interpolatedDesignMd
+  const lines = interpolatedDesignMd.split(/\r?\n/);
+  const startIdx = lines.findIndex((line) =>
+    /^##\s+(?:\d+\.\s*)?Anti-Patterns\b/i.test(line)
   );
-  if (sectionMatch) {
-    const bullets = sectionMatch[1]
-      .split(/\r?\n/)
+  if (startIdx !== -1) {
+    let endIdx = lines.length;
+    for (let i = startIdx + 1; i < lines.length; i++) {
+      if (/^##\s/.test(lines[i])) {
+        endIdx = i;
+        break;
+      }
+    }
+    const bullets = lines
+      .slice(startIdx + 1, endIdx)
       .map((line) => line.trim())
       .filter((line) => /^[-*]\s+/.test(line))
       .map((line) => line.replace(/^[-*]\s+/, "").trim())
@@ -867,6 +879,66 @@ function buildCssPolarityBlockLocal(palette, includeShared, cfg) {
       `  --tf-text-xl: ${cfg.typographyScale.xl};`,
       `  --tf-text-display: ${cfg.typographyScale.display};`,
       ...SPACING_SCALE.map(([step, val]) => `  --tf-space-${step}: ${val};`)
+    );
+  }
+  return lines.join("\n");
+}
+
+function buildShadcnPolarityBlockLocal(palette, includeShared, cfg) {
+  const secondaryBg = palette.surfaceHover;
+  const secondaryFg =
+    contrastRatioLocal(palette.ink, secondaryBg) >= 4.5
+      ? palette.ink
+      : pickInkLocal(secondaryBg);
+  const mutedBg = palette.surfaceHover;
+  const mutedFg =
+    contrastRatioLocal(palette.muted, mutedBg) >= 4.5
+      ? palette.muted
+      : suggestAccessibleAccentLocal(palette.muted, mutedBg, 4.55);
+  const accentBg = palette.accentSoft;
+  const accentFg =
+    contrastRatioLocal(palette.ink, accentBg) >= 4.5
+      ? palette.ink
+      : pickInkLocal(accentBg);
+  const destructiveFg = pickInkLocal(palette.danger);
+
+  const lines = [
+    `  color-scheme: ${palette.mode};`,
+    `  --background: ${palette.bg};`,
+    `  --foreground: ${palette.ink};`,
+    `  --card: ${palette.surface};`,
+    `  --card-foreground: ${palette.ink};`,
+    `  --popover: ${palette.surface};`,
+    `  --popover-foreground: ${palette.ink};`,
+    `  --primary: ${palette.accent};`,
+    `  --primary-foreground: ${palette.accentInk};`,
+    `  --secondary: ${secondaryBg};`,
+    `  --secondary-foreground: ${secondaryFg};`,
+    `  --muted: ${mutedBg};`,
+    `  --muted-foreground: ${mutedFg};`,
+    `  --accent: ${accentBg};`,
+    `  --accent-foreground: ${accentFg};`,
+    `  --destructive: ${palette.danger};`,
+    `  --destructive-foreground: ${destructiveFg};`,
+    `  --border: ${palette.border};`,
+    `  --input: ${palette.border};`,
+    `  --ring: ${palette.focusRing};`,
+    `  --tf-success: ${palette.success};`,
+    `  --tf-success-soft: ${palette.successSoft};`,
+    `  --tf-warning: ${palette.warning};`,
+    `  --tf-warning-soft: ${palette.warningSoft};`,
+    `  --tf-danger: ${palette.danger};`,
+    `  --tf-danger-soft: ${palette.dangerSoft};`,
+    `  --tf-info: ${palette.info};`,
+    `  --tf-info-soft: ${palette.infoSoft};`,
+  ];
+
+  if (includeShared) {
+    lines.push(
+      `  --radius: ${cfg.radius};`,
+      `  --tf-font-display: ${cfg.displayFont};`,
+      `  --tf-font-body: ${cfg.bodyFont};`,
+      `  --tf-font-mono: ${cfg.monoFont};`
     );
   }
   return lines.join("\n");
@@ -1056,6 +1128,16 @@ function localExportFallback(slug, format, stack, opts, context) {
   if (format === "css-tokens") {
     if (tokenFormat === "none") {
       return { filename: "", content: "" };
+    }
+    if (tokenFormat === "shadcn-css") {
+      const polarityBlocks =
+        activeMode === "dark"
+          ? `:root {\n${buildShadcnPolarityBlockLocal(active, true, sharedCssCfg)}\n}\n\n.light,\n[data-theme="light"] {\n${buildShadcnPolarityBlockLocal(light, false, sharedCssCfg)}\n}\n\n.dark,\n[data-theme="dark"] {\n${buildShadcnPolarityBlockLocal(dark, false, sharedCssCfg)}\n}`
+          : `:root {\n${buildShadcnPolarityBlockLocal(active, true, sharedCssCfg)}\n}\n\n.dark,\n[data-theme="dark"] {\n${buildShadcnPolarityBlockLocal(dark, false, sharedCssCfg)}\n}`;
+      return {
+        filename: `${slug}-shadcn.css`,
+        content: `/* Tastefile Design Tokens (shadcn/ui CSS Bridge): ${safeLabel} */\n/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */\n\n${polarityBlocks}\n\n@theme inline {\n  --color-background: var(--background);\n  --color-foreground: var(--foreground);\n  --color-card: var(--card);\n  --color-card-foreground: var(--card-foreground);\n  --color-popover: var(--popover);\n  --color-popover-foreground: var(--popover-foreground);\n  --color-primary: var(--primary);\n  --color-primary-foreground: var(--primary-foreground);\n  --color-secondary: var(--secondary);\n  --color-secondary-foreground: var(--secondary-foreground);\n  --color-muted: var(--muted);\n  --color-muted-foreground: var(--muted-foreground);\n  --color-accent: var(--accent);\n  --color-accent-foreground: var(--accent-foreground);\n  --color-destructive: var(--destructive);\n  --color-destructive-foreground: var(--destructive-foreground);\n  --color-border: var(--border);\n  --color-input: var(--input);\n  --color-ring: var(--ring);\n  --color-success: var(--tf-success);\n  --color-warning: var(--tf-warning);\n  --color-danger: var(--tf-danger);\n  --color-info: var(--tf-info);\n  --radius-sm: max(0px, calc(var(--radius) - 2px));\n  --radius-md: var(--radius);\n  --radius-lg: calc(var(--radius) + 4px);\n  --font-display: var(--tf-font-display);\n  --font-sans: var(--tf-font-body);\n  --font-mono: var(--tf-font-mono);\n}\n`,
+      };
     }
     if (tokenFormat === "css-vars") {
       return {
@@ -1527,7 +1609,7 @@ async function runAdd(slug, opts) {
     process.exit(1);
   }
   if (!VALID_TOKEN_FORMATS.has(opts.tokens)) {
-    console.error(`Invalid --tokens value "${opts.tokens}". Use: auto, tailwind-v4, css-vars, tailwind-v3, json, none.`);
+    console.error(`Invalid --tokens value "${opts.tokens}". Use: auto, tailwind-v4, shadcn-css, css-vars, tailwind-v3, json, none.`);
     process.exit(1);
   }
 
@@ -1763,7 +1845,10 @@ async function runAdd(slug, opts) {
       }
     }
 
-    const isCssTokenFormat = tokenFormat === "tailwind-v4" || tokenFormat === "css-vars";
+    const isCssTokenFormat =
+      tokenFormat === "tailwind-v4" ||
+      tokenFormat === "shadcn-css" ||
+      tokenFormat === "css-vars";
     const mainCss = tokenRelPath && isCssTokenFormat ? findMainCssFile(cwd) : null;
     if (opts.inject && tokenRelPath && mainCss) {
       const absMain = path.join(cwd, mainCss);

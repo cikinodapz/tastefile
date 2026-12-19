@@ -533,5 +533,446 @@ test("Phase 1 (C-02, M-01, M-02, M-03): compiler exports, lean wrappers, single 
   });
 });
 
+function parseCssVarsFromBlock(block) {
+  const vars = {};
+  for (const match of block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+    vars[match[1]] = match[2].trim();
+  }
+  return vars;
+}
+
+function readZipEntriesForTest(zipBytes, crc32Fn) {
+  const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+  assert.equal(view.getUint32(0, true), 0x04034b50, "ZIP must start with PK\\x03\\x04");
+
+  // Locate EOCD at end (no ZIP comment)
+  const eocdOffset = zipBytes.byteLength - 22;
+  assert.ok(eocdOffset >= 0, "ZIP too short for EOCD");
+  assert.equal(
+    view.getUint32(eocdOffset, true),
+    0x06054b50,
+    "ZIP must end with valid EOCD PK\\x05\\x06"
+  );
+
+  const entryCount = view.getUint16(eocdOffset + 10, true);
+  const cdSize = view.getUint32(eocdOffset + 12, true);
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  assert.equal(cdOffset + cdSize, eocdOffset, "Central directory size/offset mismatch");
+
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const extracted = new Map();
+  let ptr = cdOffset;
+  for (let i = 0; i < entryCount; i++) {
+    assert.equal(view.getUint32(ptr, true), 0x02014b50, "Expected central directory PK\\x01\\x02");
+    const flags = view.getUint16(ptr + 8, true);
+    assert.equal(flags & 0x0800, 0x0800, "UTF-8 flag bit 11 must be set");
+    const method = view.getUint16(ptr + 10, true);
+    assert.equal(method, 0, "Expected STORE compression method 0");
+    const expectedCrc = view.getUint32(ptr + 16, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const uncompSize = view.getUint32(ptr + 24, true);
+    assert.equal(compSize, uncompSize, "STORE compressed/uncompressed sizes must match");
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localOffset = view.getUint32(ptr + 42, true);
+
+    const cdName = decoder.decode(zipBytes.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commentLen;
+
+    assert.equal(view.getUint32(localOffset, true), 0x04034b50, "Expected local header PK\\x03\\x04");
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const localName = decoder.decode(
+      zipBytes.subarray(localOffset + 30, localOffset + 30 + localNameLen)
+    );
+    assert.equal(localName, cdName, "Local and central directory filenames must match");
+
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const dataBytes = zipBytes.subarray(dataStart, dataStart + compSize);
+    assert.equal(crc32Fn(dataBytes), expectedCrc, `CRC-32 mismatch for ${cdName}`);
+
+    extracted.set(cdName, decoder.decode(dataBytes));
+  }
+  assert.equal(ptr, eocdOffset, "Central directory walk must reach EOCD exactly");
+  return extracted;
+}
+
+test("Phase 2 (A-02): shadcn-css bridge across all designs + WCAG AA + CLI online/offline parity", async () => {
+  const { tsImport } = await import("tsx/esm/api");
+  const {
+    TOKEN_FORMATS,
+    compileTokenFile,
+    getTokenFilename,
+    getTokenMimeType,
+  } = await tsImport("../src/lib/compiler/index.ts", import.meta.url);
+  const { VALID_TOKEN_FORMATS } = await tsImport(
+    "../src/lib/compiler/query.ts",
+    import.meta.url
+  );
+  const { getAllDesigns, getDesignBySlug } = await tsImport(
+    "../src/lib/registry/index.ts",
+    import.meta.url
+  );
+  const { DEFAULT_REMIX_STATE } = await tsImport(
+    "../src/lib/remix.ts",
+    import.meta.url
+  );
+  const { contrastRatio } = await tsImport(
+    "../src/lib/contrast.ts",
+    import.meta.url
+  );
+
+  // Contract checks
+  assert.equal(TOKEN_FORMATS[0].id, "tailwind-v4");
+  assert.equal(TOKEN_FORMATS[1].id, "shadcn-css");
+  assert.equal(TOKEN_FORMATS[1].label, "shadcn/ui CSS");
+  assert.ok(VALID_TOKEN_FORMATS.has("shadcn-css"));
+  assert.equal(getTokenFilename("fulcrum-growth", "shadcn-css"), "fulcrum-growth-shadcn.css");
+  assert.equal(getTokenMimeType("shadcn-css"), "text/css; charset=utf-8");
+
+  const requiredVars = [
+    "--background",
+    "--foreground",
+    "--card",
+    "--card-foreground",
+    "--popover",
+    "--popover-foreground",
+    "--primary",
+    "--primary-foreground",
+    "--secondary",
+    "--secondary-foreground",
+    "--muted",
+    "--muted-foreground",
+    "--accent",
+    "--accent-foreground",
+    "--destructive",
+    "--destructive-foreground",
+    "--border",
+    "--input",
+    "--ring",
+    "--tf-success",
+    "--tf-warning",
+    "--tf-danger",
+    "--tf-info",
+  ];
+
+  const designs = getAllDesigns();
+  for (const design of designs) {
+    const css = compileTokenFile(design, DEFAULT_REMIX_STATE, "shadcn-css");
+    assert.match(css, /:root\s*\{/, `${design.meta.slug}: missing :root`);
+    assert.match(css, /\.dark,\s*\n\[data-theme="dark"\]\s*\{/, `${design.meta.slug}: missing .dark`);
+    assert.match(css, /@theme inline\s*\{/, `${design.meta.slug}: missing @theme inline`);
+    assert.match(css, /--color-background:\s*var\(--background\);/);
+    assert.match(css, /--color-primary:\s*var\(--primary\);/);
+    assert.match(css, /--radius-md:\s*var\(--radius\);/);
+    assert.match(css, /--radius:\s*[^;]+;/);
+
+    for (const varName of requiredVars) {
+      assert.ok(
+        css.includes(`${varName}:`),
+        `${design.meta.slug}: shadcn-css missing ${varName}`
+      );
+    }
+
+    // Verify WCAG AA contrast on key foreground/background pairs in both :root and .dark
+    const rootBlock = /:root\s*\{([\s\S]*?)\}/.exec(css)?.[1] || "";
+    const darkBlock = /\.dark,\s*\n\[data-theme="dark"\]\s*\{([\s\S]*?)\}/.exec(css)?.[1] || "";
+    for (const [label, block] of [
+      ["root", rootBlock],
+      ["dark", darkBlock],
+    ]) {
+      const vars = parseCssVarsFromBlock(block);
+      assert.ok(
+        contrastRatio(vars["--foreground"], vars["--background"]) >= 4.5,
+        `${design.meta.slug} (${label}): foreground/background failed AA`
+      );
+      assert.ok(
+        contrastRatio(vars["--primary-foreground"], vars["--primary"]) >= 4.5,
+        `${design.meta.slug} (${label}): primary-foreground/primary failed AA`
+      );
+      assert.ok(
+        contrastRatio(vars["--destructive-foreground"], vars["--destructive"]) >= 4.5,
+        `${design.meta.slug} (${label}): destructive-foreground/destructive failed AA`
+      );
+      assert.ok(
+        contrastRatio(vars["--muted-foreground"], vars["--muted"]) >= 4.5,
+        `${design.meta.slug} (${label}): muted-foreground/muted failed AA`
+      );
+      assert.ok(
+        contrastRatio(vars["--secondary-foreground"], vars["--secondary"]) >= 4.5,
+        `${design.meta.slug} (${label}): secondary-foreground/secondary failed AA`
+      );
+      assert.ok(
+        contrastRatio(vars["--accent-foreground"], vars["--accent"]) >= 4.5,
+        `${design.meta.slug} (${label}): accent-foreground/accent failed AA`
+      );
+    }
+  }
+
+  // Online/offline CLI parity for both light-primary (fulcrum-growth) and dark-primary (pulse-ops)
+  for (const slug of ["fulcrum-growth", "pulse-ops"]) {
+    const design = getDesignBySlug(slug);
+    const customRemix = { ...DEFAULT_REMIX_STATE, accentHex: "#1d4ed8", brandName: "Acme Labs" };
+    const onlineCss = compileTokenFile(design, customRemix, "shadcn-css");
+
+    withTempDir((dir) => {
+      const res = runCli(dir, [
+        "add",
+        slug,
+        "--tokens",
+        "shadcn-css",
+        "--accent",
+        "#1d4ed8",
+        "--brand",
+        "Acme Labs",
+        "-y",
+      ]);
+      assert.equal(res.status, 0, res.stderr);
+      const outPath = path.join(dir, `${slug}-shadcn.css`);
+      assert.ok(fs.existsSync(outPath), `Expected ${slug}-shadcn.css to be written`);
+      const offlineCss = fs.readFileSync(outPath, "utf8");
+      assert.equal(
+        offlineCss,
+        onlineCss,
+        `Offline CLI shadcn-css for ${slug} must match online compiler 1:1`
+      );
+    });
+  }
+});
+
+test("Phase 2 (A-03): createZipArchive, buildStarterPackManifest, and GET /api/designs/[slug]/bundle", async () => {
+  const { tsImport } = await import("tsx/esm/api");
+  const { NextRequest } = await import("next/server.js");
+  const { createZipArchive, crc32 } = await tsImport(
+    "../src/lib/zip.ts",
+    import.meta.url
+  );
+  const { buildStarterPackManifest } = await tsImport(
+    "../src/lib/compiler/index.ts",
+    import.meta.url
+  );
+  const { GET: bundleGET } = await tsImport(
+    "../src/app/api/designs/[slug]/bundle/route.ts",
+    import.meta.url
+  );
+  const { getDesignBySlug } = await tsImport(
+    "../src/lib/registry/index.ts",
+    import.meta.url
+  );
+  const { DEFAULT_REMIX_STATE } = await tsImport(
+    "../src/lib/remix.ts",
+    import.meta.url
+  );
+
+  // 1. Unit check on buildStarterPackManifest (greenfield + existing + none)
+  const fulcrum = getDesignBySlug("fulcrum-growth");
+  const greenFiles = buildStarterPackManifest(
+    fulcrum,
+    "claude-md",
+    "nextjs-tailwind",
+    { ...DEFAULT_REMIX_STATE, brandName: "Northwind" },
+    { adoptionMode: "greenfield", tokenFormat: "shadcn-css" }
+  );
+  assert.deepEqual(
+    greenFiles.map((f) => f.path),
+    ["DESIGN.md", "CLAUDE.md", "fulcrum-growth-shadcn.css", "TASTEFILE-INSTALL.md"]
+  );
+  for (const file of greenFiles) {
+    assert.equal(
+      file.bytes,
+      Buffer.byteLength(file.content, "utf8"),
+      `Accurate UTF-8 byte count for ${file.path}`
+    );
+  }
+  const installDoc = greenFiles.find((f) => f.path === "TASTEFILE-INSTALL.md");
+  assert.ok(!installDoc.content.includes("\u2014"), "TASTEFILE-INSTALL.md must have zero em dashes");
+  const installLineCount = installDoc.content.trim().split(/\r?\n/).length;
+  assert.ok(
+    installLineCount >= 8 && installLineCount <= 18,
+    `TASTEFILE-INSTALL.md should be ~10-15 lines (got ${installLineCount})`
+  );
+
+  const existFiles = buildStarterPackManifest(
+    fulcrum,
+    "cursor-mdc",
+    "agnostic",
+    DEFAULT_REMIX_STATE,
+    { adoptionMode: "existing", tokenFormat: "tailwind-v4" }
+  );
+  assert.deepEqual(
+    existFiles.map((f) => f.path),
+    [
+      ".tastefile/fulcrum-growth-DESIGN.md",
+      ".cursor/rules/tastefile-design.mdc",
+      "fulcrum-growth-tokens.css",
+      "TASTEFILE-INSTALL.md",
+    ]
+  );
+  const cursorFile = existFiles.find((f) => f.path === ".cursor/rules/tastefile-design.mdc");
+  assert.match(cursorFile.content, /\.\/\.tastefile\/fulcrum-growth-DESIGN\.md/);
+
+  const noTokenFiles = buildStarterPackManifest(
+    fulcrum,
+    "design-md",
+    "nextjs-tailwind",
+    DEFAULT_REMIX_STATE,
+    { adoptionMode: "greenfield", tokenFormat: "none" }
+  );
+  assert.deepEqual(
+    noTokenFiles.map((f) => f.path),
+    ["DESIGN.md", "TASTEFILE-INSTALL.md"]
+  );
+
+  // 2. Direct createZipArchive check with UTF-8 content
+  const directZip = createZipArchive([
+    { name: "hello.txt", content: "Hello Tastefile! UTF-8 check: cafe\u0301" },
+    { name: ".cursor/rules/rule.mdc", content: "---\nalwaysApply: false\n---\n" },
+  ]);
+  const directExtracted = readZipEntriesForTest(directZip, crc32);
+  assert.equal(directExtracted.get("hello.txt"), "Hello Tastefile! UTF-8 check: cafe\u0301");
+  assert.equal(directExtracted.get(".cursor/rules/rule.mdc"), "---\nalwaysApply: false\n---\n");
+
+  // 3. GET /api/designs/[slug]/bundle endpoint check (200 + 404 + ZIP extraction parity)
+  const reqUrl =
+    "http://127.0.0.1:3000/api/designs/fulcrum-growth/bundle?format=claude-md&stack=nextjs-tailwind&adopt=existing&tokenFormat=shadcn-css&brand=Northwind";
+  const res = await bundleGET(new NextRequest(reqUrl), {
+    params: Promise.resolve({ slug: "fulcrum-growth" }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "application/zip");
+  assert.equal(
+    res.headers.get("content-disposition"),
+    'attachment; filename="fulcrum-growth-tastefile-pack.zip"'
+  );
+
+  const zipBytes = new Uint8Array(await res.arrayBuffer());
+  const extracted = readZipEntriesForTest(zipBytes, crc32);
+  const expectedManifest = buildStarterPackManifest(
+    fulcrum,
+    "claude-md",
+    "nextjs-tailwind",
+    { ...DEFAULT_REMIX_STATE, brandName: "Northwind" },
+    { adoptionMode: "existing", tokenFormat: "shadcn-css" }
+  );
+  assert.equal(extracted.size, expectedManifest.length);
+  for (const file of expectedManifest) {
+    assert.equal(
+      extracted.get(file.path),
+      file.content,
+      `Extracted ZIP entry ${file.path} must match manifest content`
+    );
+  }
+
+  // On Windows, also cross-verify archive with .NET System.IO.Compression.ZipArchive
+  if (process.platform === "win32") {
+    withTempDir((dir) => {
+      const zipFilePath = path.join(dir, "pack.zip");
+      fs.writeFileSync(zipFilePath, zipBytes);
+      const psScript = `
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $z = [System.IO.Compression.ZipFile]::OpenRead('${zipFilePath.replace(/'/g, "''")}')
+        try {
+          $out = @{}
+          foreach ($e in $z.Entries) {
+            $sr = New-Object System.IO.StreamReader($e.Open(), [System.Text.Encoding]::UTF8)
+            try { $out[$e.FullName] = $sr.ReadToEnd() } finally { $sr.Close() }
+          }
+          $out | ConvertTo-Json -Depth 3 -Compress
+        } finally {
+          $z.Dispose()
+        }
+      `;
+      const probe = spawnSync("powershell", ["-NoProfile", "-Command", psScript], {
+        encoding: "utf8",
+      });
+      assert.equal(probe.status, 0, `PowerShell ZipArchive check failed: ${probe.stderr}`);
+      const psMap = JSON.parse(probe.stdout);
+      for (const file of expectedManifest) {
+        assert.equal(
+          psMap[file.path],
+          file.content,
+          `.NET ZipArchive extracted content mismatch for ${file.path}`
+        );
+      }
+    });
+  }
+
+  // 404 for unknown design slug
+  const missingRes = await bundleGET(
+    new NextRequest("http://127.0.0.1:3000/api/designs/no-such-design/bundle"),
+    { params: Promise.resolve({ slug: "no-such-design" }) }
+  );
+  assert.equal(missingRes.status, 404);
+});
+
+test("Phase 2 (A-04): compileScreenPrompt injects goal, remix tokens, zero raw placeholders, zero em dashes", async () => {
+  const { tsImport } = await import("tsx/esm/api");
+  const { compileScreenPrompt } = await tsImport(
+    "../src/lib/compiler/index.ts",
+    import.meta.url
+  );
+  const { getAllDesigns } = await tsImport(
+    "../src/lib/registry/index.ts",
+    import.meta.url
+  );
+  const { DEFAULT_REMIX_STATE } = await tsImport(
+    "../src/lib/remix.ts",
+    import.meta.url
+  );
+
+  const designs = getAllDesigns();
+  const customRemix = {
+    ...DEFAULT_REMIX_STATE,
+    accentHex: "#1d4ed8",
+    fontPairingId: "editorial-swiss",
+    radiusPreset: "soft",
+    brandName: "Vanguard Pay",
+  };
+
+  for (const design of designs) {
+    const goal = "Billing & invoice history screen with usage breakdown and PDF export\n\x00\x07";
+    const prompt = compileScreenPrompt(
+      design,
+      customRemix,
+      goal,
+      "nextjs-tailwind",
+      "existing"
+    );
+
+    assert.ok(
+      prompt.includes("Billing & invoice history screen with usage breakdown and PDF export"),
+      `${design.meta.slug}: must include sanitized screenGoal`
+    );
+    assert.ok(!prompt.includes("\x00") && !prompt.includes("\x07"), "Control chars must be stripped");
+    assert.ok(prompt.includes("#1d4ed8"), `${design.meta.slug}: must include active remixed accent hex`);
+    assert.ok(prompt.includes("Instrument Serif"), `${design.meta.slug}: must include active remixed display font`);
+    assert.ok(prompt.includes("Plus Jakarta Sans"), `${design.meta.slug}: must include active remixed body font`);
+    assert.ok(prompt.includes("16px"), `${design.meta.slug}: must include active remixed radius`);
+    assert.ok(prompt.includes("Existing App"), `${design.meta.slug}: must include Existing App mode guidance`);
+    assert.ok(!/\{\{[^}]+\}\}/.test(prompt), `${design.meta.slug}: zero raw {{...}} allowed`);
+    assert.ok(!prompt.includes("\u2014"), `${design.meta.slug}: zero em dashes allowed`);
+
+    const lineCount = prompt.trim().split(/\r?\n/).length;
+    assert.ok(
+      lineCount >= 35 && lineCount <= 70,
+      `${design.meta.slug}: compileScreenPrompt line count should be ~40-65 (got ${lineCount})`
+    );
+  }
+
+  // Blank screenGoal fallback + greenfield mode
+  const blankPrompt = compileScreenPrompt(
+    designs[0],
+    DEFAULT_REMIX_STATE,
+    "   \n\t  ",
+    "react-vite",
+    "greenfield"
+  );
+  assert.match(blankPrompt, /## Target Screen Goal\n.+production UI screen/);
+  assert.match(blankPrompt, /Start Fresh/);
+  assert.ok(!/\{\{[^}]+\}\}/.test(blankPrompt));
+  assert.ok(!blankPrompt.includes("\u2014"));
+});
+
 // Run installer route tests (sh, ps, node + security fuzzing) as part of `pnpm run test:cli`
 await import("./test-installer.mjs");

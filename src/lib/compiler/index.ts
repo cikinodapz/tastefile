@@ -40,10 +40,18 @@ export type AdoptionMode = "greenfield" | "existing";
 
 export type TokenFormat =
   | "tailwind-v4"
+  | "shadcn-css"
   | "css-vars"
   | "tailwind-v3"
   | "json"
   | "none";
+
+export interface StarterPackFile {
+  path: string;
+  content: string;
+  description: string;
+  bytes: number;
+}
 
 export interface CompileExportOptions {
   adoptionMode?: AdoptionMode;
@@ -104,6 +112,11 @@ export const TOKEN_FORMATS: {
     id: "tailwind-v4",
     label: "Tailwind v4 (@theme inline)",
     shortDesc: "@theme inline with dual light/dark CSS variables",
+  },
+  {
+    id: "shadcn-css",
+    label: "shadcn/ui CSS",
+    shortDesc: "Drop-in :root + .dark globals.css bridge",
   },
   {
     id: "css-vars",
@@ -685,6 +698,145 @@ ${buildCssPolarityBlock(system.opposite, false, resolved, system, design)}
 `;
 }
 
+function buildShadcnPolarityBlock(
+  palette: ComputedPolarityPalette,
+  includeShared: boolean,
+  resolved: ReturnType<typeof resolveRemixTokens>,
+  system: DualPolaritySystem
+): string {
+  const secondaryBg = palette.surfaceHover;
+  const secondaryFg =
+    contrastRatio(palette.ink, secondaryBg) >= 4.5
+      ? palette.ink
+      : pickReadableInk(secondaryBg);
+  const mutedBg = palette.surfaceHover;
+  const mutedFg =
+    contrastRatio(palette.muted, mutedBg) >= 4.5
+      ? palette.muted
+      : suggestAccessibleAccent(palette.muted, mutedBg, 4.55);
+  const accentBg = palette.accentSoft;
+  const accentFg =
+    contrastRatio(palette.ink, accentBg) >= 4.5
+      ? palette.ink
+      : pickReadableInk(accentBg);
+  const destructiveFg = pickReadableInk(palette.danger);
+
+  const lines = [
+    `  color-scheme: ${palette.mode};`,
+    `  --background: ${palette.bg};`,
+    `  --foreground: ${palette.ink};`,
+    `  --card: ${palette.surface};`,
+    `  --card-foreground: ${palette.ink};`,
+    `  --popover: ${palette.surface};`,
+    `  --popover-foreground: ${palette.ink};`,
+    `  --primary: ${palette.accent};`,
+    `  --primary-foreground: ${palette.accentInk};`,
+    `  --secondary: ${secondaryBg};`,
+    `  --secondary-foreground: ${secondaryFg};`,
+    `  --muted: ${mutedBg};`,
+    `  --muted-foreground: ${mutedFg};`,
+    `  --accent: ${accentBg};`,
+    `  --accent-foreground: ${accentFg};`,
+    `  --destructive: ${palette.danger};`,
+    `  --destructive-foreground: ${destructiveFg};`,
+    `  --border: ${palette.border};`,
+    `  --input: ${palette.border};`,
+    `  --ring: ${palette.focusRing};`,
+    `  --tf-success: ${palette.success};`,
+    `  --tf-success-soft: ${palette.successSoft};`,
+    `  --tf-warning: ${palette.warning};`,
+    `  --tf-warning-soft: ${palette.warningSoft};`,
+    `  --tf-danger: ${palette.danger};`,
+    `  --tf-danger-soft: ${palette.dangerSoft};`,
+    `  --tf-info: ${palette.info};`,
+    `  --tf-info-soft: ${palette.infoSoft};`,
+  ];
+
+  if (includeShared) {
+    lines.push(
+      `  --radius: ${system.radius};`,
+      `  --tf-font-display: ${resolved.displayFont};`,
+      `  --tf-font-body: ${resolved.bodyFont};`,
+      `  --tf-font-mono: ${resolved.monoFont};`
+    );
+  }
+
+  return lines.join("\n");
+}
+
+function buildShadcnCssTokens(
+  resolved: ReturnType<typeof resolveRemixTokens>,
+  system: DualPolaritySystem,
+  design: DesignRecord
+): string {
+  const safeLabel = sanitizeCssCommentText(
+    formatBrandTitle(resolved.brandName, design.meta.title)
+  );
+  const safeFontsQuery = sanitizeCssCommentText(resolved.googleFontsQuery);
+
+  const polarityBlocks =
+    system.activeMode === "dark"
+      ? `:root {
+${buildShadcnPolarityBlock(system.active, true, resolved, system)}
+}
+
+.light,
+[data-theme="light"] {
+${buildShadcnPolarityBlock(system.light, false, resolved, system)}
+}
+
+.dark,
+[data-theme="dark"] {
+${buildShadcnPolarityBlock(system.dark, false, resolved, system)}
+}`
+      : `:root {
+${buildShadcnPolarityBlock(system.active, true, resolved, system)}
+}
+
+.dark,
+[data-theme="dark"] {
+${buildShadcnPolarityBlock(system.dark, false, resolved, system)}
+}`;
+
+  return `/* Tastefile Design Tokens (shadcn/ui CSS Bridge): ${safeLabel} */
+/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */
+
+${polarityBlocks}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--tf-success);
+  --color-warning: var(--tf-warning);
+  --color-danger: var(--tf-danger);
+  --color-info: var(--tf-info);
+  --radius-sm: max(0px, calc(var(--radius) - 2px));
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --font-display: var(--tf-font-display);
+  --font-sans: var(--tf-font-body);
+  --font-mono: var(--tf-font-mono);
+}
+`;
+}
+
 function buildTailwindV3Tokens(
   resolved: ReturnType<typeof resolveRemixTokens>,
   system: DualPolaritySystem,
@@ -917,6 +1069,7 @@ export function resolveTokenFormatForStack(
 
 export function getTokenFilename(slug: string, tokenFormat: TokenFormat): string {
   if (tokenFormat === "none") return "";
+  if (tokenFormat === "shadcn-css") return `${slug}-shadcn.css`;
   if (tokenFormat === "json") return `${slug}-tokens.json`;
   if (tokenFormat === "tailwind-v3") return `${slug}-tailwind.theme.mjs`;
   return `${slug}-tokens.css`;
@@ -938,6 +1091,9 @@ export function compileTokenFile(
   const resolved = resolveRemixTokens(design.tokens, remix, design.meta.title);
   const system = buildDualPolaritySystem(design, remix, resolved);
 
+  if (tokenFormat === "shadcn-css") {
+    return buildShadcnCssTokens(resolved, system, design);
+  }
   if (tokenFormat === "css-vars") {
     return buildCssVarsTokens(resolved, system, design);
   }
@@ -971,15 +1127,28 @@ function interpolateTemplate(
     .replaceAll("{{stackGuidance}}", stackGuidance);
 }
 
+function extractMarkdownSection(markdown: string, headingKeyword: string): string {
+  const lines = markdown.split(/\r?\n/);
+  const headingRe = new RegExp(`^##\\s+(?:\\d+\\.\\s*)?${headingKeyword}\\b`, "i");
+  const startIdx = lines.findIndex((line) => headingRe.test(line));
+  if (startIdx === -1) return "";
+  let endIdx = lines.length;
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    if (/^##\s/.test(lines[i])) {
+      endIdx = i;
+      break;
+    }
+  }
+  return lines.slice(startIdx + 1, endIdx).join("\n");
+}
+
 function extractTopAntiPatterns(
   interpolatedDesignMd: string,
   limit = 5
 ): string[] {
-  const sectionMatch = /^##\s+(?:\d+\.\s*)?Anti-Patterns\b[^\n]*\n([\s\S]*?)(?=^##\s|\s*$)/im.exec(
-    interpolatedDesignMd
-  );
-  if (sectionMatch) {
-    const bullets = sectionMatch[1]
+  const sectionBody = extractMarkdownSection(interpolatedDesignMd, "Anti-Patterns");
+  if (sectionBody) {
+    const bullets = sectionBody
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => /^[-*]\s+/.test(line))
@@ -1331,6 +1500,336 @@ export function compileDesignExport(
     filename: "GEMINI.md",
     mimeType: "text/markdown; charset=utf-8",
   };
+}
+
+function stripEmDashes(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ", ");
+}
+
+function extractComponentContracts(
+  interpolatedDesignMd: string,
+  limit = 6
+): string[] {
+  const sectionBody = extractMarkdownSection(
+    interpolatedDesignMd,
+    "Component Contracts"
+  );
+  if (sectionBody) {
+    const rawLines = sectionBody.split(/\r?\n/);
+    const contracts: string[] = [];
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i];
+      if (!/^[-*]\s+/.test(line)) continue;
+      let text = line.replace(/^[-*]\s+/, "").trim();
+      // If a parent bullet ends with ":" (e.g. Buttons), fold its first two indented sub-bullets cleanly
+      if (text.endsWith(":**") || text.endsWith(":")) {
+        const subItems: string[] = [];
+        let j = i + 1;
+        while (j < rawLines.length && /^\s+[-*]\s+/.test(rawLines[j])) {
+          subItems.push(rawLines[j].trim().replace(/^[-*]\s+/, "").trim());
+          j++;
+        }
+        i = j - 1;
+        if (subItems.length > 0) {
+          text = `${text} ${subItems.slice(0, 2).join(" ")}`;
+        }
+      }
+      if (text) {
+        contracts.push(stripEmDashes(text));
+      }
+      if (contracts.length >= limit) break;
+    }
+    if (contracts.length > 0) {
+      return contracts;
+    }
+  }
+  return [
+    "Buttons: Primary uses solid accent fill with >= 4.5:1 ink; secondary uses surface fill with 1px hairline border; destructive confirms irreversible actions.",
+    "Forms: Visible linked labels, 1px hairline borders, >= 44px mobile touch height, and inline aria-invalid error feedback.",
+    "Cards & Tables: Surface containers with 1px borders, tabular-nums on numeric figures, and horizontal scroll wrappers for narrow tables.",
+    "Dialogs & Drawers: role='dialog', aria-modal='true', Escape and backdrop dismissal, focus trap, and focus restoration on close.",
+    "States & Focus: Explicit empty, loading skeleton, and retryable error states, plus 2px :focus-visible outlines and prefers-reduced-motion support.",
+  ];
+}
+
+function utf8ByteLength(text: string): number {
+  return new TextEncoder().encode(text).byteLength;
+}
+
+function getBundleAgentEntryPath(
+  format: Exclude<AgentFormat, "design-md" | "css-tokens">,
+  slug: string
+): { path: string; description: string } {
+  switch (format) {
+    case "claude-md":
+      return {
+        path: "CLAUDE.md",
+        description: "Lean Claude Code UI rules wrapper pointing to canonical spec",
+      };
+    case "cursor-mdc":
+      return {
+        path: ".cursor/rules/tastefile-design.mdc",
+        description: "Scoped Cursor UI rule pointing to canonical spec",
+      };
+    case "agents-md":
+      return {
+        path: "AGENTS.md",
+        description: "Lean multi-agent UI contract (Codex, Antigravity, OpenCode)",
+      };
+    case "gemini-md":
+      return {
+        path: "GEMINI.md",
+        description: "Lean Gemini CLI UI rules wrapper pointing to canonical spec",
+      };
+    case "prompt":
+      return {
+        path: `${slug}-prompt.md`,
+        description: "Master build prompt with active tokens and stack rules",
+      };
+  }
+}
+
+function getTokenBundleDescription(tokenFormat: Exclude<TokenFormat, "none">): string {
+  switch (tokenFormat) {
+    case "tailwind-v4":
+      return "Tailwind CSS v4 @theme inline and dual light/dark CSS variables";
+    case "shadcn-css":
+      return "Drop-in shadcn/ui :root + .dark globals.css bridge and @theme inline";
+    case "css-vars":
+      return "Plain CSS :root and opposite-mode custom properties";
+    case "tailwind-v3":
+      return "Tailwind CSS v3 ESM theme.extend configuration module";
+    case "json":
+      return "W3C DTCG JSON design tokens with light and dark modes";
+  }
+}
+
+function getTokenNextStep(
+  tokenFormat: TokenFormat,
+  tokenFilename: string,
+  stack: TargetStack
+): string {
+  if (tokenFormat === "none" || !tokenFilename) {
+    return "Reference the token table in the canonical DESIGN.md spec directly in your styling layer.";
+  }
+  if (tokenFormat === "shadcn-css") {
+    return `Paste or \`@import "./${tokenFilename}";\` into your app \`globals.css\` after \`@import "tailwindcss";\`.`;
+  }
+  if (tokenFormat === "tailwind-v4") {
+    return `Import \`@import "./${tokenFilename}";\` in your main CSS entry (\`globals.css\` or \`index.css\`) after \`@import "tailwindcss";\`.`;
+  }
+  if (tokenFormat === "css-vars") {
+    return `Import \`${tokenFilename}\` in your root stylesheet or HTML \`<head>\` to expose all \`--tf-*\` custom properties.`;
+  }
+  if (tokenFormat === "tailwind-v3") {
+    return `Import \`./${tokenFilename}\` inside \`tailwind.config.mjs\` and spread \`theme.extend\`.`;
+  }
+  return stack === "mobile-native"
+    ? `Map the W3C DTCG tokens in \`${tokenFilename}\` into your native theme file (ThemeData, StyleSheet, SwiftUI, or Compose).`
+    : `Load \`${tokenFilename}\` into your design token pipeline or Style Dictionary config.`;
+}
+
+export function buildStarterPackManifest(
+  design: DesignRecord,
+  format: AgentFormat,
+  stack: TargetStack,
+  remix: RemixState,
+  options: CompileExportOptions = {}
+): StarterPackFile[] {
+  const adoptionMode: AdoptionMode = options.adoptionMode ?? "greenfield";
+  const effectiveTokenFormat = resolveTokenFormatForStack(
+    stack,
+    options.tokenFormat
+  );
+  const specPath = resolveDefaultSpecPath(
+    design.meta.slug,
+    adoptionMode,
+    options.specPath
+  );
+  const resolved = resolveRemixTokens(design.tokens, remix, design.meta.title);
+  const system = buildDualPolaritySystem(design, remix, resolved);
+  const stackObj =
+    TARGET_STACKS.find((s) => s.id === stack) ??
+    TARGET_STACKS.find((s) => s.id === "nextjs-tailwind") ??
+    TARGET_STACKS[0];
+
+  const files: StarterPackFile[] = [];
+
+  // 1. Always include canonical compiled DESIGN.md spec so pointers always resolve
+  const specCompiled = compileDesignExport(design, "design-md", stackObj.id, remix, {
+    adoptionMode,
+    tokenFormat: effectiveTokenFormat,
+    specPath,
+  });
+  files.push({
+    path: specPath,
+    content: specCompiled.content,
+    description:
+      adoptionMode === "existing"
+        ? "Canonical visual spec isolated under .tastefile/ for existing repos"
+        : "Canonical DESIGN.md visual specification and verification contract",
+    bytes: utf8ByteLength(specCompiled.content),
+  });
+
+  // 2. Include selected agent wrapper or prompt if format is not design-md / css-tokens
+  let primaryAgentPath = specPath;
+  if (
+    format === "claude-md" ||
+    format === "cursor-mdc" ||
+    format === "agents-md" ||
+    format === "gemini-md" ||
+    format === "prompt"
+  ) {
+    const entryMeta = getBundleAgentEntryPath(format, design.meta.slug);
+    const agentCompiled = compileDesignExport(design, format, stackObj.id, remix, {
+      adoptionMode,
+      tokenFormat: effectiveTokenFormat,
+      specPath,
+    });
+    files.push({
+      path: entryMeta.path,
+      content: agentCompiled.content,
+      description: entryMeta.description,
+      bytes: utf8ByteLength(agentCompiled.content),
+    });
+    primaryAgentPath = entryMeta.path;
+  }
+
+  // 3. Include compiled token file when effective tokenFormat !== "none"
+  let tokenFilename = "";
+  if (effectiveTokenFormat !== "none") {
+    const tokenContent = compileTokenFile(design, remix, effectiveTokenFormat);
+    tokenFilename = getTokenFilename(design.meta.slug, effectiveTokenFormat);
+    if (tokenContent && tokenFilename) {
+      files.push({
+        path: tokenFilename,
+        content: tokenContent,
+        description: getTokenBundleDescription(effectiveTokenFormat),
+        bytes: utf8ByteLength(tokenContent),
+      });
+    }
+  }
+
+  // 4. Concise actionable TASTEFILE-INSTALL.md (~12-14 lines, zero em dashes)
+  const brandLabel = stripEmDashes(
+    formatBrandTitle(resolved.brandName, design.meta.title)
+  );
+  const modeLabel = adoptionMode === "existing" ? "Existing App" : "Start Fresh";
+  const unzipStep =
+    adoptionMode === "existing"
+      ? `Extract this archive into your repository root (your existing DESIGN.md stays safe; spec is in \`${specPath}\`).`
+      : "Extract this archive into your project root so the spec and agent rules resolve automatically.";
+  const tokenStep = getTokenNextStep(effectiveTokenFormat, tokenFilename, stackObj.id);
+  const agentStep = `Ask your coding agent to follow \`${primaryAgentPath}\` (and \`${specPath}\`) for all UI work.`;
+
+  const installLines = [
+    `# Tastefile Starter Pack: ${brandLabel}`,
+    "",
+    `Stack: ${stackObj.label} | Mode: ${modeLabel} | Polarity: ${system.activeMode} | Tokens: ${effectiveTokenFormat}`,
+    "",
+    "## Bundled Files",
+    ...files.map((f) => `- \`${f.path}\`: ${f.description}`),
+    "",
+    "## Next Steps",
+    `1. ${unzipStep}`,
+    `2. ${tokenStep}`,
+    `3. ${agentStep}`,
+  ];
+  const installContent = `${installLines.join("\n")}\n`;
+
+  files.push({
+    path: "TASTEFILE-INSTALL.md",
+    content: installContent,
+    description: "Quick-start install checklist for this starter pack",
+    bytes: utf8ByteLength(installContent),
+  });
+
+  return files;
+}
+
+export function compileScreenPrompt(
+  design: DesignRecord,
+  remix: RemixState,
+  screenGoal: string,
+  stack: TargetStack,
+  adoptionMode: AdoptionMode = "greenfield"
+): string {
+  const resolved = resolveRemixTokens(design.tokens, remix, design.meta.title);
+  const system = buildDualPolaritySystem(design, remix, resolved);
+  const stackObj =
+    TARGET_STACKS.find((s) => s.id === stack) ??
+    TARGET_STACKS.find((s) => s.id === "nextjs-tailwind") ??
+    TARGET_STACKS[0];
+
+  const sanitizedGoal = stripEmDashes(
+    screenGoal
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  ).slice(0, 400);
+
+  const effectiveGoal =
+    sanitizedGoal ||
+    `Build a production UI screen for ${resolved.brandName} using the ${design.meta.title} visual system.`;
+
+  const interpolatedDesignMd = interpolateTemplate(
+    design.designMd,
+    resolved,
+    stackObj.guidance
+  );
+  const contracts = extractComponentContracts(interpolatedDesignMd, 6);
+  const antiPatterns = extractTopAntiPatterns(interpolatedDesignMd, 5).map(
+    stripEmDashes
+  );
+
+  const a = system.active;
+  const o = system.opposite;
+  const promptTitle = stripEmDashes(
+    formatPromptTitle(resolved.brandName, design.meta.title)
+  );
+  const modeGuidance =
+    adoptionMode === "existing"
+      ? "Existing App: Preserve this repository's existing framework, routing, state management, and folder architecture. Integrate this screen cleanly without rewriting unrelated pages."
+      : "Start Fresh: Scaffold this screen cleanly using the active tokens and component contracts below as the visual baseline.";
+
+  const lines = [
+    `# Screen Build Prompt: ${promptTitle}`,
+    "",
+    "## Target Screen Goal",
+    effectiveGoal,
+    "",
+    "## System Direction & Stack",
+    `- **Design System:** ${design.meta.title} (${design.meta.vibe}, ${system.activeMode} polarity; ENERGY ${design.meta.dials.energy}/3, RHYTHM ${design.meta.dials.rhythm}/3, MOTION ${design.meta.dials.motion}/3)`,
+    `- **Brand:** ${stripEmDashes(resolved.brandName)}`,
+    `- **Target Stack:** ${stackObj.label} (${stripEmDashes(stackObj.guidance)})`,
+    `- **Adoption Mode:** ${modeGuidance}`,
+    "",
+    `## Active Design Tokens (${system.activeMode} mode)`,
+    `- **Canvas & Surfaces:** bg \`${a.bg}\` (${hexToApproxOklch(a.bg)}) | surface \`${a.surface}\` | surface-hover \`${a.surfaceHover}\` | border \`${a.border}\``,
+    `- **Typography Ink:** ink \`${a.ink}\` (${contrastRatio(a.ink, a.bg)}:1 vs bg) | muted \`${a.muted}\` (${contrastRatio(a.muted, a.bg)}:1 vs bg)`,
+    `- **Primary Accent:** accent \`${a.accent}\` | accent-ink \`${a.accentInk}\` (${contrastRatio(a.accentInk, a.accent)}:1) | accent-hover \`${a.accentHover}\` | accent-soft \`${a.accentSoft}\` | focus-ring \`${a.focusRing}\``,
+    `- **Semantic Status:** success \`${a.success}\` (soft \`${a.successSoft}\`) | warning \`${a.warning}\` (soft \`${a.warningSoft}\`) | danger \`${a.danger}\` (soft \`${a.dangerSoft}\`) | info \`${a.info}\` (soft \`${a.infoSoft}\`)`,
+    `- **Opposite Mode (${system.oppositeMode}):** bg \`${o.bg}\` | surface \`${o.surface}\` | ink \`${o.ink}\` | muted \`${o.muted}\` | accent \`${o.accent}\` | border \`${o.border}\``,
+    `- **Fonts:** display ${resolved.displayFont} | body ${resolved.bodyFont} | mono ${resolved.monoFont}`,
+    `- **Type Scale:** xs \`${system.typographyScale.xs}\` | sm \`${system.typographyScale.sm}\` | base \`${system.typographyScale.base}\` | lg \`${system.typographyScale.lg}\` | xl \`${system.typographyScale.xl}\` | display \`${system.typographyScale.display}\``,
+    `- **Geometry & Motion:** radius \`${system.radius}\` | container-max \`${design.tokens.geometry.containerMax}\` | border-width \`${design.tokens.geometry.borderWidth}\` | motion \`${design.tokens.geometry.motionDuration} ${design.tokens.geometry.motionEase}\``,
+    "",
+    "## Component Contracts",
+    ...contracts.map((item) => `- ${item}`),
+    "",
+    "## Anti-Patterns",
+    ...antiPatterns.map((item) => `- ${item}`),
+    "",
+    "## Verification Checklist",
+    `- Confirm text, muted labels, primary CTA, and status pills meet WCAG AA contrast (>= 4.5:1) in both ${system.activeMode} and ${system.oppositeMode} polarities.`,
+    "- Confirm all interactive controls on mobile meet the 44px x 44px minimum tap target size.",
+    "- Confirm zero horizontal page scroll or clipped layouts at 390px mobile viewport width.",
+    "- Confirm explicit empty, loading (skeleton), and error (with retry action) states are implemented.",
+    `- Confirm full keyboard navigation (Tab, Enter/Space, Escape) with visible 2px :focus-visible outlines (\`${a.focusRing}\`) and prefers-reduced-motion support.`,
+    "- Confirm semantic HTML landmarks, a single H1, tabular-nums on numeric readouts, and zero em dashes in UI copy.",
+  ];
+
+  return `${lines.join("\n")}\n`;
 }
 
 export function compileSectionPrompt(
