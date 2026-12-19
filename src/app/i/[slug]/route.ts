@@ -195,7 +195,7 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
   }
 
   function resolveTokenPath(tFmt) {
-    if (tFmt === "tailwind-v3") return slug + "-tailwind.theme.js";
+    if (tFmt === "tailwind-v3") return slug + "-tailwind.theme.mjs";
     if (tFmt === "json") return exists("design-tokens") ? path.join("design-tokens", slug + "-tokens.json") : slug + "-tokens.json";
     const isNonWebSrc = exists("Cargo.toml") || exists("go.mod") || exists("pyproject.toml") || exists("pubspec.yaml");
     const cssDirs = isNonWebSrc
@@ -240,8 +240,8 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
   const tokenFmt = explicitToken && explicitToken !== "auto" ? explicitToken : defaultTokenForStack(stack);
   const agent = explicitAgent || (exists(".cursor") ? "cursor-mdc" : exists("CLAUDE.md") ? "claude-md" : exists("GEMINI.md") ? "gemini-md" : exists("AGENTS.md") ? "agents-md" : "design-md");
 
-  const fetchRaw = async (fmt) => {
-    const url = origin + "/api/designs/" + slug + "/raw?format=" + encodeURIComponent(fmt) + "&stack=" + encodeURIComponent(stack) + "&adopt=" + encodeURIComponent(adopt) + "&tokenFormat=" + encodeURIComponent(tokenFmt) + rawSuffix;
+  const fetchRaw = async (fmt, extraQuery = "") => {
+    const url = origin + "/api/designs/" + slug + "/raw?format=" + encodeURIComponent(fmt) + "&stack=" + encodeURIComponent(stack) + "&adopt=" + encodeURIComponent(adopt) + "&tokenFormat=" + encodeURIComponent(tokenFmt) + extraQuery + rawSuffix;
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + fmt);
     return res.text();
@@ -252,6 +252,7 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
 
   const relAgent = AGENT_PATHS[agent] || "DESIGN.md";
   const isPointerTarget = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"].includes(relAgent);
+  const isLeanWrapper = ["claude-md", "agents-md", "gemini-md", "cursor-mdc"].includes(agent);
 
   if (strategy !== "replace" && isPointerTarget && exists(relAgent)) {
     const specRel = resolveSafeSpecPath();
@@ -271,6 +272,19 @@ function buildNodeInstaller(cfg: InstallerConfig): string {
     console.log("  [write] " + specRel);
   } else if (strategy === "skip" && exists(agent === "prompt" ? slug + "-prompt.md" : relAgent)) {
     console.log("  [skip] " + (agent === "prompt" ? slug + "-prompt.md" : relAgent));
+  } else if (isLeanWrapper) {
+    const specRel = resolveSafeSpecPath();
+    const posixSpec = specRel.replace(/\\\\/g, "/");
+    const absSpec = path.join(cwd, specRel);
+    const specContent = await fetchRaw("design-md");
+    fs.mkdirSync(path.dirname(absSpec), { recursive: true });
+    fs.writeFileSync(absSpec, specContent, "utf8");
+    console.log("  [write] " + specRel);
+    const outContent = await fetchRaw(agent, "&specPath=" + encodeURIComponent(posixSpec));
+    const absOut = path.join(cwd, relAgent);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, outContent, "utf8");
+    console.log("  [write] " + relAgent);
   } else {
     const outContent = await fetchRaw(agent);
     const outName = agent === "prompt" ? slug + "-prompt.md" : relAgent;
@@ -456,6 +470,14 @@ elif [ "$STRATEGY" != "replace" ] && [ "$REL_OUT" = "DESIGN.md" ] && [ -f "DESIG
   echo "  [write] $SPEC_OUT"
 elif [ "$STRATEGY" = "skip" ] && [ -f "$REL_OUT" ]; then
   echo "  [skip] $REL_OUT"
+elif [ "$AGENT" = "claude-md" ] || [ "$AGENT" = "agents-md" ] || [ "$AGENT" = "gemini-md" ] || [ "$AGENT" = "cursor-mdc" ]; then
+  SPEC_OUT="$(resolve_safe_spec)"
+  mkdir -p "$(dirname "$SPEC_OUT")"
+  curl -fsSL "$ORIGIN/api/designs/$SLUG/raw?format=design-md&$QS" -o "$SPEC_OUT"
+  echo "  [write] $SPEC_OUT"
+  mkdir -p "$(dirname "$REL_OUT")"
+  curl -fsSL "$ORIGIN/api/designs/$SLUG/raw?format=$AGENT&specPath=$SPEC_OUT&$QS" -o "$REL_OUT"
+  echo "  [write] $REL_OUT"
 else
   mkdir -p "$(dirname "$REL_OUT")"
   curl -fsSL "$ORIGIN/api/designs/$SLUG/raw?format=$AGENT&$QS" -o "$REL_OUT"
@@ -464,7 +486,7 @@ fi
 
 if [ "$TOK_FMT" != "none" ]; then
   if [ "$TOK_FMT" = "tailwind-v3" ]; then
-    TOK_OUT="$SLUG-tailwind.theme.js"
+    TOK_OUT="$SLUG-tailwind.theme.mjs"
   elif [ "$TOK_FMT" = "json" ]; then
     if [ -d "design-tokens" ]; then TOK_OUT="design-tokens/$SLUG-tokens.json"; else TOK_OUT="$SLUG-tokens.json"; fi
   else
@@ -663,6 +685,15 @@ if ($Strategy -ne "replace" -and @("AGENTS.md","CLAUDE.md","GEMINI.md") -contain
   Write-Host "  [write] $specRel"
 } elseif ($Strategy -eq "skip" -and (Test-Path $RelOut)) {
   Write-Host "  [skip] $RelOut"
+} elseif (@("claude-md","agents-md","gemini-md","cursor-mdc") -contains $Agent) {
+  $specRel = Resolve-SafeSpecPath
+  $posixSpec = $specRel -replace '\\\\', '/'
+  $spec = Fetch-RawText "$Origin/api/designs/$Slug/raw?format=design-md&$Qs"
+  Write-Utf8NoBom $specRel $spec
+  Write-Host "  [write] $specRel"
+  $content = Fetch-RawText "$Origin/api/designs/$Slug/raw?format=$Agent&specPath=$posixSpec&$Qs"
+  Write-Utf8NoBom $RelOut $content
+  Write-Host "  [write] $RelOut"
 } else {
   $content = Fetch-RawText "$Origin/api/designs/$Slug/raw?format=$Agent&$Qs"
   Write-Utf8NoBom $RelOut $content
@@ -670,7 +701,7 @@ if ($Strategy -ne "replace" -and @("AGENTS.md","CLAUDE.md","GEMINI.md") -contain
 }
 
 if ($TokFmt -ne "none") {
-  if ($TokFmt -eq "tailwind-v3") { $TokOut = "$Slug-tailwind.theme.js" }
+  if ($TokFmt -eq "tailwind-v3") { $TokOut = "$Slug-tailwind.theme.mjs" }
   elseif ($TokFmt -eq "json") { $TokOut = if (Test-Path "design-tokens" -PathType Container) { "design-tokens/$Slug-tokens.json" } else { "$Slug-tokens.json" } }
   else {
     $isNonWeb = (Test-Path "Cargo.toml") -or (Test-Path "go.mod") -or (Test-Path "pyproject.toml") -or (Test-Path "pubspec.yaml")

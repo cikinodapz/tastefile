@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDesignBySlug } from "@/lib/registry";
-import { compileDesignExport, compileTokenFile } from "@/lib/compiler";
-import { parseCompileSearchParams } from "@/lib/compiler/query";
+import {
+  compileDesignExport,
+  compileTokenFile,
+  getTokenFilename,
+  getTokenMimeType,
+} from "@/lib/compiler";
+import {
+  parseCompileSearchParams,
+  resolveValidSpecPath,
+} from "@/lib/compiler/query";
 
 export async function GET(
   req: NextRequest,
@@ -19,27 +27,28 @@ export async function GET(
   );
 
   if (parsed.format === "css-tokens") {
-    const tokenOut = compileTokenFile(
-      design,
-      parsed.stack,
-      parsed.remix,
-      parsed.tokenFormat
-    );
-    if (!tokenOut.filename || !tokenOut.content) {
+    const content = compileTokenFile(design, parsed.remix, parsed.tokenFormat);
+    const filename = getTokenFilename(design.meta.slug, parsed.tokenFormat);
+    if (!filename || !content) {
       return new NextResponse("", {
         status: 200,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       });
     }
-    return new NextResponse(tokenOut.content, {
+    return new NextResponse(content, {
       status: 200,
       headers: {
-        "Content-Type": tokenOut.mimeType,
-        "Content-Disposition": `inline; filename="${tokenOut.filename}"`,
+        "Content-Type": getTokenMimeType(parsed.tokenFormat),
+        "Content-Disposition": `inline; filename="${filename}"`,
         "Cache-Control": "no-store",
       },
     });
   }
+
+  const specPath = resolveValidSpecPath(
+    req.nextUrl.searchParams.get("specPath"),
+    design.meta.slug
+  );
 
   const compiled = compileDesignExport(
     design,
@@ -49,6 +58,7 @@ export async function GET(
     {
       adoptionMode: parsed.adoptionMode,
       tokenFormat: parsed.tokenFormat,
+      specPath,
     }
   );
 

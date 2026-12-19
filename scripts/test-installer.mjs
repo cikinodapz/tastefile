@@ -22,7 +22,7 @@ const queryMod = await tsImport("../src/lib/compiler/query.ts", import.meta.url)
 const { GET } = routeMod;
 const { compileDesignExport } = compilerMod;
 const { getDesignBySlug } = registryMod;
-const { parseCompileSearchParams } = queryMod;
+const { parseCompileSearchParams, resolveValidSpecPath } = queryMod;
 
 function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tastefile-installer-test-"));
@@ -139,6 +139,10 @@ async function withStubServer(fn) {
       parsedUrl.searchParams,
       design.meta.themeMode
     );
+    const specPath = resolveValidSpecPath(
+      parsedUrl.searchParams.get("specPath"),
+      design.meta.slug
+    );
     const compiled = compileDesignExport(
       design,
       parsed.format,
@@ -147,6 +151,7 @@ async function withStubServer(fn) {
       {
         adoptionMode: parsed.adoptionMode,
         tokenFormat: parsed.tokenFormat,
+        specPath,
       }
     );
 
@@ -342,7 +347,7 @@ test("node installer: non-Tailwind React+Vite gets css-vars, app/ detection, and
       const cssPath = path.join(dir, "src", "fulcrum-growth-tokens.css");
       assert.ok(fs.existsSync(cssPath), "Expected CSS tokens in src/");
       const css = fs.readFileSync(cssPath, "utf8");
-      assert.doesNotMatch(css, /@theme\s*\{/, "Non-Tailwind React+Vite must NOT emit @theme");
+      assert.doesNotMatch(css, /@theme\b/, "Non-Tailwind React+Vite must NOT emit @theme");
       assert.match(css, /:root\s*\{/);
       assert.ok(
         requests.some((r) => r.searchParams.tokenFormat === "css-vars"),
@@ -350,7 +355,7 @@ test("node installer: non-Tailwind React+Vite gets css-vars, app/ detection, and
       );
     });
 
-    // 2. Next.js root app/ (without src/) + Tailwind v4 -> writes to app/ with @theme
+    // 2. Next.js root app/ (without src/) + Tailwind v4 -> writes to app/ with @theme inline
     await withTempDir(async (dir) => {
       fs.mkdirSync(path.join(dir, "app"), { recursive: true });
       fs.writeFileSync(
@@ -371,7 +376,32 @@ test("node installer: non-Tailwind React+Vite gets css-vars, app/ detection, and
       const cssPath = path.join(dir, "app", "fulcrum-growth-tokens.css");
       assert.ok(fs.existsSync(cssPath), "Expected CSS tokens inside root app/");
       const css = fs.readFileSync(cssPath, "utf8");
-      assert.match(css, /@theme\s*\{/);
+      assert.match(css, /@theme inline\s*\{/);
+      assert.match(css, /\.dark,\s*\[data-theme="dark"\]\s*\{/);
+    });
+
+    // 2b. Greenfield claude-md installer writes BOTH lean CLAUDE.md AND companion DESIGN.md
+    await withTempDir(async (dir) => {
+      const { body } = await invokeInstaller(
+        "fulcrum-growth",
+        "runner=node&a=claude-md",
+        {
+          "x-forwarded-host": hostHeader,
+          "x-forwarded-proto": "http",
+        }
+      );
+      const res = await spawnAsync(process.execPath, ["-e", body], {
+        cwd: dir,
+      });
+      assert.equal(res.status, 0, res.stderr);
+
+      const claudePath = path.join(dir, "CLAUDE.md");
+      const designPath = path.join(dir, "DESIGN.md");
+      assert.ok(fs.existsSync(claudePath), "Expected lean CLAUDE.md");
+      assert.ok(fs.existsSync(designPath), "Expected companion DESIGN.md");
+      const claudeText = fs.readFileSync(claudePath, "utf8");
+      assert.ok(claudeText.trim().split(/\r?\n/).length < 40);
+      assert.match(claudeText, /\.\/DESIGN\.md/);
     });
 
     // 3. Custom DESIGN.md + AGENTS.md protection & idempotent template switch
@@ -469,11 +499,14 @@ test(
 
         const jsonPath = path.join(dir, "fulcrum-growth-tokens.json");
         const mdcPath = path.join(dir, ".cursor", "rules", "tastefile-design.mdc");
+        const designPath = path.join(dir, "DESIGN.md");
         assert.ok(fs.existsSync(jsonPath), "Expected JSON tokens file");
         assert.ok(fs.existsSync(mdcPath), "Expected Cursor .mdc file");
+        assert.ok(fs.existsSync(designPath), "Expected companion DESIGN.md alongside .mdc");
 
         assertNoUtf8Bom(jsonPath);
         assertNoUtf8Bom(mdcPath);
+        assertNoUtf8Bom(designPath);
 
         const rawJson = fs.readFileSync(jsonPath, "utf8");
         assert.ok(
@@ -481,12 +514,17 @@ test(
           "JSON must not be corrupted into PowerShell PSCustomObject"
         );
         const parsed = JSON.parse(rawJson);
-        assert.equal(parsed.source, "tastefile");
-        assert.equal(parsed.slug, "fulcrum-growth");
-        assert.ok(parsed.colors.bg.hex && parsed.colors.bg.oklch);
+        assert.equal(parsed.$extensions["dev.tastefile"].source, "tastefile");
+        assert.equal(parsed.$extensions["dev.tastefile"].slug, "fulcrum-growth");
+        assert.equal(parsed.color.bg.$type, "color");
+        assert.ok(parsed.color.bg.$value && parsed.color.bg.$extensions["dev.tastefile"].oklch);
+        assert.ok(parsed.color.modes.light.bg.$value && parsed.color.modes.dark.bg.$value);
 
         const mdcText = fs.readFileSync(mdcPath, "utf8");
         assert.ok(mdcText.startsWith("---"), ".mdc frontmatter must start directly with --- (no BOM)");
+        assert.match(mdcText, /alwaysApply:\s*false/);
+        assert.match(mdcText, /\.\/DESIGN\.md/);
+        assert.ok(mdcText.trim().split(/\r?\n/).length < 40, "Lean .mdc must be under 40 lines");
       });
 
       // Case 2: Existing Next.js root app/ (without Tailwind) + CLAUDE.md + custom DESIGN.md
@@ -533,7 +571,7 @@ test(
         assertNoUtf8Bom(claudePath);
 
         const css = fs.readFileSync(cssPath, "utf8");
-        assert.doesNotMatch(css, /@theme\s*\{/, "Next.js without Tailwind must NOT emit @theme");
+        assert.doesNotMatch(css, /@theme\b/, "Next.js without Tailwind must NOT emit @theme");
         assert.match(css, /:root\s*\{/);
 
         const claude1 = fs.readFileSync(claudePath, "utf8");
@@ -588,11 +626,11 @@ test(
         );
         assert.ok(fs.existsSync(path.join(dir, ".tastefile", "fulcrum-growth-DESIGN.md")));
 
-        // Vue + Tailwind v4 should get @theme tokens in app/
+        // Vue + Tailwind v4 should get @theme inline tokens in app/
         const cssPath = path.join(dir, "app", "fulcrum-growth-tokens.css");
         assert.ok(fs.existsSync(cssPath), "Expected tokens CSS in app/");
         const css = fs.readFileSync(cssPath, "utf8");
-        assert.match(css, /@theme\s*\{/, "Vue + Tailwind v4 must allow tailwind-v4 @theme");
+        assert.match(css, /@theme inline\s*\{/, "Vue + Tailwind v4 must allow tailwind-v4 @theme inline");
 
         const agents1 = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
         assert.match(agents1, /\.tastefile\/fulcrum-growth-DESIGN\.md/);
@@ -608,6 +646,25 @@ test(
         );
         assert.match(agents2, /\.tastefile\/pulse-ops-DESIGN\.md/);
         assert.match(agents2, /Pulse Ops/);
+      });
+
+      // sh greenfield claude-md writes BOTH lean CLAUDE.md AND companion DESIGN.md
+      await withTempDir(async (dir) => {
+        const { body } = await invokeInstaller(
+          "fulcrum-growth",
+          "runner=sh&a=claude-md",
+          {
+            "x-forwarded-host": hostHeader,
+            "x-forwarded-proto": "http",
+          }
+        );
+        const res = await spawnAsync(SH_BIN, [], { cwd: dir, input: body });
+        assert.equal(res.status, 0, `sh greenfield claude-md failed:\n${res.stdout}\n${res.stderr}`);
+        assert.ok(fs.existsSync(path.join(dir, "CLAUDE.md")));
+        assert.ok(fs.existsSync(path.join(dir, "DESIGN.md")));
+        const claude = fs.readFileSync(path.join(dir, "CLAUDE.md"), "utf8");
+        assert.ok(claude.trim().split(/\r?\n/).length < 40);
+        assert.match(claude, /\.\/DESIGN\.md/);
       });
     });
   }

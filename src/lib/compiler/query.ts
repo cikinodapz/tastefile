@@ -11,9 +11,10 @@ import {
 import { DEFAULT_REMIX_STATE, type RemixState, type SurfacePolarity } from "../remix";
 import type { DesignMeta } from "../registry/schema";
 
-export const VALID_FORMATS = new Set<AgentFormat>(
-  AGENT_FORMATS.map((item) => item.id)
-);
+export const VALID_FORMATS = new Set<AgentFormat>([
+  ...AGENT_FORMATS.map((item) => item.id),
+  "css-tokens",
+]);
 
 export const VALID_STACKS = new Set<TargetStack>(
   TARGET_STACKS.map((item) => item.id)
@@ -75,6 +76,21 @@ export function resolveValidTokenFormat(
     return raw as TokenFormat;
   }
   return resolveTokenFormatForStack(stack);
+}
+
+export function resolveValidSpecPath(
+  raw: string | null | undefined,
+  slug: string
+): string | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.replaceAll("\\", "/").trim();
+  if (
+    normalized === "DESIGN.md" ||
+    normalized === `.tastefile/${slug}-DESIGN.md`
+  ) {
+    return normalized;
+  }
+  return undefined;
 }
 
 export interface ParsedCompileQuery {

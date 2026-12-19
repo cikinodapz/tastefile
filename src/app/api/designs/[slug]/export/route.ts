@@ -7,6 +7,7 @@ import {
 import {
   resolveValidAdoptionMode,
   resolveValidFormat,
+  resolveValidSpecPath,
   resolveValidStack,
   resolveValidTokenFormat,
 } from "@/lib/compiler/query";
@@ -28,6 +29,7 @@ export async function POST(
     kind?: "compiled" | "source-html";
     adoptionMode?: string;
     tokenFormat?: string;
+    specPath?: string;
     remix?: Partial<RemixState>;
   } = {};
 
@@ -62,10 +64,12 @@ export async function POST(
     adoptionMode === "existing" ? "agnostic" : "nextjs-tailwind"
   );
   const tokenFormat = resolveValidTokenFormat(body.tokenFormat, stack);
+  const specPath = resolveValidSpecPath(body.specPath, design.meta.slug);
 
   const compiled = compileDesignExport(design, format, stack, remix, {
     adoptionMode,
     tokenFormat,
+    specPath,
   });
 
   return NextResponse.json({

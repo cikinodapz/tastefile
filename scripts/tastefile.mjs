@@ -393,7 +393,7 @@ function detectDefaultAgent(cwd, adoptionMode) {
 
 function resolveTokenOutputPath(cwd, slug, tokenFormat, customOut) {
   if (customOut) return customOut;
-  if (tokenFormat === "tailwind-v3") return `${slug}-tailwind.theme.js`;
+  if (tokenFormat === "tailwind-v3") return `${slug}-tailwind.theme.mjs`;
   if (tokenFormat === "json") {
     const dtDir = path.join(cwd, "design-tokens");
     if (fs.existsSync(dtDir) && fs.statSync(dtDir).isDirectory()) {
@@ -554,6 +554,375 @@ function splitFontList(fontStack) {
     .filter(Boolean);
 }
 
+const CURSOR_UI_GLOBS =
+  "**/*.tsx,**/*.jsx,**/*.vue,**/*.svelte,**/*.astro,**/*.css,**/*.html";
+
+const SPACING_SCALE = [
+  ["1", "0.25rem"],
+  ["2", "0.5rem"],
+  ["3", "0.75rem"],
+  ["4", "1rem"],
+  ["5", "1.25rem"],
+  ["6", "1.5rem"],
+  ["7", "1.75rem"],
+  ["8", "2rem"],
+  ["9", "2.25rem"],
+  ["10", "2.5rem"],
+  ["11", "2.75rem"],
+  ["12", "3rem"],
+];
+
+const ACCENT_PRESETS_LOCAL = [
+  { id: "vermilion", lightHex: "#b82418", darkHex: "#f87166" },
+  { id: "cobalt", lightHex: "#1d4ed8", darkHex: "#73a6ff" },
+  { id: "forest", lightHex: "#156343", darkHex: "#4ade9b" },
+  { id: "ochre", lightHex: "#964406", darkHex: "#f0a642" },
+  { id: "plum", lightHex: "#7c1d3d", darkHex: "#f47ca0" },
+  { id: "teal", lightHex: "#0d6565", darkHex: "#4dd4ce" },
+];
+
+const LEAN_WRAPPER_FORMATS = new Set([
+  "claude-md",
+  "agents-md",
+  "gemini-md",
+  "cursor-mdc",
+]);
+
+function rgbToHexLocal(r, g, b) {
+  const toByte = (v) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+function rgbToHslLocal(r8, g8, b8) {
+  const r = r8 / 255;
+  const g = g8 / 255;
+  const b = b8 / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+
+  if (max === min) return [0, 0, l];
+
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [(h / 6) * 360, s, l];
+}
+
+function hslToHexLocal(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hue < 60) [r, g, b] = [c, x, 0];
+  else if (hue < 120) [r, g, b] = [x, c, 0];
+  else if (hue < 180) [r, g, b] = [0, c, x];
+  else if (hue < 240) [r, g, b] = [0, x, c];
+  else if (hue < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return rgbToHexLocal((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+function suggestAccessibleAccentLocal(hex, bgHex, minRatio = 4.5) {
+  const normAccent = normalizeHexLocal(hex);
+  const normBg = normalizeHexLocal(bgHex);
+  if (contrastRatioLocal(normAccent, normBg) >= minRatio) {
+    return normAccent;
+  }
+
+  const [r, g, b] = hexToRgbLocal(normAccent);
+  const [h, s, l] = rgbToHslLocal(r, g, b);
+  const bgLum = relativeLuminanceLocal(normBg);
+  const accentLum = relativeLuminanceLocal(normAccent);
+  const shouldLighten =
+    contrastRatioLocal("#ffffff", normBg) > contrastRatioLocal("#000000", normBg);
+
+  if (shouldLighten) {
+    let lo = l;
+    if (accentLum < bgLum) {
+      let a = 0;
+      let z = 1;
+      for (let i = 0; i < 18; i++) {
+        const mid = (a + z) / 2;
+        if (relativeLuminanceLocal(hslToHexLocal(h, s, mid)) < bgLum) a = mid;
+        else z = mid;
+      }
+      lo = z;
+    }
+    let hi = 1;
+    let best = "#ffffff";
+    for (let i = 0; i < 20; i++) {
+      const mid = (lo + hi) / 2;
+      const candidate = hslToHexLocal(h, s, mid);
+      if (contrastRatioLocal(candidate, normBg) >= minRatio) {
+        best = candidate;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return best;
+  }
+
+  let hi = l;
+  if (accentLum > bgLum) {
+    let a = 0;
+    let z = 1;
+    for (let i = 0; i < 18; i++) {
+      const mid = (a + z) / 2;
+      if (relativeLuminanceLocal(hslToHexLocal(h, s, mid)) > bgLum) z = mid;
+      else a = mid;
+    }
+    hi = a;
+  }
+  let lo = 0;
+  let best = "#000000";
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    const candidate = hslToHexLocal(h, s, mid);
+    if (contrastRatioLocal(candidate, normBg) >= minRatio) {
+      best = candidate;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return best;
+}
+
+function mixHexLocal(fgHex, bgHex, fgWeight) {
+  const [r1, g1, b1] = hexToRgbLocal(fgHex);
+  const [r2, g2, b2] = hexToRgbLocal(bgHex);
+  const w = Math.max(0, Math.min(1, fgWeight));
+  return rgbToHexLocal(
+    r1 * w + r2 * (1 - w),
+    g1 * w + g2 * (1 - w),
+    b1 * w + b2 * (1 - w)
+  );
+}
+
+function computePolarityPaletteLocal(base, mode) {
+  const isDark = mode === "dark";
+  const bgLum = relativeLuminanceLocal(base.bg);
+  const surfLum = relativeLuminanceLocal(base.surface);
+  const limitingBg = isDark
+    ? surfLum >= bgLum
+      ? base.surface
+      : base.bg
+    : surfLum <= bgLum
+      ? base.surface
+      : base.bg;
+
+  const ensureStatus = (seed) => {
+    let fg = suggestAccessibleAccentLocal(seed, limitingBg, 4.6);
+    const soft = mixHexLocal(fg, base.surface, isDark ? 0.16 : 0.1);
+    if (contrastRatioLocal(fg, soft) < 4.5) {
+      fg = suggestAccessibleAccentLocal(fg, soft, 4.6);
+    }
+    return { fg, soft };
+  };
+
+  const success = ensureStatus(isDark ? "#4ade80" : "#166534");
+  const warning = ensureStatus(isDark ? "#fbbf24" : "#92400e");
+  const danger = ensureStatus(isDark ? "#f87171" : "#991b1b");
+  const info = ensureStatus(isDark ? "#60a5fa" : "#1e40af");
+
+  const accentHover = mixHexLocal(base.accent, isDark ? "#ffffff" : "#000000", 0.14);
+  const accentSoft = mixHexLocal(base.accent, base.surface, isDark ? 0.18 : 0.11);
+  const surfaceHover = mixHexLocal(base.ink, base.surface, isDark ? 0.08 : 0.04);
+  const focusRing =
+    contrastRatioLocal(base.accent, limitingBg) >= 3
+      ? base.accent
+      : suggestAccessibleAccentLocal(base.accent, limitingBg, 3.1);
+
+  return {
+    ...base,
+    mode,
+    success: success.fg,
+    successSoft: success.soft,
+    warning: warning.fg,
+    warningSoft: warning.soft,
+    danger: danger.fg,
+    dangerSoft: danger.soft,
+    info: info.fg,
+    infoSoft: info.soft,
+    accentHover,
+    accentSoft,
+    surfaceHover,
+    focusRing,
+    shadowSm: isDark
+      ? "0 1px 2px rgba(0, 0, 0, 0.35)"
+      : "0 1px 2px rgba(17, 24, 39, 0.05)",
+    shadowMd: isDark
+      ? "0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3)"
+      : "0 4px 12px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.05)",
+  };
+}
+
+function formatBrandTitleLocal(brandName, designTitle) {
+  const cleanBrand = String(brandName || "").trim();
+  const cleanTitle = String(designTitle || "").trim();
+  if (!cleanBrand || cleanBrand.toLowerCase() === cleanTitle.toLowerCase()) {
+    return cleanTitle;
+  }
+  return `${cleanBrand} (${cleanTitle})`;
+}
+
+function formatPromptTitleLocal(brandName, designTitle) {
+  const cleanBrand = String(brandName || "").trim();
+  const cleanTitle = String(designTitle || "").trim();
+  if (!cleanBrand || cleanBrand.toLowerCase() === cleanTitle.toLowerCase()) {
+    return cleanTitle;
+  }
+  return `${cleanBrand} (Based on ${cleanTitle})`;
+}
+
+function sanitizeCssCommentLocal(text) {
+  let cleaned = String(text || "").replace(/[\r\n\u0000-\u001f\u007f]+/g, " ");
+  while (cleaned.includes("*/") || cleaned.includes("/*")) {
+    cleaned = cleaned.replaceAll("*/", "").replaceAll("/*", "");
+  }
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+function toYamlDoubleQuotedLocal(text) {
+  const singleLine = String(text || "")
+    .replace(/[\r\n\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const escaped = singleLine.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return `"${escaped}"`;
+}
+
+function extractTopAntiPatternsLocal(interpolatedDesignMd, limit = 5) {
+  const sectionMatch = /^##\s+(?:\d+\.\s*)?Anti-Patterns\b[^\n]*\n([\s\S]*?)(?=^##\s|\s*$)/im.exec(
+    interpolatedDesignMd
+  );
+  if (sectionMatch) {
+    const bullets = sectionMatch[1]
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^[-*]\s+/.test(line))
+      .map((line) => line.replace(/^[-*]\s+/, "").trim())
+      .filter(Boolean);
+    if (bullets.length > 0) return bullets.slice(0, limit);
+  }
+  return [
+    "Never violate WCAG AA contrast (>= 4.5:1 for text, >= 3:1 for focus rings).",
+    "Never introduce unapproved colors, neon glows, or generic purple gradients.",
+    "Never hardcode single-polarity colors when dual light/dark tokens are active.",
+    "Never ship controls smaller than 44px on mobile or omit visible focus outlines.",
+  ];
+}
+
+function buildCssPolarityBlockLocal(palette, includeShared, cfg) {
+  const lines = [
+    `  color-scheme: ${palette.mode};`,
+    `  --tf-bg: ${palette.bg};`,
+    `  --tf-surface: ${palette.surface};`,
+    `  --tf-ink: ${palette.ink};`,
+    `  --tf-muted: ${palette.muted};`,
+    `  --tf-accent: ${palette.accent};`,
+    `  --tf-accent-ink: ${palette.accentInk};`,
+    `  --tf-border: ${palette.border};`,
+    `  --tf-success: ${palette.success};`,
+    `  --tf-success-soft: ${palette.successSoft};`,
+    `  --tf-warning: ${palette.warning};`,
+    `  --tf-warning-soft: ${palette.warningSoft};`,
+    `  --tf-danger: ${palette.danger};`,
+    `  --tf-danger-soft: ${palette.dangerSoft};`,
+    `  --tf-info: ${palette.info};`,
+    `  --tf-info-soft: ${palette.infoSoft};`,
+    `  --tf-accent-hover: ${palette.accentHover};`,
+    `  --tf-accent-soft: ${palette.accentSoft};`,
+    `  --tf-surface-hover: ${palette.surfaceHover};`,
+    `  --tf-focus-ring: ${palette.focusRing};`,
+    `  --tf-shadow-sm: ${palette.shadowSm};`,
+    `  --tf-shadow-md: ${palette.shadowMd};`,
+  ];
+
+  if (includeShared) {
+    lines.push(
+      `  --tf-radius: ${cfg.radius};`,
+      `  --tf-container-max: ${cfg.tokens.geometry.containerMax};`,
+      `  --tf-border-width: ${cfg.tokens.geometry.borderWidth};`,
+      `  --tf-motion-duration: ${cfg.tokens.geometry.motionDuration};`,
+      `  --tf-motion-ease: ${cfg.tokens.geometry.motionEase};`,
+      `  --tf-font-display: ${cfg.displayFont};`,
+      `  --tf-font-body: ${cfg.bodyFont};`,
+      `  --tf-font-mono: ${cfg.monoFont};`,
+      `  --tf-text-xs: ${cfg.typographyScale.xs};`,
+      `  --tf-text-sm: ${cfg.typographyScale.sm};`,
+      `  --tf-text-base: ${cfg.typographyScale.base};`,
+      `  --tf-text-lg: ${cfg.typographyScale.lg};`,
+      `  --tf-text-xl: ${cfg.typographyScale.xl};`,
+      `  --tf-text-display: ${cfg.typographyScale.display};`,
+      ...SPACING_SCALE.map(([step, val]) => `  --tf-space-${step}: ${val};`)
+    );
+  }
+  return lines.join("\n");
+}
+
+function dtcgColorTokenLocal(hex, lightHex, darkHex, description, extraMeta) {
+  return {
+    $type: "color",
+    $value: hex,
+    $description: description,
+    $extensions: {
+      "dev.tastefile": {
+        oklch: hexToApproxOklchLocal(hex),
+        modes: {
+          light: lightHex,
+          dark: darkHex,
+        },
+        ...(extraMeta || {}),
+      },
+    },
+  };
+}
+
+function buildDtcgModeGroupLocal(palette) {
+  const token = (hex) => ({
+    $type: "color",
+    $value: hex,
+    $extensions: {
+      "dev.tastefile": {
+        oklch: hexToApproxOklchLocal(hex),
+      },
+    },
+  });
+  return {
+    bg: token(palette.bg),
+    surface: token(palette.surface),
+    ink: token(palette.ink),
+    muted: token(palette.muted),
+    accent: token(palette.accent),
+    accentInk: token(palette.accentInk),
+    border: token(palette.border),
+    success: token(palette.success),
+    successSoft: token(palette.successSoft),
+    warning: token(palette.warning),
+    warningSoft: token(palette.warningSoft),
+    danger: token(palette.danger),
+    dangerSoft: token(palette.dangerSoft),
+    info: token(palette.info),
+    infoSoft: token(palette.infoSoft),
+    accentHover: token(palette.accentHover),
+    accentSoft: token(palette.accentSoft),
+    surfaceHover: token(palette.surfaceHover),
+    focusRing: token(palette.focusRing),
+  };
+}
+
 function localExportFallback(slug, format, stack, opts, context) {
   const dir = path.join(LOCAL_DESIGNS_DIR, slug);
   if (!fs.existsSync(dir)) {
@@ -564,11 +933,21 @@ function localExportFallback(slug, format, stack, opts, context) {
   const designMdRaw = fs.readFileSync(path.join(dir, "DESIGN.md"), "utf8");
   const promptRaw = fs.readFileSync(path.join(dir, "prompt.md"), "utf8");
   const polarity = normalizePolarity(opts.mode, meta.themeMode);
+  const activeMode =
+    polarity === "default"
+      ? meta.themeMode
+      : meta.themeMode === "dark"
+        ? "light"
+        : "dark";
+  const oppositeMode = activeMode === "light" ? "dark" : "light";
+
   const base = polarity === "inverted" ? tokens.invertedColors : tokens.colors;
-  const accentHex =
-    opts.accent && /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(opts.accent.trim())
-      ? normalizeHexLocal(opts.accent)
-      : base.accent;
+  const hasCustomAccent =
+    Boolean(opts.accent) &&
+    /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(opts.accent).trim());
+  const accentHex = hasCustomAccent
+    ? normalizeHexLocal(opts.accent)
+    : base.accent;
   const colors = {
     bg: base.bg,
     surface: base.surface,
@@ -578,6 +957,39 @@ function localExportFallback(slug, format, stack, opts, context) {
     accentInk: pickInkLocal(accentHex),
     border: base.border,
   };
+
+  const oppositeRaw =
+    polarity === "inverted" ? tokens.colors : tokens.invertedColors;
+  let oppositeAccent = oppositeRaw.accent;
+  if (hasCustomAccent) {
+    const matchedPreset = ACCENT_PRESETS_LOCAL.find(
+      (p) =>
+        p.lightHex.toLowerCase() === accentHex ||
+        p.darkHex.toLowerCase() === accentHex
+    );
+    oppositeAccent = matchedPreset
+      ? oppositeMode === "dark"
+        ? matchedPreset.darkHex
+        : matchedPreset.lightHex
+      : suggestAccessibleAccentLocal(accentHex, oppositeRaw.bg, 4.5);
+  }
+
+  const active = computePolarityPaletteLocal(colors, activeMode);
+  const opposite = computePolarityPaletteLocal(
+    {
+      bg: oppositeRaw.bg,
+      surface: oppositeRaw.surface,
+      ink: oppositeRaw.ink,
+      muted: oppositeRaw.muted,
+      accent: oppositeAccent,
+      accentInk: pickInkLocal(oppositeAccent),
+      border: oppositeRaw.border,
+    },
+    oppositeMode
+  );
+  const light = activeMode === "light" ? active : opposite;
+  const dark = activeMode === "dark" ? active : opposite;
+
   const pairing = FONT_PAIRINGS[opts.font] || null;
   const displayFont = pairing?.displayFont || tokens.typography.displayFont;
   const bodyFont = pairing?.bodyFont || tokens.typography.bodyFont;
@@ -586,14 +998,29 @@ function localExportFallback(slug, format, stack, opts, context) {
     pairing?.googleFontsQuery || tokens.typography.googleFontsQuery;
 
   const radius =
-    opts.radius !== "original" && RADIUS_VALUES[opts.radius]
+    (opts.radius !== "original" && RADIUS_VALUES[opts.radius]
       ? RADIUS_VALUES[opts.radius]
-      : tokens.geometry.radius;
+      : tokens.geometry.radius) || "8px";
   const brand = (opts.brand || "").trim() || meta.title;
+  const isCustomized =
+    hasCustomAccent ||
+    (opts.font && opts.font !== "original") ||
+    (opts.radius && opts.radius !== "original") ||
+    polarity !== "default" ||
+    Boolean((opts.brand || "").trim());
+
   const stackEntry = STACK_CONFIG[stack] || STACK_CONFIG.agnostic;
   const stackGuidance = stackEntry.guidance;
   const adoptionMode = context.adoptionMode;
   const tokenFormat = context.tokenFormat;
+  const typographyScale = {
+    xs: tokens.typography.scale.mono || "0.75rem",
+    sm: "0.875rem",
+    base: tokens.typography.scale.body || "1rem",
+    lg: tokens.typography.scale.h2 || "1.25rem",
+    xl: tokens.typography.scale.h1 || "1.75rem",
+    display: tokens.typography.scale.display || "2.75rem",
+  };
 
   const interpolate = (raw) =>
     raw
@@ -611,6 +1038,21 @@ function localExportFallback(slug, format, stack, opts, context) {
       .replaceAll("{{monoFont}}", monoFont)
       .replaceAll("{{stackGuidance}}", stackGuidance);
 
+  const sharedCssCfg = {
+    radius,
+    tokens,
+    displayFont,
+    bodyFont,
+    monoFont,
+    typographyScale,
+  };
+  const safeLabel = sanitizeCssCommentLocal(formatBrandTitleLocal(brand, meta.title));
+  const safeFontsQuery = sanitizeCssCommentLocal(googleFontsQuery);
+  const oppositeSelector =
+    oppositeMode === "dark"
+      ? '.dark, [data-theme="dark"]'
+      : '.light, [data-theme="light"]';
+
   if (format === "css-tokens") {
     if (tokenFormat === "none") {
       return { filename: "", content: "" };
@@ -618,93 +1060,153 @@ function localExportFallback(slug, format, stack, opts, context) {
     if (tokenFormat === "css-vars") {
       return {
         filename: `${slug}-tokens.css`,
-        content: `/* Tastefile Design Tokens (Plain CSS): ${meta.title} (${brand}) */\n/* Google Fonts: https://fonts.googleapis.com/css2?${googleFontsQuery}&display=swap */\n\n:root {\n  --tf-bg: ${colors.bg};\n  --tf-surface: ${colors.surface};\n  --tf-ink: ${colors.ink};\n  --tf-muted: ${colors.muted};\n  --tf-accent: ${colors.accent};\n  --tf-accent-ink: ${colors.accentInk};\n  --tf-border: ${colors.border};\n  --tf-radius: ${radius};\n  --tf-font-display: ${displayFont};\n  --tf-font-body: ${bodyFont};\n  --tf-font-mono: ${monoFont};\n}\n`,
+        content: `/* Tastefile Design Tokens (Plain CSS): ${safeLabel} */\n/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */\n\n:root {\n${buildCssPolarityBlockLocal(active, true, sharedCssCfg)}\n}\n\n${oppositeSelector} {\n${buildCssPolarityBlockLocal(opposite, false, sharedCssCfg)}\n}\n`,
       };
     }
     if (tokenFormat === "tailwind-v3") {
-      const extendTheme = {
-        colors: {
-          canvas: colors.bg,
-          surface: colors.surface,
-          ink: colors.ink,
-          muted: colors.muted,
-          accent: colors.accent,
-          "accent-ink": colors.accentInk,
-          line: colors.border,
-        },
-        borderRadius: { control: radius },
-        fontFamily: {
-          display: splitFontList(displayFont),
-          body: splitFontList(bodyFont),
-          mono: splitFontList(monoFont),
+      const config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: `var(--tf-bg, ${active.bg})`,
+              surface: `var(--tf-surface, ${active.surface})`,
+              ink: `var(--tf-ink, ${active.ink})`,
+              muted: `var(--tf-muted, ${active.muted})`,
+              accent: `var(--tf-accent, ${active.accent})`,
+              "accent-ink": `var(--tf-accent-ink, ${active.accentInk})`,
+              "accent-hover": `var(--tf-accent-hover, ${active.accentHover})`,
+              "accent-soft": `var(--tf-accent-soft, ${active.accentSoft})`,
+              "surface-hover": `var(--tf-surface-hover, ${active.surfaceHover})`,
+              "focus-ring": `var(--tf-focus-ring, ${active.focusRing})`,
+              line: `var(--tf-border, ${active.border})`,
+              success: `var(--tf-success, ${active.success})`,
+              "success-soft": `var(--tf-success-soft, ${active.successSoft})`,
+              warning: `var(--tf-warning, ${active.warning})`,
+              "warning-soft": `var(--tf-warning-soft, ${active.warningSoft})`,
+              danger: `var(--tf-danger, ${active.danger})`,
+              "danger-soft": `var(--tf-danger-soft, ${active.dangerSoft})`,
+              info: `var(--tf-info, ${active.info})`,
+              "info-soft": `var(--tf-info-soft, ${active.infoSoft})`,
+            },
+            borderRadius: { control: `var(--tf-radius, ${radius})` },
+            fontFamily: {
+              display: splitFontList(displayFont),
+              body: splitFontList(bodyFont),
+              mono: splitFontList(monoFont),
+            },
+            boxShadow: {
+              sm: `var(--tf-shadow-sm, ${active.shadowSm})`,
+              md: `var(--tf-shadow-md, ${active.shadowMd})`,
+            },
+          },
         },
       };
+      const filename = `${slug}-tailwind.theme.mjs`;
       return {
-        filename: `${slug}-tailwind.theme.js`,
-        content: `// Tastefile Tailwind CSS v3 Theme Extension: ${meta.title} (${brand})\nmodule.exports = ${JSON.stringify(extendTheme, null, 2)};\n`,
+        filename,
+        content: `// Tastefile Tailwind CSS v3 Theme Extension (ESM): ${safeLabel}\n// Usage in tailwind.config.mjs:\n//   import tastefile from './${filename}';\n//   export default { theme: { extend: tastefile.theme.extend } };\n\nexport default ${JSON.stringify(config, null, 2)};\n`,
       };
     }
     if (tokenFormat === "json") {
-      return {
-        filename: `${slug}-tokens.json`,
-        content: `${JSON.stringify(
-          {
+      const spacingTokens = {};
+      for (const [step, val] of SPACING_SCALE) {
+        spacingTokens[step] = { $type: "dimension", $value: val };
+      }
+      const payload = {
+        $schema: "https://tr.designtokens.org/format/",
+        $extensions: {
+          "dev.tastefile": {
             source: "tastefile",
             slug,
             title: meta.title,
             brand,
-            colors: {
-              bg: { hex: colors.bg, oklch: hexToApproxOklchLocal(colors.bg) },
-              surface: {
-                hex: colors.surface,
-                oklch: hexToApproxOklchLocal(colors.surface),
-              },
-              ink: {
-                hex: colors.ink,
-                oklch: hexToApproxOklchLocal(colors.ink),
-                contrastVsBg: contrastRatioLocal(colors.ink, colors.bg),
-              },
-              muted: {
-                hex: colors.muted,
-                oklch: hexToApproxOklchLocal(colors.muted),
-                contrastVsBg: contrastRatioLocal(colors.muted, colors.bg),
-              },
-              accent: {
-                hex: colors.accent,
-                oklch: hexToApproxOklchLocal(colors.accent),
-              },
-              accentInk: {
-                hex: colors.accentInk,
-                oklch: hexToApproxOklchLocal(colors.accentInk),
-              },
-              border: {
-                hex: colors.border,
-                oklch: hexToApproxOklchLocal(colors.border),
-              },
-            },
-            typography: {
-              displayFont,
-              bodyFont,
-              monoFont,
-              googleFontsQuery,
-              scale: tokens.typography.scale,
-            },
-            geometry: {
-              radius: radius || "8px",
-              containerMax: tokens.geometry.containerMax,
-              borderWidth: tokens.geometry.borderWidth,
-              motionEase: tokens.geometry.motionEase,
-              motionDuration: tokens.geometry.motionDuration,
-            },
+            activeMode,
+            googleFontsQuery,
           },
-          null,
-          2
-        )}\n`,
+        },
+        color: {
+          bg: dtcgColorTokenLocal(active.bg, light.bg, dark.bg, "Primary page canvas"),
+          surface: dtcgColorTokenLocal(active.surface, light.surface, dark.surface, "Cards, panels, drawers"),
+          ink: dtcgColorTokenLocal(active.ink, light.ink, dark.ink, "Primary text", {
+            contrastVsBg: contrastRatioLocal(active.ink, active.bg),
+          }),
+          muted: dtcgColorTokenLocal(active.muted, light.muted, dark.muted, "Secondary text", {
+            contrastVsBg: contrastRatioLocal(active.muted, active.bg),
+          }),
+          accent: dtcgColorTokenLocal(active.accent, light.accent, dark.accent, "Primary CTA and active focal state", {
+            contrastVsBg: contrastRatioLocal(active.accent, active.bg),
+          }),
+          accentInk: dtcgColorTokenLocal(active.accentInk, light.accentInk, dark.accentInk, "Text on accent surface", {
+            contrastVsAccent: contrastRatioLocal(active.accentInk, active.accent),
+          }),
+          border: dtcgColorTokenLocal(active.border, light.border, dark.border, "Hairline dividers and container borders"),
+          status: {
+            success: dtcgColorTokenLocal(active.success, light.success, dark.success, "Positive or healthy status", {
+              contrastVsSurface: contrastRatioLocal(active.success, active.surface),
+            }),
+            successSoft: dtcgColorTokenLocal(active.successSoft, light.successSoft, dark.successSoft, "Soft positive status surface"),
+            warning: dtcgColorTokenLocal(active.warning, light.warning, dark.warning, "Warning or caution status", {
+              contrastVsSurface: contrastRatioLocal(active.warning, active.surface),
+            }),
+            warningSoft: dtcgColorTokenLocal(active.warningSoft, light.warningSoft, dark.warningSoft, "Soft warning status surface"),
+            danger: dtcgColorTokenLocal(active.danger, light.danger, dark.danger, "Error or destructive status", {
+              contrastVsSurface: contrastRatioLocal(active.danger, active.surface),
+            }),
+            dangerSoft: dtcgColorTokenLocal(active.dangerSoft, light.dangerSoft, dark.dangerSoft, "Soft danger status surface"),
+            info: dtcgColorTokenLocal(active.info, light.info, dark.info, "Informational status", {
+              contrastVsSurface: contrastRatioLocal(active.info, active.surface),
+            }),
+            infoSoft: dtcgColorTokenLocal(active.infoSoft, light.infoSoft, dark.infoSoft, "Soft info status surface"),
+          },
+          interactive: {
+            accentHover: dtcgColorTokenLocal(active.accentHover, light.accentHover, dark.accentHover, "Accent hover fill"),
+            accentSoft: dtcgColorTokenLocal(active.accentSoft, light.accentSoft, dark.accentSoft, "Subtle accent surface"),
+            surfaceHover: dtcgColorTokenLocal(active.surfaceHover, light.surfaceHover, dark.surfaceHover, "Interactive surface hover fill"),
+            focusRing: dtcgColorTokenLocal(active.focusRing, light.focusRing, dark.focusRing, "Keyboard focus ring outline"),
+          },
+          modes: {
+            light: buildDtcgModeGroupLocal(light),
+            dark: buildDtcgModeGroupLocal(dark),
+          },
+        },
+        typography: {
+          fontFamily: {
+            display: { $type: "fontFamily", $value: splitFontList(displayFont) },
+            body: { $type: "fontFamily", $value: splitFontList(bodyFont) },
+            mono: { $type: "fontFamily", $value: splitFontList(monoFont) },
+          },
+          fontSize: {
+            xs: { $type: "dimension", $value: typographyScale.xs },
+            sm: { $type: "dimension", $value: typographyScale.sm },
+            base: { $type: "dimension", $value: typographyScale.base },
+            lg: { $type: "dimension", $value: typographyScale.lg },
+            xl: { $type: "dimension", $value: typographyScale.xl },
+            display: { $type: "dimension", $value: typographyScale.display },
+          },
+        },
+        radius: {
+          control: { $type: "dimension", $value: radius },
+        },
+        spacing: spacingTokens,
+        elevation: {
+          sm: { $type: "shadow", $value: active.shadowSm },
+          md: { $type: "shadow", $value: active.shadowMd },
+        },
+        geometry: {
+          containerMax: { $type: "dimension", $value: tokens.geometry.containerMax },
+          borderWidth: { $type: "dimension", $value: tokens.geometry.borderWidth },
+          motionDuration: { $type: "duration", $value: tokens.geometry.motionDuration },
+          motionEase: { $type: "cubicBezier", $value: tokens.geometry.motionEase },
+        },
+      };
+      return {
+        filename: `${slug}-tokens.json`,
+        content: `${JSON.stringify(payload, null, 2)}\n`,
       };
     }
     return {
       filename: `${slug}-tokens.css`,
-      content: `/* Tastefile Design Tokens: ${meta.title} (${brand}) */\n/* Google Fonts: https://fonts.googleapis.com/css2?${googleFontsQuery}&display=swap */\n\n@theme {\n  --color-canvas: ${colors.bg};\n  --color-surface: ${colors.surface};\n  --color-ink: ${colors.ink};\n  --color-muted: ${colors.muted};\n  --color-accent: ${colors.accent};\n  --color-accent-ink: ${colors.accentInk};\n  --color-line: ${colors.border};\n  --radius-control: ${radius};\n  --font-display: ${displayFont};\n  --font-body: ${bodyFont};\n  --font-mono: ${monoFont};\n}\n\n:root {\n  --tf-bg: ${colors.bg};\n  --tf-surface: ${colors.surface};\n  --tf-ink: ${colors.ink};\n  --tf-muted: ${colors.muted};\n  --tf-accent: ${colors.accent};\n  --tf-accent-ink: ${colors.accentInk};\n  --tf-border: ${colors.border};\n  --tf-radius: ${radius};\n  --tf-font-display: ${displayFont};\n  --tf-font-body: ${bodyFont};\n  --tf-font-mono: ${monoFont};\n}\n`,
+      content: `/* Tastefile Design Tokens (Tailwind v4): ${safeLabel} */\n/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */\n\n:root {\n${buildCssPolarityBlockLocal(active, true, sharedCssCfg)}\n}\n\n${oppositeSelector} {\n${buildCssPolarityBlockLocal(opposite, false, sharedCssCfg)}\n}\n\n@theme inline {\n  --color-canvas: var(--tf-bg);\n  --color-surface: var(--tf-surface);\n  --color-ink: var(--tf-ink);\n  --color-muted: var(--tf-muted);\n  --color-accent: var(--tf-accent);\n  --color-accent-ink: var(--tf-accent-ink);\n  --color-accent-hover: var(--tf-accent-hover);\n  --color-accent-soft: var(--tf-accent-soft);\n  --color-surface-hover: var(--tf-surface-hover);\n  --color-focus-ring: var(--tf-focus-ring);\n  --color-line: var(--tf-border);\n  --color-success: var(--tf-success);\n  --color-success-soft: var(--tf-success-soft);\n  --color-warning: var(--tf-warning);\n  --color-warning-soft: var(--tf-warning-soft);\n  --color-danger: var(--tf-danger);\n  --color-danger-soft: var(--tf-danger-soft);\n  --color-info: var(--tf-info);\n  --color-info-soft: var(--tf-info-soft);\n  --radius-control: var(--tf-radius);\n  --font-display: var(--tf-font-display);\n  --font-body: var(--tf-font-body);\n  --font-mono: var(--tf-font-mono);\n  --shadow-sm: var(--tf-shadow-sm);\n  --shadow-md: var(--tf-shadow-md);\n}\n`,
     };
   }
 
@@ -715,54 +1217,192 @@ function localExportFallback(slug, format, stack, opts, context) {
     };
   }
 
-  const tokenBlock = [
-    "### Active Remixed Tokens",
-    "",
-    "| Token | HEX | Role |",
-    "| :--- | :--- | :--- |",
-    `| \`--tf-bg\` | \`${colors.bg}\` | Primary page canvas |`,
-    `| \`--tf-surface\` | \`${colors.surface}\` | Cards, panels, drawers |`,
-    `| \`--tf-ink\` | \`${colors.ink}\` | Primary text |`,
-    `| \`--tf-muted\` | \`${colors.muted}\` | Secondary text |`,
-    `| \`--tf-accent\` | \`${colors.accent}\` | Primary CTA and active focal state |`,
-    `| \`--tf-accent-ink\` | \`${colors.accentInk}\` | Text on accent surface |`,
-    `| \`--tf-border\` | \`${colors.border}\` | Hairline dividers and container borders |`,
-    "",
-    `- **Display Font:** ${displayFont}`,
-    `- **Body Font:** ${bodyFont}`,
-    `- **Mono Font:** ${monoFont}`,
-    `- **Corner Radius:** ${radius}`,
-  ].join("\n");
+  const buildCanonicalTokenSectionLocal = (heading) => {
+    const rows = [
+      ["--tf-bg", active.bg, hexToApproxOklchLocal(active.bg), `Primary page canvas (${activeMode} mode)`],
+      ["--tf-surface", active.surface, hexToApproxOklchLocal(active.surface), "Cards, panels, drawers"],
+      ["--tf-ink", active.ink, hexToApproxOklchLocal(active.ink), `Primary text (${contrastRatioLocal(active.ink, active.bg)}:1 vs bg)`],
+      ["--tf-muted", active.muted, hexToApproxOklchLocal(active.muted), `Secondary text (${contrastRatioLocal(active.muted, active.bg)}:1 vs bg)`],
+      ["--tf-accent", active.accent, hexToApproxOklchLocal(active.accent), `Primary CTA and active focal state (${contrastRatioLocal(active.accent, active.bg)}:1 vs bg)`],
+      ["--tf-accent-ink", active.accentInk, hexToApproxOklchLocal(active.accentInk), `Text on accent (${contrastRatioLocal(active.accentInk, active.accent)}:1 vs accent)`],
+      ["--tf-border", active.border, hexToApproxOklchLocal(active.border), "Hairline dividers and container borders"],
+      ["--tf-success", active.success, hexToApproxOklchLocal(active.success), `Positive status (${contrastRatioLocal(active.success, active.surface)}:1 vs surface)`],
+      ["--tf-warning", active.warning, hexToApproxOklchLocal(active.warning), `Warning status (${contrastRatioLocal(active.warning, active.surface)}:1 vs surface)`],
+      ["--tf-danger", active.danger, hexToApproxOklchLocal(active.danger), `Destructive or error status (${contrastRatioLocal(active.danger, active.surface)}:1 vs surface)`],
+      ["--tf-info", active.info, hexToApproxOklchLocal(active.info), `Informational status (${contrastRatioLocal(active.info, active.surface)}:1 vs surface)`],
+      ["--tf-focus-ring", active.focusRing, hexToApproxOklchLocal(active.focusRing), "Visible keyboard focus outline (2px solid)"],
+    ];
+    return [
+      heading,
+      "",
+      "| Token | HEX | OKLCH | Role |",
+      "| :--- | :--- | :--- | :--- |",
+      ...rows.map(([t, hex, oklch, role]) => `| \`${t}\` | \`${hex}\` | \`${oklch}\` | ${role} |`),
+      "",
+      `- **Active Polarity:** ${activeMode} (paired opposite mode: ${oppositeMode} canvas \`${opposite.bg}\`, surface \`${opposite.surface}\`, ink \`${opposite.ink}\`, accent \`${opposite.accent}\`)`,
+      `- **Display Font:** ${displayFont}`,
+      `- **Body Font:** ${bodyFont}`,
+      `- **Mono Font:** ${monoFont}`,
+      `- **Type Scale:** xs \`${typographyScale.xs}\` | sm \`${typographyScale.sm}\` | base \`${typographyScale.base}\` | lg \`${typographyScale.lg}\` | xl \`${typographyScale.xl}\` | display \`${typographyScale.display}\``,
+      `- **Corner Radius:** ${radius}`,
+      `- **Container Max Width:** ${tokens.geometry.containerMax}`,
+      `- **Motion Curve:** ${tokens.geometry.motionDuration} ${tokens.geometry.motionEase}`,
+    ].join("\n");
+  };
 
-  const existingSection =
-    adoptionMode === "existing" ? `\n\n${EXISTING_CODEBASE_RULES}` : "";
-  const body = interpolate(designMdRaw).trim();
+  const interpolatedBody = interpolate(designMdRaw).trim();
+  const antiPatterns = extractTopAntiPatternsLocal(interpolatedBody, 5);
+  const specRelPath =
+    context.specPath === "DESIGN.md" ||
+    context.specPath === `.tastefile/${slug}-DESIGN.md`
+      ? context.specPath
+      : adoptionMode === "existing"
+        ? `.tastefile/${slug}-DESIGN.md`
+        : "DESIGN.md";
+
+  if (format === "design-md") {
+    const titleLabel = formatBrandTitleLocal(brand, meta.title);
+    const canonicalTokens = buildCanonicalTokenSectionLocal("## 3. Active Design Tokens");
+    let body = interpolatedBody.replace(/^#\s+[^\n]+\r?\n*/, "");
+    body = body.replace(/^#\s+/gm, "## ");
+    const tokenSectionRe =
+      /^##\s+(?:\d+\.\s*)?Design Tokens\b[^\n]*\r?\n[\s\S]*?(?=^##\s|$)/im;
+    if (tokenSectionRe.test(body)) {
+      body = body.replace(tokenSectionRe, () => `${canonicalTokens}\n\n`);
+    } else {
+      body = `${canonicalTokens}\n\n${body}`;
+    }
+    const polarityNote =
+      meta.themeMode === activeMode
+        ? "default"
+        : `inverted from default ${meta.themeMode}`;
+    const headerLines = [
+      `<!-- Generated by Tastefile (${slug}) | Stack: ${stack} | Mode: ${adoptionMode} -->`,
+      `# DESIGN.md: ${titleLabel}`,
+      "",
+      `- **Source System:** ${meta.title} (\`${slug}\`) | **Vibe:** ${meta.vibe} | **Dials:** ENERGY ${meta.dials.energy}/3, RHYTHM ${meta.dials.rhythm}/3, MOTION ${meta.dials.motion}/3`,
+      `- **Active Polarity:** ${activeMode} (${polarityNote}) | **Stack:** ${stack} | **Mode:** ${adoptionMode === "existing" ? "Existing App" : "Start Fresh"}`,
+      `- **Active Typography & Geometry:** Display ${displayFont} | Body ${bodyFont} | Mono ${monoFont} | Radius \`${radius}\``,
+    ];
+    if (isCustomized) {
+      headerLines.push(
+        "",
+        `> **Active Remix Source of Truth:** The active polarity (\`${activeMode}\`), palette (accent \`${active.accent}\`, canvas \`${active.bg}\`), typography, and corner radius (\`${radius}\`) in **Active Design Tokens** below are authoritative and supersede any default prose references.`
+      );
+    }
+    const sections = [
+      headerLines.join("\n"),
+      "",
+      body.trim(),
+      "",
+      "## Stack Implementation Contract",
+      stackGuidance,
+    ];
+    if (adoptionMode === "existing") sections.push("", EXISTING_CODEBASE_RULES);
+    return { filename: "DESIGN.md", content: `${sections.join("\n")}\n` };
+  }
 
   if (format === "prompt") {
+    const promptTitle = formatPromptTitleLocal(brand, meta.title);
+    const tokenSection = buildCanonicalTokenSectionLocal("## Active Design Tokens");
+    if (adoptionMode === "existing") {
+      return {
+        filename: `${slug}-prompt.md`,
+        content:
+          [
+            `# Build Prompt: ${promptTitle} (Existing App Integration)`,
+            "",
+            `Apply the ${meta.title} visual system to new or refactored UI screens in ${brand} without altering existing application architecture, routing, or data models. Reference \`./${specRelPath}\` for full component contracts.`,
+            "",
+            tokenSection,
+            "",
+            "## Anti-Patterns",
+            ...antiPatterns.map((item) => `- ${item}`),
+            "",
+            "## Stack Requirements",
+            stackGuidance,
+            "",
+            EXISTING_CODEBASE_RULES,
+          ].join("\n") + "\n",
+      };
+    }
     return {
       filename: `${slug}-prompt.md`,
       content:
-        `# Build Prompt: ${brand} (Based on ${meta.title})\n\n${interpolate(promptRaw).trim()}\n\n${tokenBlock}\n\n## Stack Requirements\n${stackGuidance}` +
-        existingSection,
+        [
+          `# Build Prompt: ${promptTitle}`,
+          "",
+          interpolate(promptRaw).trim(),
+          "",
+          tokenSection,
+          "",
+          "## Stack Requirements",
+          stackGuidance,
+        ].join("\n") + "\n",
     };
   }
+
+  const brandLabel = formatBrandTitleLocal(brand, meta.title);
+  const modeGuidance =
+    adoptionMode === "existing"
+      ? "Existing App: Preserve existing framework, routing, and architecture. Apply tokens incrementally to new or refactored UI only."
+      : `Start Fresh: Scaffold new UI using \`./${specRelPath}\` and the exported token file as the visual baseline.`;
+
+  let heading = `# ${brandLabel} Design Rules`;
+  let leadLine = `Apply this visual system to matching UI files. Read \`./${specRelPath}\` for complete component contracts and verification criteria.`;
+  if (format === "claude-md") {
+    heading = `# CLAUDE.md: ${brandLabel} UI Rules`;
+    leadLine = `Before creating or editing UI files in Claude Code, read \`./${specRelPath}\` for full component contracts and verification checklists.`;
+  } else if (format === "agents-md") {
+    heading = `# AGENTS.md: ${brandLabel} Visual Contract`;
+    leadLine = `Repository UI contract for Codex, Antigravity, OpenCode, and compatible agents. Read \`./${specRelPath}\` for full component contracts.`;
+  } else if (format === "gemini-md") {
+    heading = `# GEMINI.md: ${brandLabel} UI Instructions`;
+    leadLine = `Workspace UI rules for Gemini CLI. Reference \`./${specRelPath}\` whenever creating or updating frontend views, styles, or tokens.`;
+  }
+
+  const leanLines = [
+    heading,
+    "",
+    leadLine,
+    "",
+    "## Core Identity",
+    `- **System:** ${meta.title} (${meta.vibe}, ${activeMode} polarity; ENERGY ${meta.dials.energy}/3, RHYTHM ${meta.dials.rhythm}/3, MOTION ${meta.dials.motion}/3)`,
+    `- **Direction:** ${meta.tagline.en}`,
+    "",
+    "## Active Tokens",
+    `- **Core:** bg \`${active.bg}\` | surface \`${active.surface}\` | ink \`${active.ink}\` | muted \`${active.muted}\` | accent \`${active.accent}\` (ink \`${active.accentInk}\`) | border \`${active.border}\``,
+    `- **Status:** success \`${active.success}\` | warning \`${active.warning}\` | danger \`${active.danger}\` | info \`${active.info}\` | focus \`${active.focusRing}\``,
+    `- **Type & Radius:** display ${displayFont} | body ${bodyFont} | mono ${monoFont} | radius \`${radius}\``,
+    "",
+    "## Anti-Patterns",
+    ...antiPatterns.slice(0, 5).map((item) => `- ${item}`),
+    "",
+    "## Stack & Adoption",
+    `- **Stack:** ${stackGuidance}`,
+    `- **Mode:** ${modeGuidance}`,
+    `- **Full Spec:** \`./${specRelPath}\``,
+  ];
+
   if (format === "cursor-mdc") {
+    const descScalar = toYamlDoubleQuotedLocal(
+      `Tastefile ${meta.title} design system rules for ${brand}`
+    );
     return {
       filename: "tastefile-design.mdc",
       content:
-        `---\ndescription: Tastefile ${meta.title} design system rules for ${brand}\nglobs: ${JSON.stringify(stackEntry.globs)}\nalwaysApply: true\n---\n\n${tokenBlock}\n\n${body}\n\n## Stack Requirements\n${stackGuidance}` +
-        existingSection,
+        [
+          "---",
+          `description: ${descScalar}`,
+          `globs: ${JSON.stringify(CURSOR_UI_GLOBS)}`,
+          "alwaysApply: false",
+          "---",
+          "",
+          ...leanLines,
+        ].join("\n") + "\n",
     };
   }
-  if (format === "design-md") {
-    return {
-      filename: "DESIGN.md",
-      content:
-        `<!-- Generated by Tastefile (${slug}) | Stack: ${stack} | Mode: ${adoptionMode} -->\n` +
-        `${body}\n\n## Live Remix Token Override\n${tokenBlock}\n\n## Stack Implementation Contract\n${stackGuidance}` +
-        existingSection,
-    };
-  }
+
   const filenameMap = {
     "claude-md": "CLAUDE.md",
     "agents-md": "AGENTS.md",
@@ -770,10 +1410,7 @@ function localExportFallback(slug, format, stack, opts, context) {
   };
   return {
     filename: filenameMap[format] || "DESIGN.md",
-    content:
-      `# ${filenameMap[format] || "DESIGN.md"}: ${brand} (${meta.title})\n\n${tokenBlock}\n\n## Stack\n${stackGuidance}` +
-      existingSection +
-      `\n\n${body}`,
+    content: `${leanLines.join("\n")}\n`,
   };
 }
 
@@ -811,7 +1448,10 @@ async function exportArtifact(baseUrl, slug, payload, stack, opts, context) {
   } catch (err) {
     if (hasLocalDesigns()) {
       const kindOrFmt = payload.kind === "source-html" ? "source-html" : payload.format;
-      return localExportFallback(slug, kindOrFmt, stack, opts, context);
+      return localExportFallback(slug, kindOrFmt, stack, opts, {
+        ...context,
+        specPath: payload.specPath,
+      });
     }
     throw err;
   }
@@ -957,6 +1597,7 @@ async function runAdd(slug, opts) {
     );
 
     const written = [];
+    let companionSpecWritten = false;
 
     for (const fmt of selectedAgents) {
       const relOut = fmt === "prompt" ? `${slug}-prompt.md` : AGENT_PATHS[fmt];
@@ -971,20 +1612,23 @@ async function runAdd(slug, opts) {
       if (useReferencePointer) {
         const specRel = resolveSafeSpecDestination(cwd, slug, opts.force);
         const specAbs = path.join(cwd, specRel);
-        const specRes = await exportArtifact(
-          opts.url,
-          slug,
-          { format: "design-md", stack, adoptionMode, tokenFormat, remix },
-          stack,
-          opts,
-          context
-        );
-        if (!opts.dryRun) {
-          fs.mkdirSync(path.dirname(specAbs), { recursive: true });
-          fs.writeFileSync(specAbs, specRes.content, "utf8");
+        if (!companionSpecWritten) {
+          const specRes = await exportArtifact(
+            opts.url,
+            slug,
+            { format: "design-md", stack, adoptionMode, tokenFormat, remix },
+            stack,
+            opts,
+            context
+          );
+          if (!opts.dryRun) {
+            fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+            fs.writeFileSync(specAbs, specRes.content, "utf8");
+          }
+          written.push(specRel);
+          companionSpecWritten = true;
+          console.log(`  ${dryPrefix}[write] ${specRel}`);
         }
-        written.push(specRel);
-        console.log(`  ${dryPrefix}[write] ${specRel}`);
 
         const pointerAction = upsertPointerBlock(
           absOut,
@@ -1013,10 +1657,41 @@ async function runAdd(slug, opts) {
         }
       }
 
+      let resolvedSpecPosix;
+      if (LEAN_WRAPPER_FORMATS.has(fmt)) {
+        const specRel = resolveSafeSpecDestination(cwd, slug, opts.force);
+        resolvedSpecPosix = specRel.replace(/\\/g, "/");
+        if (!companionSpecWritten && !selectedAgents.includes("design-md")) {
+          const specAbs = path.join(cwd, specRel);
+          const specRes = await exportArtifact(
+            opts.url,
+            slug,
+            { format: "design-md", stack, adoptionMode, tokenFormat, remix },
+            stack,
+            opts,
+            context
+          );
+          if (!opts.dryRun) {
+            fs.mkdirSync(path.dirname(specAbs), { recursive: true });
+            fs.writeFileSync(specAbs, specRes.content, "utf8");
+          }
+          written.push(specRel);
+          companionSpecWritten = true;
+          console.log(`  ${dryPrefix}[write] ${specRel}`);
+        }
+      }
+
       const res = await exportArtifact(
         opts.url,
         slug,
-        { format: fmt, stack, adoptionMode, tokenFormat, remix },
+        {
+          format: fmt,
+          stack,
+          adoptionMode,
+          tokenFormat,
+          specPath: resolvedSpecPosix,
+          remix,
+        },
         stack,
         opts,
         context
@@ -1027,6 +1702,7 @@ async function runAdd(slug, opts) {
         fs.writeFileSync(absOut, res.content, "utf8");
       }
       written.push(relOut);
+      if (fmt === "design-md") companionSpecWritten = true;
       console.log(`  ${dryPrefix}[write] ${relOut}`);
     }
 
