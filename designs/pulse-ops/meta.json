@@ -14,7 +14,7 @@
   "themeMode": "dark",
   "publishedAt": "2026-12-11",
   "tags": ["dashboard", "saas", "app-shell", "table", "dark-mode"],
-  "featured": true,
+  "featured": false,
   "dials": {
     "energy": 1,
     "rhythm": 2,

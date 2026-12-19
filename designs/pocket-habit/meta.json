@@ -1,0 +1,23 @@
+{
+  "slug": "pocket-habit",
+  "title": "Pocket Habit",
+  "tagline": {
+    "en": "Sun-washed tactile mobile habit tracker and PWA workspace with live daily check-in ring, category filters, and routine creator.",
+    "id": "Pelacak kebiasaan mobile dan PWA bernuansa hangat dengan cincin progres harian, filter kategori, dan formulir rutinitas."
+  },
+  "niche": {
+    "en": "Mobile / PWA Consumer App",
+    "id": "Aplikasi Konsumen Mobile / PWA"
+  },
+  "category": "dashboard",
+  "vibe": "Tactile Mobile Utility",
+  "themeMode": "light",
+  "publishedAt": "2026-12-19",
+  "tags": ["mobile", "pwa", "habits", "consumer-app", "light-mode"],
+  "featured": false,
+  "dials": {
+    "energy": 2,
+    "rhythm": 2,
+    "motion": 2
+  }
+}

@@ -14,7 +14,7 @@
   "themeMode": "light",
   "publishedAt": "2026-12-13",
   "tags": ["ecommerce", "storefront", "furniture", "cart", "light-mode"],
-  "featured": true,
+  "featured": false,
   "dials": {
     "energy": 2,
     "rhythm": 3,

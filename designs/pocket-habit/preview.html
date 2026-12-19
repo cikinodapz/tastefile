@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pocket Habit | Tactile Daily Routine PWA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f7f3ea;
+      --tf-surface: #fffdf9;
+      --tf-ink: #1e1915;
+      --tf-muted: #5c5349;
+      --tf-accent: #146646;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #ded6c6;
+      --tf-radius: 14px;
+      --tf-font-display: 'Fraunces', Georgia, serif;
+      --tf-font-body: 'Work Sans', system-ui, sans-serif;
+      --tf-font-mono: 'JetBrains Mono', monospace;
+      --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --tf-ring-track: #e6dfd1;
+      --tf-soft-tint: rgba(20, 102, 70, 0.09);
+      --tf-error: #a62b21;
+      --tf-shadow: 0 2px 10px rgba(30, 25, 21, 0.05);
+      --tf-dock-bg: rgba(255, 253, 249, 0.94);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms ease, color 220ms ease;
+      padding-bottom: 92px;
+    }
+
+    a, button, input, select { font: inherit; color: inherit; }
+    button, select, label[for] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    /* Subtle warm sun-washed paper texture */
+    .canvas-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    }
+
+    /* Top PWA App Header */
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+      transition: background-color 220ms ease, border-color 220ms ease;
+    }
+    .header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 clamp(16px, 3.5vw, 32px);
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: min(var(--tf-radius), 10px);
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title-col {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+    }
+    .brand-name {
+      font-family: var(--tf-font-display);
+      font-size: 1.24rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-date {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.02em;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-status-pill {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--tf-ink);
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px;
+      min-height: 44px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: filter 160ms ease, transform 160ms var(--tf-ease);
+    }
+    .btn-primary:hover { filter: brightness(0.93); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 16px;
+      min-height: 44px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--tf-ink);
+    }
+
+    /* Main Centered Multi-Pane PWA Workspace */
+    main.workspace {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: clamp(18px, 3.2vw, 32px) clamp(16px, 3.5vw, 32px) 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+      gap: clamp(18px, 3vw, 28px);
+      align-items: start;
+    }
+
+    .summary-rail {
+      display: grid;
+      gap: 16px;
+      position: sticky;
+      top: 90px;
+      min-width: 0;
+    }
+
+    .pane-surface {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 20px;
+      box-shadow: var(--tf-shadow);
+      min-width: 0;
+    }
+
+    /* Desktop Navigation Switcher inside Rail */
+    .rail-nav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+    }
+    .rail-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: calc(var(--tf-radius) - 4px);
+      min-height: 44px;
+      padding: 8px 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .rail-tab-btn:hover {
+      color: var(--tf-ink);
+      background: var(--tf-bg);
+    }
+    .rail-tab-btn[aria-selected="true"] {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border-color: var(--tf-accent);
+    }
+
+    /* Progress Ring Card */
+    .ring-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .eyebrow-mono {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .ring-hero-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .ring-svg {
+      width: 96px;
+      height: 96px;
+      transform: rotate(-90deg);
+    }
+    .ring-track {
+      fill: none;
+      stroke: var(--tf-ring-track);
+      stroke-width: 8;
+    }
+    .ring-progress {
+      fill: none;
+      stroke: var(--tf-accent);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 280ms var(--tf-ease), stroke 220ms ease;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-pct {
+      font-family: var(--tf-font-display);
+      font-size: 1.45rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .ring-sub {
+      font-family: var(--tf-font-mono);
+      font-size: 0.65rem;
+      color: var(--tf-muted);
+      margin-top: 3px;
+    }
+    .ring-copy {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ring-copy h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.45rem, 2.3vw, 1.75rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+    .ring-summary-text {
+      font-size: 0.88rem;
+      color: var(--tf-muted);
+    }
+
+    /* Synchronized Linear Progress Bar */
+    .linear-bar-block {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+    .linear-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--tf-muted);
+    }
+    .linear-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--tf-ring-track);
+      overflow: hidden;
+    }
+    .linear-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--tf-accent);
+      transition: width 260ms var(--tf-ease);
+    }
+
+    /* 7-Day Rhythm Strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 14px;
+      border-top: 1px solid var(--tf-border);
+    }
+    .day-cell {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+    }
+    .day-label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.68rem;
+      color: var(--tf-muted);
+    }
+    .day-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      display: grid;
+      place-items: center;
+      font-family: var(--tf-font-mono);
+      font-size: 0.66rem;
+      color: var(--tf-muted);
+      transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+    }
+    .day-dot.is-complete {
+      background: var(--tf-accent);
+      border-color: var(--tf-accent);
+      color: var(--tf-accent-ink);
+    }
+    .day-dot.is-partial {
+      background: var(--tf-soft-tint);
+      border-color: var(--tf-accent);
+      color: var(--tf-accent);
+    }
+    .day-cell.is-today .day-label {
+      color: var(--tf-ink);
+      font-weight: 600;
+    }
+
+    /* Main View Column */
+    .view-column {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    /* Filter Bar */
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.32rem, 2.2vw, 1.62rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-pill {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: 999px;
+      min-height: 44px;
+      padding: 8px 15px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .filter-pill:hover {
+      border-color: var(--tf-ink);
+      color: var(--tf-ink);
+    }
+    .filter-pill[aria-pressed="true"] {
+      background: var(--tf-ink);
+      color: var(--tf-bg);
+      border-color: var(--tf-ink);
+    }
+    .pill-count {
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* Routine Checklist */
+    .routine-list {
+      display: grid;
+      gap: 10px;
+    }
+    .routine-row {
+      width: 100%;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 14px 16px;
+      min-height: 68px;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      text-align: left;
+      transition: border-color 180ms ease, background-color 180ms ease, transform 180ms var(--tf-ease);
+    }
+    .routine-row:hover {
+      border-color: var(--tf-accent);
+    }
+    .routine-row:active {
+      transform: scale(0.992);
+    }
+    .routine-row.is-done {
+      background: var(--tf-bg);
+      border-color: var(--tf-border);
+    }
+    .check-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 2px solid var(--tf-border);
+      background: var(--tf-surface);
+      display: grid;
+      place-items: center;
+      color: transparent;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 200ms var(--tf-ease);
+    }
+    .routine-row.is-done .check-circle {
+      background: var(--tf-accent);
+      border-color: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      transform: scale(1.04);
+    }
+    .routine-main {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .routine-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--tf-ink);
+      overflow-wrap: anywhere;
+    }
+    .routine-row.is-done .routine-title {
+      text-decoration: line-through;
+      color: var(--tf-muted);
+    }
+    .routine-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.72rem;
+      color: var(--tf-muted);
+    }
+    .cat-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--tf-soft-tint);
+      color: var(--tf-accent);
+      font-weight: 500;
+    }
+    .streak-chip {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      white-space: nowrap;
+    }
+    .routine-row.is-done .streak-chip {
+      border-color: var(--tf-accent);
+      color: var(--tf-accent);
+      background: var(--tf-surface);
+    }
+
+    .empty-state {
+      background: var(--tf-surface);
+      border: 1px dashed var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 28px 20px;
+      text-align: center;
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+    }
+    .empty-state p {
+      color: var(--tf-muted);
+      font-size: 0.92rem;
+      max-width: 38ch;
+    }
+
+    /* Streaks View */
+    .streak-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .kpi-tile {
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 2px);
+      padding: 14px;
+      display: grid;
+      gap: 4px;
+    }
+    .kpi-val {
+      font-family: var(--tf-font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .category-bars {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .cat-bar-row {
+      display: grid;
+      gap: 6px;
+    }
+    .cat-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .cat-bar-head span:last-child {
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--tf-muted);
+    }
+    .streak-ledger {
+      border-top: 1px solid var(--tf-border);
+    }
+    .streak-ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--tf-border);
+      font-size: 0.9rem;
+    }
+    .streak-ledger-name {
+      font-weight: 500;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .streak-ledger-days {
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--tf-accent);
+      white-space: nowrap;
+    }
+
+    /* Add Routine Form */
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-ink);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 13px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-size: 0.94rem;
+    }
+    .field input[aria-invalid="true"],
+    .field select[aria-invalid="true"] {
+      border-color: var(--tf-error);
+    }
+    .field-error {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-error);
+      min-height: 16px;
+    }
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    /* Sticky Bottom Tab Switcher (PWA Dock) */
+    nav.bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--tf-dock-bg);
+      border-top: 1px solid var(--tf-border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+    .dock-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .dock-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: calc(var(--tf-radius) - 2px);
+      min-height: 48px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--tf-muted);
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .dock-tab:hover {
+      color: var(--tf-ink);
+      background: var(--tf-bg);
+    }
+    .dock-tab[aria-selected="true"] {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border-color: var(--tf-accent);
+    }
+
+    /* MOTION 2 Staggered Entrance */
+    .reveal-item {
+      animation: tfTactileRise 420ms var(--tf-ease) both;
+      animation-delay: var(--stagger, 0ms);
+    }
+    @keyframes tfTactileRise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sr-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    @media (min-width: 861px) {
+      body {
+        padding-bottom: 32px;
+      }
+      nav.bottom-dock {
+        display: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      main.workspace {
+        grid-template-columns: 1fr;
+      }
+      .summary-rail {
+        position: static;
+      }
+      .rail-nav {
+        display: none;
+      }
+      .desktop-add-btn {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .streak-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+      .routine-row {
+        grid-template-columns: 30px minmax(0, 1fr);
+        padding: 13px 14px;
+      }
+      .streak-chip {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal-item { animation: none !important; }
+      .ring-progress,
+      .linear-fill,
+      .check-circle,
+      .routine-row {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-grain" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="brand-title-col">
+          <span class="brand-name" data-tf-brand>Pocket Habit</span>
+          <span class="brand-date" id="header-date-label">DAILY CHECK-IN WORKSPACE</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span class="header-status-pill" id="header-ratio-pill">3 / 6 DONE</span>
+        <button type="button" class="btn-primary desktop-add-btn" data-switch-tab="add">+ Add Routine</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Summary & Navigation Rail (Top Summary Card on Mobile) -->
+    <aside class="summary-rail reveal-item" style="--stagger: 0ms;" aria-label="Daily progress summary">
+      <div class="rail-nav" role="tablist" aria-label="Workspace views">
+        <button type="button" role="tab" class="rail-tab-btn" data-tab-btn="today" aria-selected="true" aria-controls="view-today">Today</button>
+        <button type="button" role="tab" class="rail-tab-btn" data-tab-btn="streaks" aria-selected="false" aria-controls="view-streaks">Streaks</button>
+        <button type="button" role="tab" class="rail-tab-btn" data-tab-btn="add" aria-selected="false" aria-controls="view-add">Add Routine</button>
+      </div>
+
+      <section class="pane-surface" aria-label="Today's completion ring">
+        <div class="ring-card-head">
+          <span class="eyebrow-mono">TODAY PROGRESS</span>
+          <span class="eyebrow-mono" id="remaining-label">3 LEFT</span>
+        </div>
+
+        <div class="ring-hero-row">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-track" cx="50" cy="50" r="42"></circle>
+              <circle class="ring-progress" id="ring-arc" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="131.95"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="ring-pct" id="ring-pct">50%</span>
+              <span class="ring-sub">TODAY</span>
+            </div>
+          </div>
+
+          <div class="ring-copy">
+            <h1>Steady daily rhythm.</h1>
+            <p class="ring-summary-text" id="ring-copy-note">3 of 6 routines checked off today. Tap any card to log progress.</p>
+          </div>
+        </div>
+
+        <div class="linear-bar-block">
+          <div class="linear-bar-labels">
+            <span>COMPLETION BAR</span>
+            <span id="bar-fraction">3 / 6</span>
+          </div>
+          <div class="linear-track" role="progressbar" id="daily-progressbar" aria-label="Daily routine completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <div class="linear-fill" id="linear-fill" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <div class="week-strip" id="week-strip" aria-label="Seven day check-in cadence">
+          <div class="day-cell"><span class="day-label">M</span><span class="day-dot is-complete" title="Completed">6</span></div>
+          <div class="day-cell"><span class="day-label">T</span><span class="day-dot is-complete" title="Completed">5</span></div>
+          <div class="day-cell"><span class="day-label">W</span><span class="day-dot is-partial" title="Partial">4</span></div>
+          <div class="day-cell"><span class="day-label">T</span><span class="day-dot is-complete" title="Completed">6</span></div>
+          <div class="day-cell"><span class="day-label">F</span><span class="day-dot is-complete" title="Completed">5</span></div>
+          <div class="day-cell"><span class="day-label">S</span><span class="day-dot is-partial" title="Partial">4</span></div>
+          <div class="day-cell is-today"><span class="day-label">S</span><span class="day-dot is-partial" id="today-day-dot" title="Today">3</span></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Primary Interactive Workspace Column -->
+    <div class="view-column reveal-item" style="--stagger: 90ms;">
+      <!-- VIEW 1: TODAY -->
+      <section class="view-panel" id="view-today" role="tabpanel" aria-label="Today's routines">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow-mono">CHECK-IN QUEUE</span>
+            <h2>Daily Routines</h2>
+          </div>
+          <button type="button" class="btn-secondary" id="reset-demo-btn">Reset Today</button>
+        </div>
+
+        <div class="filter-pills" id="category-filters" role="group" aria-label="Filter routines by category">
+          <button type="button" class="filter-pill" data-cat="All" aria-pressed="true">All <span class="pill-count" data-count-for="All">6</span></button>
+          <button type="button" class="filter-pill" data-cat="Morning" aria-pressed="false">Morning <span class="pill-count" data-count-for="Morning">2</span></button>
+          <button type="button" class="filter-pill" data-cat="Deep Work" aria-pressed="false">Deep Work <span class="pill-count" data-count-for="Deep Work">2</span></button>
+          <button type="button" class="filter-pill" data-cat="Movement" aria-pressed="false">Movement <span class="pill-count" data-count-for="Movement">2</span></button>
+        </div>
+
+        <div class="routine-list" id="routine-list"></div>
+      </section>
+
+      <!-- VIEW 2: STREAKS -->
+      <section class="view-panel pane-surface" id="view-streaks" role="tabpanel" aria-label="Routine streaks and consistency" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow-mono">CONSISTENCY LEDGER</span>
+            <h2>Streaks &amp; Category Pace</h2>
+          </div>
+          <span class="eyebrow-mono">LIVE LOCAL STATE</span>
+        </div>
+
+        <div class="streak-kpi-grid">
+          <div class="kpi-tile">
+            <span class="eyebrow-mono">COMPLETED TODAY</span>
+            <span class="kpi-val" id="streak-kpi-done">3 / 6</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="eyebrow-mono">LONGEST ACTIVE</span>
+            <span class="kpi-val" id="streak-kpi-best">14d</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="eyebrow-mono">AVG STREAK</span>
+            <span class="kpi-val" id="streak-kpi-avg">7d</span>
+          </div>
+        </div>
+
+        <div class="category-bars" id="category-bars"></div>
+
+        <div class="eyebrow-mono" style="margin-bottom: 8px;">ACTIVE ROUTINE STREAKS</div>
+        <div class="streak-ledger" id="streak-ledger"></div>
+      </section>
+
+      <!-- VIEW 3: ADD ROUTINE -->
+      <section class="view-panel pane-surface" id="view-add" role="tabpanel" aria-label="Create a new routine" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow-mono">NEW CHECK-IN</span>
+            <h2>Add Routine</h2>
+          </div>
+          <span class="eyebrow-mono">APPENDS TO TODAY</span>
+        </div>
+
+        <form id="add-routine-form" class="form-grid" novalidate>
+          <div class="field">
+            <label for="routine-name">Routine Name</label>
+            <input type="text" id="routine-name" name="name" placeholder="Example: Read 15 pages before sleep" maxlength="64" required aria-describedby="err-routine-name" />
+            <span class="field-error" id="err-routine-name" role="alert"></span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="routine-category">Category</label>
+              <select id="routine-category" name="category">
+                <option value="Morning">Morning</option>
+                <option value="Deep Work">Deep Work</option>
+                <option value="Movement">Movement</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="routine-time">Time Cue</label>
+              <input type="text" id="routine-time" name="time" value="08:00" placeholder="08:00" maxlength="12" required aria-describedby="err-routine-time" />
+              <span class="field-error" id="err-routine-time" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="routine-cadence">Cadence</label>
+            <select id="routine-cadence" name="cadence">
+              <option value="Daily">Daily</option>
+              <option value="Weekdays">Weekdays</option>
+              <option value="3x / week">3x / week</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Save Routine</button>
+            <button type="button" class="btn-secondary" data-switch-tab="today">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Tab Switcher -->
+  <nav class="bottom-dock" role="tablist" aria-label="Mobile workspace tabs">
+    <div class="dock-inner">
+      <button type="button" role="tab" class="dock-tab" data-tab-btn="today" aria-selected="true" aria-controls="view-today">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+        <span>Today</span>
+      </button>
+
+      <button type="button" role="tab" class="dock-tab" data-tab-btn="streaks" aria-selected="false" aria-controls="view-streaks">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 17l6-6 4 4 8-8"></path>
+          <polyline points="17 7 21 7 21 11"></polyline>
+        </svg>
+        <span>Streaks</span>
+      </button>
+
+      <button type="button" role="tab" class="dock-tab" data-tab-btn="add" aria-selected="false" aria-controls="view-add">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Add Routine</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="sr-live" id="live-announcer" aria-live="polite"></div>
+
+  <script>
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 42;
+    const INITIAL_ROUTINES = [
+      { id: 'r1', name: 'Hydrate with 500ml water', category: 'Morning', time: '06:45', cadence: 'Daily', streak: 14, done: true },
+      { id: 'r2', name: 'Sunlight walk before screens', category: 'Morning', time: '07:15', cadence: 'Daily', streak: 9, done: true },
+      { id: 'r3', name: '90-minute focus block without chat', category: 'Deep Work', time: '09:00', cadence: 'Weekdays', streak: 7, done: true },
+      { id: 'r4', name: 'Write daily top-3 closing notes', category: 'Deep Work', time: '16:30', cadence: 'Weekdays', streak: 5, done: false },
+      { id: 'r5', name: '25-minute mobility and stretch', category: 'Movement', time: '12:30', cadence: 'Daily', streak: 6, done: false },
+      { id: 'r6', name: 'Evening brisk neighborhood loop', category: 'Movement', time: '18:00', cadence: '3x / week', streak: 4, done: false }
+    ];
+
+    let routines = INITIAL_ROUTINES.map((item) => ({ ...item }));
+    let activeCategory = 'All';
+    let activeTab = 'today';
+
+    const announcer = document.getElementById('live-announcer');
+    function announce(msg) {
+      announcer.textContent = '';
+      requestAnimationFrame(() => { announcer.textContent = msg; });
+    }
+
+    function getVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function hexToLum(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return 0.9;
+      const rgb = [0, 2, 4].map((i) => {
+        const s = parseInt(cleaned.slice(i, i + 2), 16) / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function hexToRgbTuple(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return [20, 102, 70];
+      return [
+        parseInt(cleaned.slice(0, 2), 16),
+        parseInt(cleaned.slice(2, 4), 16),
+        parseInt(cleaned.slice(4, 6), 16)
+      ];
+    }
+
+    function syncComputedThemeTokens() {
+      const bg = getVar('--tf-bg') || '#f7f3ea';
+      const accent = getVar('--tf-accent') || '#146646';
+      const isLight = hexToLum(bg) > 0.4;
+      const [ar, ag, ab] = hexToRgbTuple(accent);
+      const root = document.documentElement;
+      root.style.setProperty('--tf-ring-track', isLight ? '#e6dfd1' : '#2d2822');
+      root.style.setProperty('--tf-soft-tint', 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (isLight ? '0.10' : '0.18') + ')');
+      root.style.setProperty('--tf-error', isLight ? '#a62b21' : '#f47b71');
+      root.style.setProperty('--tf-shadow', isLight ? '0 2px 10px rgba(30, 25, 21, 0.05)' : '0 4px 16px rgba(0, 0, 0, 0.34)');
+      root.style.setProperty('--tf-dock-bg', isLight ? 'rgba(255, 253, 249, 0.95)' : 'rgba(31, 28, 24, 0.95)');
+    }
+
+    function updateProgressSummary() {
+      const total = routines.length;
+      const done = routines.filter((r) => r.done).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      const remaining = total - done;
+
+      const offset = RING_CIRCUMFERENCE * (1 - pct / 100);
+      const ringArc = document.getElementById('ring-arc');
+      ringArc.style.strokeDasharray = String(RING_CIRCUMFERENCE.toFixed(2));
+      ringArc.style.strokeDashoffset = String(offset.toFixed(2));
+
+      document.getElementById('ring-pct').textContent = pct + '%';
+      document.getElementById('bar-fraction').textContent = done + ' / ' + total;
+      document.getElementById('header-ratio-pill').textContent = done + ' / ' + total + ' DONE';
+      document.getElementById('remaining-label').textContent = remaining === 0 ? 'ALL DONE' : remaining + ' LEFT';
+
+      const bar = document.getElementById('daily-progressbar');
+      bar.setAttribute('aria-valuenow', String(pct));
+      document.getElementById('linear-fill').style.width = pct + '%';
+
+      const note = document.getElementById('ring-copy-note');
+      if (total === 0) {
+        note.textContent = 'No routines scheduled yet. Add your first daily habit to begin tracking.';
+      } else if (remaining === 0) {
+        note.textContent = 'Every routine for today is checked off. Quiet consistency logged.';
+      } else {
+        note.textContent = done + ' of ' + total + ' routines checked off today. Tap any card to log progress.';
+      }
+
+      const todayDot = document.getElementById('today-day-dot');
+      todayDot.textContent = String(done);
+      todayDot.className = 'day-dot ' + (done === total && total > 0 ? 'is-complete' : done > 0 ? 'is-partial' : '');
+
+      const counts = { All: total, Morning: 0, 'Deep Work': 0, Movement: 0 };
+      routines.forEach((r) => {
+        if (counts[r.category] !== undefined) counts[r.category]++;
+      });
+      Object.keys(counts).forEach((cat) => {
+        const el = document.querySelector('[data-count-for="' + cat + '"]');
+        if (el) el.textContent = String(counts[cat]);
+      });
+    }
+
+    function renderRoutineList() {
+      const container = document.getElementById('routine-list');
+      container.textContent = '';
+
+      const filtered = activeCategory === 'All'
+        ? routines
+        : routines.filter((r) => r.category === activeCategory);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        const msg = document.createElement('p');
+        msg.textContent = 'No routines in "' + activeCategory + '" yet. Reset the filter or add a routine for this focus block.';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-secondary';
+        btn.textContent = 'Show All Routines';
+        btn.addEventListener('click', () => {
+          setCategory('All');
+        });
+        empty.appendChild(msg);
+        empty.appendChild(btn);
+        container.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'routine-row' + (item.done ? ' is-done' : '');
+        row.setAttribute('aria-pressed', String(item.done));
+        row.dataset.routineId = item.id;
+
+        const circle = document.createElement('span');
+        circle.className = 'check-circle';
+        circle.setAttribute('aria-hidden', 'true');
+        circle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+        const mainCol = document.createElement('span');
+        mainCol.className = 'routine-main';
+
+        const title = document.createElement('span');
+        title.className = 'routine-title';
+        title.textContent = item.name;
+
+        const meta = document.createElement('span');
+        meta.className = 'routine-meta';
+
+        const catTag = document.createElement('span');
+        catTag.className = 'cat-tag';
+        catTag.textContent = item.category;
+
+        const cueSpan = document.createElement('span');
+        cueSpan.textContent = item.time + ' / ' + item.cadence;
+
+        meta.appendChild(catTag);
+        meta.appendChild(cueSpan);
+        mainCol.appendChild(title);
+        mainCol.appendChild(meta);
+
+        const streak = document.createElement('span');
+        streak.className = 'streak-chip';
+        const effectiveStreak = item.done ? item.streak + 1 : item.streak;
+        streak.textContent = effectiveStreak + 'd streak';
+
+        row.appendChild(circle);
+        row.appendChild(mainCol);
+        row.appendChild(streak);
+
+        row.addEventListener('click', () => {
+          item.done = !item.done;
+          renderAll();
+          announce(item.name + (item.done ? ' marked complete.' : ' marked incomplete.'));
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function renderStreaksView() {
+      const total = routines.length;
+      const done = routines.filter((r) => r.done).length;
+      const effectiveStreaks = routines.map((r) => (r.done ? r.streak + 1 : r.streak));
+      const best = effectiveStreaks.length ? Math.max(...effectiveStreaks) : 0;
+      const avg = effectiveStreaks.length
+        ? Math.round(effectiveStreaks.reduce((a, b) => a + b, 0) / effectiveStreaks.length)
+        : 0;
+
+      document.getElementById('streak-kpi-done').textContent = done + ' / ' + total;
+      document.getElementById('streak-kpi-best').textContent = best + 'd';
+      document.getElementById('streak-kpi-avg').textContent = avg + 'd';
+
+      const catContainer = document.getElementById('category-bars');
+      catContainer.textContent = '';
+      ['Morning', 'Deep Work', 'Movement'].forEach((cat) => {
+        const items = routines.filter((r) => r.category === cat);
+        const catDone = items.filter((r) => r.done).length;
+        const pct = items.length ? Math.round((catDone / items.length) * 100) : 0;
+
+        const row = document.createElement('div');
+        row.className = 'cat-bar-row';
+
+        const head = document.createElement('div');
+        head.className = 'cat-bar-head';
+        const left = document.createElement('span');
+        left.textContent = cat;
+        const right = document.createElement('span');
+        right.textContent = catDone + ' / ' + items.length + ' (' + pct + '%)';
+        head.appendChild(left);
+        head.appendChild(right);
+
+        const track = document.createElement('div');
+        track.className = 'linear-track';
+        const fill = document.createElement('div');
+        fill.className = 'linear-fill';
+        fill.style.width = pct + '%';
+        track.appendChild(fill);
+
+        row.appendChild(head);
+        row.appendChild(track);
+        catContainer.appendChild(row);
+      });
+
+      const ledger = document.getElementById('streak-ledger');
+      ledger.textContent = '';
+      const sorted = [...routines].sort((a, b) => {
+        const sa = a.done ? a.streak + 1 : a.streak;
+        const sb = b.done ? b.streak + 1 : b.streak;
+        return sb - sa;
+      });
+      sorted.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'streak-ledger-row';
+
+        const name = document.createElement('span');
+        name.className = 'streak-ledger-name';
+        name.textContent = item.name;
+
+        const days = document.createElement('span');
+        days.className = 'streak-ledger-days';
+        const eff = item.done ? item.streak + 1 : item.streak;
+        days.textContent = eff + ' days' + (item.done ? ' (today logged)' : '');
+
+        row.appendChild(name);
+        row.appendChild(days);
+        ledger.appendChild(row);
+      });
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('#category-filters .filter-pill').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.cat === cat));
+      });
+      renderRoutineList();
+      announce('Filtered routines to ' + cat + '.');
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tabBtn === tabName));
+      });
+      ['today', 'streaks', 'add'].forEach((id) => {
+        const panel = document.getElementById('view-' + id);
+        if (panel) panel.hidden = id !== tabName;
+      });
+      if (tabName === 'add') {
+        const nameInput = document.getElementById('routine-name');
+        if (nameInput) nameInput.focus();
+      }
+      announce('Switched view to ' + tabName + '.');
+    }
+
+    function renderAll() {
+      updateProgressSummary();
+      renderRoutineList();
+      renderStreaksView();
+    }
+
+    // Event Wiring
+    document.getElementById('category-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      setCategory(btn.dataset.cat);
+    });
+
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-tab-btn]');
+      if (tabBtn) {
+        switchTab(tabBtn.dataset.tabBtn);
+        return;
+      }
+      const switcher = e.target.closest('[data-switch-tab]');
+      if (switcher) {
+        switchTab(switcher.dataset.switchTab);
+      }
+    });
+
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      routines.forEach((r) => { r.done = false; });
+      renderAll();
+      announce('Reset all check-ins for today.');
+    });
+
+    // Add Routine Form with Validation
+    const addForm = document.getElementById('add-routine-form');
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('routine-name');
+      const catInput = document.getElementById('routine-category');
+      const timeInput = document.getElementById('routine-time');
+      const cadenceInput = document.getElementById('routine-cadence');
+      const errName = document.getElementById('err-routine-name');
+      const errTime = document.getElementById('err-routine-time');
+
+      let valid = true;
+      errName.textContent = '';
+      errTime.textContent = '';
+      nameInput.setAttribute('aria-invalid', 'false');
+      timeInput.setAttribute('aria-invalid', 'false');
+
+      const nameVal = nameInput.value.trim();
+      const timeVal = timeInput.value.trim();
+
+      if (nameVal.length < 3) {
+        errName.textContent = 'Enter a routine title of at least 3 characters.';
+        nameInput.setAttribute('aria-invalid', 'true');
+        valid = false;
+      }
+      if (!/^\d{1,2}:\d{2}$/.test(timeVal)) {
+        errTime.textContent = 'Use HH:MM format, for example 07:30 or 18:00.';
+        timeInput.setAttribute('aria-invalid', 'true');
+        valid = false;
+      }
+
+      if (!valid) {
+        const firstBad = addForm.querySelector('[aria-invalid="true"]');
+        if (firstBad) firstBad.focus();
+        announce('Please correct the highlighted routine fields.');
+        return;
+      }
+
+      routines.unshift({
+        id: 'r' + Date.now(),
+        name: nameVal,
+        category: catInput.value,
+        time: timeVal,
+        cadence: cadenceInput.value,
+        streak: 0,
+        done: false
+      });
+
+      addForm.reset();
+      timeInput.value = '08:00';
+      setCategory('All');
+      renderAll();
+      switchTab('today');
+      announce('Added routine "' + nameVal + '" to today.');
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Contract
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => {
+            el.textContent = p.brandName;
+          });
+        }
+        syncComputedThemeTokens();
+      }
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        document.querySelectorAll('.reveal-item').forEach((el) => {
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
+    });
+
+    syncComputedThemeTokens();
+    renderAll();
+  </script>
+</body>
+</html>

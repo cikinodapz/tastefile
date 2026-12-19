@@ -1,0 +1,23 @@
+{
+  "slug": "monograph-press",
+  "title": "Monograph Press",
+  "tagline": {
+    "en": "Archival literary publication and independent portfolio with asymmetric magazine rhythm, interactive reader drawer, and topic index.",
+    "id": "Publikasi editorial dan portofolio independen dengan ritme majalah asimetris, drawer pembaca artikel, dan indeks topik."
+  },
+  "niche": {
+    "en": "Editorial Blog & Portfolio",
+    "id": "Blog Editorial & Portofolio"
+  },
+  "category": "landing-page",
+  "vibe": "Quiet Literary Editorial",
+  "themeMode": "light",
+  "publishedAt": "2026-12-19",
+  "tags": ["editorial", "blog", "portfolio", "serif", "light-mode"],
+  "featured": false,
+  "dials": {
+    "energy": 2,
+    "rhythm": 3,
+    "motion": 1
+  }
+}

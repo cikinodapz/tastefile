@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monograph Press | Literary Essays &amp; Independent Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f6f1e7;
+      --tf-surface: #fdfbf7;
+      --tf-ink: #161311;
+      --tf-muted: #5e5449;
+      --tf-accent: #7e2236;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #d9d0c1;
+      --tf-radius: 2px;
+      --tf-font-display: 'Source Serif 4', Georgia, serif;
+      --tf-font-body: 'Source Sans 3', system-ui, sans-serif;
+      --tf-font-mono: 'IBM Plex Mono', monospace;
+      --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --tf-scrim: rgba(22, 19, 17, 0.50);
+      --tf-error: #9c2032;
+      --tf-soft-accent: rgba(126, 34, 54, 0.08);
+      --reader-size: 1.08rem;
+      --reader-line: 1.72;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      line-height: 1.58;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    a, button, input, select { font: inherit; color: inherit; }
+    a[href], button, select, label[for] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    /* Subtle archival rag paper texture */
+    .paper-rag {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+    }
+
+    .wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 clamp(18px, 4vw, 44px);
+    }
+
+    .mono-stamp {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-muted);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      text-transform: uppercase;
+    }
+    .rubric {
+      font-family: var(--tf-font-mono);
+      font-size: 0.73rem;
+      color: var(--tf-accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rubric::before {
+      content: "";
+      width: 16px;
+      height: 1px;
+      background: var(--tf-accent);
+    }
+
+    /* Masthead Header */
+    header.masthead {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .masthead-top-rule {
+      border-bottom: 1px solid var(--tf-border);
+      padding: 7px 0;
+    }
+    .masthead-top-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .masthead-bar {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      min-height: 44px;
+      align-items: center;
+    }
+    .brand-wordmark {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.38rem, 2.2vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .masthead-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .masthead-nav a {
+      text-decoration: none;
+      font-size: 0.92rem;
+      color: var(--tf-muted);
+      padding: 10px 14px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--tf-radius);
+      transition: color 160ms ease, background-color 160ms ease;
+    }
+    .masthead-nav a:hover {
+      color: var(--tf-ink);
+      background: var(--tf-surface);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 14px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+    }
+    .mobile-menu-btn:hover {
+      border-color: var(--tf-ink);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border: 1px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      padding: 10px 20px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: filter 180ms ease;
+    }
+    .btn-primary:hover { filter: brightness(0.92); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--tf-ink);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 10px 18px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+    .btn-outline:hover {
+      border-color: var(--tf-ink);
+      background: var(--tf-surface);
+    }
+
+    /* BAND 1: Asymmetric Lead Feature Spread */
+    section.lead-spread {
+      padding: clamp(36px, 5.5vw, 72px) 0 clamp(40px, 5.5vw, 64px);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .lead-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+      gap: clamp(28px, 5vw, 58px);
+      align-items: start;
+    }
+    .lead-article {
+      display: grid;
+      gap: 20px;
+    }
+    .lead-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+    }
+    .lead-article h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(2.45rem, 5vw, 4.25rem);
+      font-weight: 500;
+      line-height: 1.03;
+      letter-spacing: -0.025em;
+    }
+    .lead-article h1 em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--tf-accent);
+    }
+    .lead-deck {
+      font-size: 1.08rem;
+      color: var(--tf-muted);
+      max-width: 56ch;
+      line-height: 1.62;
+    }
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    /* Current Issue Colophon Plate */
+    .issue-plate {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-top: 3px solid var(--tf-ink);
+      border-radius: var(--tf-radius);
+      padding: 22px 22px 18px;
+      display: grid;
+      gap: 16px;
+    }
+    .issue-plate-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .issue-plate-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 1.28rem;
+      font-weight: 500;
+    }
+    .issue-toc {
+      list-style: none;
+      display: grid;
+    }
+    .issue-toc li {
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .issue-toc li:last-child {
+      border-bottom: none;
+    }
+    .toc-jump-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 12px 2px;
+      min-height: 52px;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+    }
+    .toc-jump-btn:hover .toc-title {
+      color: var(--tf-accent);
+    }
+    .toc-title {
+      font-family: var(--tf-font-display);
+      font-size: 1.04rem;
+      line-height: 1.3;
+      transition: color 160ms ease;
+    }
+    .toc-sub {
+      display: block;
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      color: var(--tf-muted);
+      margin-top: 3px;
+    }
+
+    /* Editorial Band Spacing */
+    section.editorial-band {
+      padding: clamp(44px, 6vw, 76px) 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .band-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .band-head-copy {
+      display: grid;
+      gap: 8px;
+    }
+    .band-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.75rem, 3vw, 2.45rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    /* BAND 2: Topic Filters + Essay & Project Index */
+    .topic-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topic-tab {
+      background: transparent;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 8px 14px;
+      min-height: 44px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.75rem;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    }
+    .topic-tab:hover {
+      border-color: var(--tf-ink);
+      color: var(--tf-ink);
+    }
+    .topic-tab[aria-selected="true"] {
+      background: var(--tf-ink);
+      color: var(--tf-bg);
+      border-color: var(--tf-ink);
+    }
+
+    .index-ledger {
+      border-top: 1px solid var(--tf-border);
+    }
+    .index-row {
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .index-row-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 20px 6px;
+      min-height: 76px;
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1.45fr) 128px 90px;
+      gap: 16px 20px;
+      align-items: baseline;
+      transition: background-color 160ms ease;
+    }
+    .index-row-btn:hover {
+      background: var(--tf-surface);
+    }
+    .index-row-btn:hover .entry-title {
+      color: var(--tf-accent);
+    }
+    .entry-body {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .entry-title {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.24rem, 2.1vw, 1.56rem);
+      font-weight: 500;
+      line-height: 1.22;
+      transition: color 160ms ease;
+    }
+    .entry-synopsis {
+      font-size: 0.94rem;
+      color: var(--tf-muted);
+      max-width: 60ch;
+    }
+    .topic-badge {
+      font-family: var(--tf-font-mono);
+      font-size: 0.7rem;
+      color: var(--tf-accent);
+      background: var(--tf-soft-accent);
+      border-radius: var(--tf-radius);
+      padding: 4px 8px;
+      justify-self: start;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .entry-action {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      justify-self: end;
+      white-space: nowrap;
+    }
+
+    /* BAND 3: Contrasting Selected Editions Showcase (RHYTHM 3) */
+    .editions-spread {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
+      gap: clamp(28px, 5vw, 58px);
+      align-items: start;
+    }
+    .editions-statement {
+      display: grid;
+      gap: 14px;
+    }
+    .editions-statement p {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.38rem, 2.3vw, 1.82rem);
+      line-height: 1.32;
+      color: var(--tf-ink);
+    }
+    .editions-note {
+      font-size: 0.94rem;
+      color: var(--tf-muted);
+    }
+    .editions-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .edition-card {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .edition-card h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.35rem;
+      font-weight: 500;
+      line-height: 1.2;
+      margin: 8px 0;
+    }
+    .edition-card p {
+      font-size: 0.92rem;
+      color: var(--tf-muted);
+    }
+    .edition-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--tf-border);
+    }
+
+    /* BAND 4: Dispatches (Newsletter Subscription Band) */
+    .dispatch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+      gap: clamp(24px, 5vw, 56px);
+      align-items: start;
+    }
+    .dispatch-copy {
+      display: grid;
+      gap: 12px;
+    }
+    .dispatch-copy h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.7rem, 2.8vw, 2.25rem);
+      font-weight: 500;
+      line-height: 1.12;
+    }
+    .dispatch-copy p {
+      color: var(--tf-muted);
+      font-size: 0.98rem;
+      max-width: 44ch;
+    }
+    .dispatch-card {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: clamp(20px, 3vw, 28px);
+    }
+    .dispatch-form {
+      display: grid;
+      gap: 16px;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field label {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-ink);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 13px;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-size: 0.95rem;
+    }
+    .field input[aria-invalid="true"] {
+      border-color: var(--tf-error);
+    }
+    .field-error {
+      font-family: var(--tf-font-mono);
+      font-size: 0.74rem;
+      color: var(--tf-error);
+      min-height: 16px;
+    }
+    .dispatch-confirm {
+      display: grid;
+      gap: 12px;
+    }
+    .dispatch-confirm h3 {
+      font-family: var(--tf-font-display);
+      font-size: 1.45rem;
+      font-weight: 500;
+    }
+    .dispatch-confirm p {
+      color: var(--tf-muted);
+      font-size: 0.94rem;
+    }
+
+    /* Footer Colophon */
+    footer.colophon {
+      padding: 28px 0 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.88rem;
+      color: var(--tf-muted);
+    }
+    .colophon-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .colophon-links a {
+      font-family: var(--tf-font-mono);
+      font-size: 0.75rem;
+      color: var(--tf-ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .colophon-links a:hover {
+      color: var(--tf-accent);
+    }
+
+    /* Backdrop & Slide-Over Reader Drawer / Mobile Drawer */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: var(--tf-scrim);
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 180ms ease, visibility 180ms ease;
+    }
+    .scrim.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .drawer-sheet {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(720px, 100vw);
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform 200ms var(--tf-ease), visibility 200ms ease;
+    }
+    .drawer-sheet.is-narrow {
+      width: min(380px, 100vw);
+    }
+    .drawer-sheet.is-open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+    .reader-toolbar {
+      padding: 14px clamp(18px, 3vw, 32px);
+      border-bottom: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .reader-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .size-group {
+      display: inline-flex;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
+      background: var(--tf-surface);
+    }
+    .size-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--tf-border);
+      min-width: 44px;
+      min-height: 44px;
+      font-family: var(--tf-font-mono);
+      font-size: 0.78rem;
+      color: var(--tf-muted);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .size-btn:last-child { border-right: none; }
+    .size-btn:hover { color: var(--tf-ink); }
+    .size-btn[aria-pressed="true"] {
+      background: var(--tf-ink);
+      color: var(--tf-bg);
+    }
+    .close-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 14px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-family: var(--tf-font-mono);
+      font-size: 0.76rem;
+      color: var(--tf-ink);
+    }
+    .close-btn:hover { border-color: var(--tf-ink); }
+
+    .reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: clamp(24px, 4vw, 44px) clamp(18px, 4vw, 48px);
+    }
+    .reader-article {
+      max-width: 62ch;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+    .reader-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+    }
+    .reader-article h2 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.85rem, 3.4vw, 2.65rem);
+      font-weight: 500;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .reader-standfirst {
+      font-size: 1.06rem;
+      color: var(--tf-muted);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .reader-prose {
+      display: grid;
+      gap: 18px;
+      font-family: var(--tf-font-display);
+      font-size: var(--reader-size);
+      line-height: var(--reader-line);
+      color: var(--tf-ink);
+    }
+    .reader-quote {
+      border-left: 2px solid var(--tf-accent);
+      padding: 4px 0 4px 18px;
+      font-style: italic;
+      color: var(--tf-muted);
+    }
+    .reader-nav-foot {
+      margin-top: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--tf-border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mobile-nav-links {
+      padding: 20px 24px;
+      display: grid;
+      gap: 6px;
+    }
+    .mobile-nav-links a {
+      text-decoration: none;
+      padding: 14px 4px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--tf-border);
+      font-family: var(--tf-font-display);
+      font-size: 1.45rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mobile-nav-links a:hover { color: var(--tf-accent); }
+
+    /* MOTION 1 Calm Reveal */
+    .reveal-item {
+      animation: tfPaperSettle 280ms var(--tf-ease) both;
+      animation-delay: var(--stagger, 0ms);
+    }
+    @keyframes tfPaperSettle {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sr-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    @media (max-width: 920px) {
+      .lead-grid,
+      .editions-spread,
+      .dispatch-grid {
+        grid-template-columns: 1fr;
+      }
+      .editions-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 840px) {
+      .masthead-nav,
+      .desktop-sub-btn {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .index-row-btn {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 18px 2px;
+      }
+      .entry-action {
+        justify-self: start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal-item { animation: none !important; }
+      .drawer-sheet,
+      .scrim {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="paper-rag" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="masthead-top-rule">
+      <div class="wrap masthead-top-inner">
+        <span class="mono-stamp">ISSUE NO. 14 / ARCHIVAL EDITION</span>
+        <span class="mono-stamp">ESSAYS, CASE STUDIES &amp; FIELD NOTES</span>
+      </div>
+    </div>
+    <div class="wrap masthead-bar">
+      <a class="brand-link" href="#top">
+        <span class="brand-wordmark" data-tf-brand>Monograph Press</span>
+      </a>
+      <nav class="masthead-nav" aria-label="Primary sections">
+        <a href="#index">Index</a>
+        <a href="#editions">Editions</a>
+        <a href="#dispatches">Dispatches</a>
+      </nav>
+      <div class="header-actions">
+        <a href="#dispatches" class="btn-outline desktop-sub-btn">Dispatches</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open navigation menu">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <!-- BAND 1: Asymmetric Lead Feature Spread -->
+    <section class="lead-spread">
+      <div class="lead-grid">
+        <article class="lead-article reveal-item" style="--stagger: 0ms;">
+          <div class="lead-meta-row">
+            <span class="rubric">LEAD ESSAY / 14.01</span>
+            <span class="mono-stamp">12 DEC 2026 / 6 MIN READ</span>
+          </div>
+          <h1>Interfaces that read like <em>permanent editions,</em> not temporary campaigns.</h1>
+          <p class="lead-deck">An essay on measure, paper contrast, and why calm typographic proportion outlasts seasonal visual trends across independent software and long-form web publishing.</p>
+          <div class="lead-actions">
+            <button type="button" class="btn-primary" data-open-entry="permanent-editions">Read Lead Essay</button>
+            <a href="#index" class="btn-outline">Explore Full Index</a>
+          </div>
+        </article>
+
+        <aside class="issue-plate reveal-item" style="--stagger: 60ms;" aria-label="Contents of Issue 14">
+          <div class="issue-plate-head">
+            <h2>In Issue No. 14</h2>
+            <span class="mono-stamp">6 ENTRIES</span>
+          </div>
+          <ul class="issue-toc">
+            <li>
+              <button type="button" class="toc-jump-btn" data-open-entry="permanent-editions">
+                <span class="mono-stamp">14.01</span>
+                <span>
+                  <span class="toc-title">Interfaces That Read Like Permanent Editions</span>
+                  <span class="toc-sub">ESSAYS / 6 MIN</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="toc-jump-btn" data-open-entry="folio-catalog-system">
+                <span class="mono-stamp">14.02</span>
+                <span>
+                  <span class="toc-title">Rebuilding a Museum Archive Search Ledger</span>
+                  <span class="toc-sub">CASE STUDIES / 8 MIN</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="toc-jump-btn" data-open-entry="optical-serif-web">
+                <span class="mono-stamp">14.03</span>
+                <span>
+                  <span class="toc-title">Optical Sizing in Browser Serif Typography</span>
+                  <span class="toc-sub">NOTES / 4 MIN</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="toc-jump-btn" data-open-entry="quiet-documentation-shell">
+                <span class="mono-stamp">14.04</span>
+                <span>
+                  <span class="toc-title">Designing a Calm Technical Monograph Reader</span>
+                  <span class="toc-sub">CASE STUDIES / 7 MIN</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- BAND 2: Interactive Essay & Project Index -->
+    <section id="index" class="editorial-band reveal-item" style="--stagger: 90ms;">
+      <div class="band-head">
+        <div class="band-head-copy">
+          <span class="rubric">ARCHIVE LEDGER</span>
+          <h2>Essay &amp; Project Index</h2>
+        </div>
+        <div class="topic-tabs" id="topic-tabs" role="tablist" aria-label="Filter index by topic">
+          <button type="button" role="tab" class="topic-tab" data-topic="All" aria-selected="true">All (6)</button>
+          <button type="button" role="tab" class="topic-tab" data-topic="Essays" aria-selected="false">Essays (2)</button>
+          <button type="button" role="tab" class="topic-tab" data-topic="Case Studies" aria-selected="false">Case Studies (2)</button>
+          <button type="button" role="tab" class="topic-tab" data-topic="Notes" aria-selected="false">Notes (2)</button>
+        </div>
+      </div>
+
+      <div class="index-ledger" id="index-ledger"></div>
+    </section>
+
+    <!-- BAND 3: Selected Monograph Editions (Asymmetric Portfolio Band) -->
+    <section id="editions" class="editorial-band reveal-item" style="--stagger: 120ms;">
+      <div class="editions-spread">
+        <div class="editions-statement">
+          <span class="rubric">SELECTED EDITIONS</span>
+          <p>Independent design and frontend engineering studies documented from first typographic grid to production code.</p>
+          <span class="editions-note">Each monograph entry opens directly in the distraction-free reader with adjustable prose sizing.</span>
+        </div>
+
+        <div class="editions-columns">
+          <article class="edition-card">
+            <div>
+              <span class="mono-stamp">CASE STUDY / 14.02</span>
+              <h3>Museum Archive Search Ledger</h3>
+              <p>Restructuring 40,000 archival catalogue records around hairline typographic rows, keyboard filtering, and print-clean detail plates.</p>
+            </div>
+            <div class="edition-foot">
+              <span class="mono-stamp">8 MIN READ</span>
+              <button type="button" class="btn-outline" data-open-entry="folio-catalog-system">Open Study</button>
+            </div>
+          </article>
+
+          <article class="edition-card">
+            <div>
+              <span class="mono-stamp">CASE STUDY / 14.04</span>
+              <h3>Technical Monograph Reader</h3>
+              <p>Crafting a side-by-side reference reader for engineering manuals with synchronized footnote drawers and dual-polarity ink tokens.</p>
+            </div>
+            <div class="edition-foot">
+              <span class="mono-stamp">7 MIN READ</span>
+              <button type="button" class="btn-outline" data-open-entry="quiet-documentation-shell">Open Study</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAND 4: Dispatches (Honest Newsletter Subscription) -->
+    <section id="dispatches" class="editorial-band reveal-item" style="--stagger: 150ms;">
+      <div class="dispatch-grid">
+        <div class="dispatch-copy">
+          <span class="rubric">DISPATCHES</span>
+          <h2>Occasional notes on typography, craft, and software.</h2>
+          <p>Published quarterly when a new monograph or field note is complete. Plain text and clean HTML, zero tracking pixels, and straightforward one-click removal.</p>
+        </div>
+
+        <div class="dispatch-card">
+          <form id="dispatch-form" class="dispatch-form" novalidate>
+            <div class="field">
+              <label for="dispatch-email">Email Address</label>
+              <input type="email" id="dispatch-email" name="email" placeholder="reader@domain.com" autocomplete="email" required aria-describedby="err-dispatch-email" />
+              <span class="field-error" id="err-dispatch-email" role="alert"></span>
+            </div>
+
+            <div class="field">
+              <label for="dispatch-cadence">Edition Preference</label>
+              <select id="dispatch-cadence" name="cadence">
+                <option value="Quarterly Anthology">Quarterly Anthology (Full Issues)</option>
+                <option value="Essays and Field Notes">Essays and Field Notes as Published</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn-primary">Subscribe to Dispatches</button>
+            <span class="mono-stamp">CLIENT-SIDE DEMO VALIDATION. CONNECT YOUR OWN MAILING ENDPOINT.</span>
+          </form>
+
+          <div class="dispatch-confirm" id="dispatch-confirm" hidden>
+            <span class="rubric">SUBSCRIPTION LOGGED</span>
+            <h3>Your address is ready for the next edition.</h3>
+            <p id="dispatch-confirm-text"></p>
+            <div>
+              <button type="button" class="btn-outline" id="dispatch-reset-btn">Use a Different Address</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap colophon">
+    <span><strong data-tf-brand>Monograph Press</strong> &middot; Quiet Literary Editorial &amp; Portfolio</span>
+    <div class="colophon-links">
+      <a href="#top">Top</a>
+      <a href="#index">Index</a>
+      <a href="#editions">Editions</a>
+      <a href="#dispatches">Dispatches</a>
+    </div>
+  </footer>
+
+  <!-- Shared Scrim -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="drawer-sheet is-narrow" id="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-nav-heading" aria-hidden="true">
+    <div class="reader-toolbar">
+      <span class="mono-stamp" id="mobile-nav-heading" data-tf-brand>Monograph Press</span>
+      <button type="button" class="close-btn" id="close-mobile-btn" aria-label="Close navigation menu">Close</button>
+    </div>
+    <nav class="mobile-nav-links" aria-label="Mobile sections">
+      <a href="#index" data-mobile-nav><span>Index</span><span class="mono-stamp">01</span></a>
+      <a href="#editions" data-mobile-nav><span>Editions</span><span class="mono-stamp">02</span></a>
+      <a href="#dispatches" data-mobile-nav><span>Dispatches</span><span class="mono-stamp">03</span></a>
+    </nav>
+  </div>
+
+  <!-- Full-Article Reader Drawer -->
+  <div class="drawer-sheet" id="reader-drawer" role="dialog" aria-modal="true" aria-labelledby="reader-title" aria-hidden="true">
+    <div class="reader-toolbar">
+      <span class="mono-stamp" id="reader-code">14.01 / ESSAYS</span>
+      <div class="reader-controls">
+        <div class="size-group" role="group" aria-label="Reading font size">
+          <button type="button" class="size-btn" data-font-size="sm" aria-pressed="false" aria-label="Small reading size">S</button>
+          <button type="button" class="size-btn" data-font-size="md" aria-pressed="true" aria-label="Medium reading size">M</button>
+          <button type="button" class="size-btn" data-font-size="lg" aria-pressed="false" aria-label="Large reading size">L</button>
+        </div>
+        <button type="button" class="close-btn" id="close-reader-btn" aria-label="Close article reader">Close (Esc)</button>
+      </div>
+    </div>
+
+    <div class="reader-scroll" id="reader-scroll">
+      <article class="reader-article">
+        <div class="reader-meta">
+          <span class="topic-badge" id="reader-topic">ESSAYS</span>
+          <span class="mono-stamp" id="reader-date">12 DEC 2026</span>
+          <span class="mono-stamp" id="reader-time">6 MIN READ</span>
+        </div>
+        <h2 id="reader-title"></h2>
+        <p class="reader-standfirst" id="reader-standfirst"></p>
+        <div class="reader-prose" id="reader-prose"></div>
+        <div class="reader-nav-foot">
+          <button type="button" class="btn-outline" id="reader-prev-btn">Previous Entry</button>
+          <button type="button" class="btn-outline" id="reader-next-btn">Next Entry</button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="sr-live" id="live-announcer" aria-live="polite"></div>
+
+  <script>
+    const ENTRIES = [
+      {
+        id: 'permanent-editions',
+        code: '14.01',
+        date: '12 DEC 2026',
+        topic: 'Essays',
+        readTime: '6 MIN READ',
+        title: 'Interfaces That Read Like Permanent Editions',
+        synopsis: 'Why calm typographic proportion, steady line measure, and hairline division age better than seasonal visual chrome.',
+        standfirst: 'Most digital pages are designed as billboards built to survive a single launch week. A literary publication plays on a longer clock.',
+        quote: 'When the grid does its job quietly, every sentence carries more weight than a shaded card ever could.',
+        paragraphs: [
+          'Good book design rarely announces its machinery. Margins frame the text block, hairlines separate chapters without shouting, and the reader moves from paragraph to paragraph with zero visual negotiation. Software interfaces often forget this restraint in pursuit of novelty.',
+          'Setting body prose between sixty and sixty-six characters per line with generous line height removes friction before a single interactive widget appears. Contrast carries hierarchy: deep press ink against warm rag paper makes bold buttons and active states stand out without neon saturation.',
+          'Treating a web archive or independent portfolio as a permanent edition also disciplines interaction. Filters, drawers, and subscription controls belong in service of reading, responding instantly and cleanly on both keyboard and touch screens.'
+        ]
+      },
+      {
+        id: 'folio-catalog-system',
+        code: '14.02',
+        date: '04 DEC 2026',
+        topic: 'Case Studies',
+        readTime: '8 MIN READ',
+        title: 'Rebuilding a Museum Archive Search Ledger',
+        synopsis: 'Replacing nested image carousels with a keyboard-first archival ledger and focused monograph inspection plates.',
+        standfirst: 'Curators and researchers needed to scan dozens of bibliographic records per minute without losing their place in the collection.',
+        quote: 'Speed in an archive comes from predictable column alignment, tabular dates, and a reader drawer that never resets scroll position.',
+        paragraphs: [
+          'The previous catalogue buried dates, provenance, and catalogue identifiers beneath cropped thumbnails of inconsistent aspect ratios. Researchers spent more time expanding cards than comparing records across decades.',
+          'We redesigned the primary view around a horizontal hairline index paired with instant topic filters and monospace identifiers. Clicking any entry opens a slide-over plate on the right half of the viewport, leaving the underlying ledger intact for rapid comparison.',
+          'Every typographic token was audited for WCAG AA contrast across both archival light and low-glare reading room dark modes, ensuring late-evening research sessions remain comfortable.'
+        ]
+      },
+      {
+        id: 'optical-serif-web',
+        code: '14.03',
+        date: '27 NOV 2026',
+        topic: 'Notes',
+        readTime: '4 MIN READ',
+        title: 'Optical Sizing in Browser Serif Typography',
+        synopsis: 'Practical notes on pairing display-grade optical serifs with crisp humanist sans controls across high-DPI displays.',
+        standfirst: 'Variable optical-size axes let one serif family adapt gracefully from a 68-pixel masthead down to an 18-pixel reading paragraph.',
+        quote: 'Display cuts thrive on crisp hairline contrast; body cuts survive on sturdier stems and open counters.',
+        paragraphs: [
+          'Historically, punchcutters carved separate metal sorts for twelve-point text and forty-eight-point titles. Modern variable serifs like Source Serif 4 revive that craft directly in CSS through automatic optical sizing.',
+          'Even with strong optical adaptation, UI labels, timestamps, and form inputs benefit from a dedicated sans and monospace pairing. Assigning each family an unmistakable functional job keeps dense layouts effortless to parse.'
+        ]
+      },
+      {
+        id: 'quiet-documentation-shell',
+        code: '14.04',
+        date: '19 NOV 2026',
+        topic: 'Case Studies',
+        readTime: '7 MIN READ',
+        title: 'Designing a Calm Technical Monograph Reader',
+        synopsis: 'Structuring long engineering guides with adjustable reading scale, clear section indices, and zero sidebar clutter.',
+        standfirst: 'Technical manuals often fail readers by squeezing prose between two competing navigation columns.',
+        quote: 'Giving the reader control over prose scale respects both eyesight and context without breaking layout geometry.',
+        paragraphs: [
+          'When an engineer reads an architecture specification from start to finish, floating chat widgets and double sidebars fracture concentration. We collapsed secondary navigation into a clean index drawer and centered the reading column on a 62-character measure.',
+          'A three-step reading size control (S, M, L) scales body typography smoothly via CSS custom properties, preserving line-height proportions and instant keyboard access.'
+        ]
+      },
+      {
+        id: 'rhythm-over-symmetry',
+        code: '14.05',
+        date: '09 NOV 2026',
+        topic: 'Essays',
+        readTime: '5 MIN READ',
+        title: 'Asymmetric Rhythm Over Repeating Card Grids',
+        synopsis: 'How alternating wide spreads, narrow colophon plates, and full-width indices keep readers oriented down the page.',
+        standfirst: 'When every section repeats a three-column card template, the eye stops registering section boundaries.',
+        quote: 'Editorial cadence works like music: contrast between dense index rows and open asymmetric spreads creates natural breathing room.',
+        paragraphs: [
+          'Print magazines solved page fatigue centuries ago by varying column ratios from spread to spread. A wide feature lead balances a compact colophon box; a horizontal table of contents follows with clean linear scanning.',
+          'On the web, varying structural silhouettes across consecutive bands signals clear changes in function: discovery, deep reading, portfolio inspection, and correspondence.'
+        ]
+      },
+      {
+        id: 'honest-dispatches',
+        code: '14.06',
+        date: '01 NOV 2026',
+        topic: 'Notes',
+        readTime: '3 MIN READ',
+        title: 'Writing Honest Subscription Forms Without Hype',
+        synopsis: 'Why clear cadence promises and direct validation beat pop-up overlays and inflated social proof counters.',
+        standfirst: 'A quiet form placed at the end of a thoughtful page earns more trust than an exit-intent modal.',
+        quote: 'Respecting a reader starts with telling them plainly what arrives in their inbox and how rarely it is sent.',
+        paragraphs: [
+          'Instead of interrupting the first paragraph with a modal overlay, place the dispatch form in its own composed band after the reader has sampled the work.',
+          'Pair a visible label with direct email validation and clear confirmation copy so every interaction feels deliberate and accountable.'
+        ]
+      }
+    ];
+
+    let activeTopic = 'All';
+    let currentEntryIndex = 0;
+    let activeDialog = null;
+    let lastTrigger = null;
+
+    const announcer = document.getElementById('live-announcer');
+    function announce(text) {
+      announcer.textContent = '';
+      requestAnimationFrame(() => { announcer.textContent = text; });
+    }
+
+    function getVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function hexToLum(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return 0.9;
+      const rgb = [0, 2, 4].map((i) => {
+        const s = parseInt(cleaned.slice(i, i + 2), 16) / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+
+    function hexToRgbTuple(hex) {
+      const cleaned = (hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return [126, 34, 54];
+      return [
+        parseInt(cleaned.slice(0, 2), 16),
+        parseInt(cleaned.slice(2, 4), 16),
+        parseInt(cleaned.slice(4, 6), 16)
+      ];
+    }
+
+    function syncComputedThemeTokens() {
+      const bg = getVar('--tf-bg') || '#f6f1e7';
+      const accent = getVar('--tf-accent') || '#7e2236';
+      const isLight = hexToLum(bg) > 0.4;
+      const [ar, ag, ab] = hexToRgbTuple(accent);
+      const root = document.documentElement;
+      root.style.setProperty('--tf-scrim', isLight ? 'rgba(22, 19, 17, 0.48)' : 'rgba(0, 0, 0, 0.70)');
+      root.style.setProperty('--tf-error', isLight ? '#9c2032' : '#f28296');
+      root.style.setProperty('--tf-soft-accent', 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (isLight ? '0.09' : '0.18') + ')');
+    }
+
+    // Render Topic-Filtered Index Ledger
+    function renderIndex() {
+      const ledger = document.getElementById('index-ledger');
+      ledger.textContent = '';
+
+      const filtered = activeTopic === 'All'
+        ? ENTRIES
+        : ENTRIES.filter((e) => e.topic === activeTopic);
+
+      filtered.forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'index-row';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'index-row-btn';
+        btn.dataset.openEntry = entry.id;
+
+        const metaCol = document.createElement('span');
+        metaCol.className = 'mono-stamp';
+        metaCol.textContent = entry.code + ' / ' + entry.date.slice(0, 6);
+
+        const bodyCol = document.createElement('span');
+        bodyCol.className = 'entry-body';
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'entry-title';
+        titleEl.textContent = entry.title;
+
+        const synEl = document.createElement('span');
+        synEl.className = 'entry-synopsis';
+        synEl.textContent = entry.synopsis;
+
+        bodyCol.appendChild(titleEl);
+        bodyCol.appendChild(synEl);
+
+        const badge = document.createElement('span');
+        badge.className = 'topic-badge';
+        badge.textContent = entry.topic;
+
+        const act = document.createElement('span');
+        act.className = 'entry-action';
+        act.textContent = 'Read (' + entry.readTime.replace(' READ', '') + ')';
+
+        btn.appendChild(metaCol);
+        btn.appendChild(bodyCol);
+        btn.appendChild(badge);
+        btn.appendChild(act);
+        row.appendChild(btn);
+        ledger.appendChild(row);
+      });
+    }
+
+    document.getElementById('topic-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-topic]');
+      if (!tab) return;
+      activeTopic = tab.dataset.topic;
+      document.querySelectorAll('#topic-tabs .topic-tab').forEach((t) => {
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      renderIndex();
+      announce('Filtered index to ' + activeTopic + '.');
+    });
+
+    // Dialog & Reader Drawer Management
+    const scrim = document.getElementById('scrim');
+    const readerDrawer = document.getElementById('reader-drawer');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+
+    function populateReader(index) {
+      currentEntryIndex = (index + ENTRIES.length) % ENTRIES.length;
+      const entry = ENTRIES[currentEntryIndex];
+      document.getElementById('reader-code').textContent = entry.code + ' / ' + entry.topic.toUpperCase();
+      document.getElementById('reader-topic').textContent = entry.topic;
+      document.getElementById('reader-date').textContent = entry.date;
+      document.getElementById('reader-time').textContent = entry.readTime;
+      document.getElementById('reader-title').textContent = entry.title;
+      document.getElementById('reader-standfirst').textContent = entry.standfirst;
+
+      const prose = document.getElementById('reader-prose');
+      prose.textContent = '';
+
+      entry.paragraphs.forEach((para, idx) => {
+        const p = document.createElement('p');
+        p.textContent = para;
+        prose.appendChild(p);
+        if (idx === 0 && entry.quote) {
+          const bq = document.createElement('blockquote');
+          bq.className = 'reader-quote';
+          bq.textContent = entry.quote;
+          prose.appendChild(bq);
+        }
+      });
+
+      document.getElementById('reader-scroll').scrollTop = 0;
+    }
+
+    function openDialog(dialog, triggerEl) {
+      if (activeDialog && activeDialog !== dialog) {
+        closeDialog(false);
+      }
+      lastTrigger = triggerEl || document.activeElement;
+      activeDialog = dialog;
+      scrim.classList.add('is-open');
+      dialog.classList.add('is-open');
+      dialog.setAttribute('aria-hidden', 'false');
+      if (dialog === mobileDrawer) {
+        mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      }
+      const firstFocusable = dialog.querySelector('button, [href], input, select');
+      if (firstFocusable) firstFocusable.focus();
+    }
+
+    function closeDialog(restoreFocus = true) {
+      if (!activeDialog) return;
+      activeDialog.classList.remove('is-open');
+      activeDialog.setAttribute('aria-hidden', 'true');
+      if (activeDialog === mobileDrawer) {
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+      scrim.classList.remove('is-open');
+      activeDialog = null;
+      if (restoreFocus && lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const opener = e.target.closest('[data-open-entry]');
+      if (!opener) return;
+      const entryId = opener.dataset.openEntry;
+      const idx = ENTRIES.findIndex((item) => item.id === entryId);
+      if (idx === -1) return;
+      populateReader(idx);
+      openDialog(readerDrawer, opener);
+      announce('Opened article: ' + ENTRIES[idx].title);
+    });
+
+    document.getElementById('reader-prev-btn').addEventListener('click', () => {
+      populateReader(currentEntryIndex - 1);
+      announce('Navigated to ' + ENTRIES[currentEntryIndex].title);
+    });
+    document.getElementById('reader-next-btn').addEventListener('click', () => {
+      populateReader(currentEntryIndex + 1);
+      announce('Navigated to ' + ENTRIES[currentEntryIndex].title);
+    });
+
+    // Reader Font Size Switcher (S / M / L)
+    const READER_SIZES = {
+      sm: { size: '0.96rem', line: '1.66', label: 'Small' },
+      md: { size: '1.08rem', line: '1.72', label: 'Medium' },
+      lg: { size: '1.24rem', line: '1.78', label: 'Large' }
+    };
+    document.querySelectorAll('[data-font-size]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.fontSize;
+        const spec = READER_SIZES[key];
+        if (!spec) return;
+        document.documentElement.style.setProperty('--reader-size', spec.size);
+        document.documentElement.style.setProperty('--reader-line', spec.line);
+        document.querySelectorAll('[data-font-size]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        announce('Reading text size set to ' + spec.label + '.');
+      });
+    });
+
+    mobileMenuBtn.addEventListener('click', () => {
+      if (activeDialog === mobileDrawer) closeDialog(true);
+      else openDialog(mobileDrawer, mobileMenuBtn);
+    });
+    document.getElementById('close-mobile-btn').addEventListener('click', () => closeDialog(true));
+    document.getElementById('close-reader-btn').addEventListener('click', () => closeDialog(true));
+    scrim.addEventListener('click', () => closeDialog(true));
+    document.querySelectorAll('[data-mobile-nav]').forEach((link) => {
+      link.addEventListener('click', () => closeDialog(false));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeDialog) {
+        closeDialog(true);
+      }
+    });
+
+    // Dispatches Newsletter Form Validation
+    const dispatchForm = document.getElementById('dispatch-form');
+    const dispatchConfirm = document.getElementById('dispatch-confirm');
+    dispatchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emailInput = document.getElementById('dispatch-email');
+      const cadenceInput = document.getElementById('dispatch-cadence');
+      const errEmail = document.getElementById('err-dispatch-email');
+
+      errEmail.textContent = '';
+      emailInput.setAttribute('aria-invalid', 'false');
+
+      const emailVal = emailInput.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        errEmail.textContent = 'Enter a valid email address such as reader@domain.com.';
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+        announce('Please enter a valid email address.');
+        return;
+      }
+
+      document.getElementById('dispatch-confirm-text').textContent =
+        'Prepared "' + emailVal + '" for "' + cadenceInput.value + '". Connect this handler to your newsletter provider to store subscribers.';
+      dispatchForm.hidden = true;
+      dispatchConfirm.hidden = false;
+      announce('Dispatch subscription validated.');
+    });
+
+    document.getElementById('dispatch-reset-btn').addEventListener('click', () => {
+      dispatchForm.reset();
+      dispatchForm.hidden = false;
+      dispatchConfirm.hidden = true;
+      document.getElementById('dispatch-email').focus();
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Contract
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => {
+            el.textContent = p.brandName;
+          });
+        }
+        syncComputedThemeTokens();
+      }
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        document.querySelectorAll('.reveal-item').forEach((el) => {
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
+    });
+
+    syncComputedThemeTokens();
+    renderIndex();
+  </script>
+</body>
+</html>

@@ -14,7 +14,7 @@
   "themeMode": "dark",
   "publishedAt": "2026-12-13",
   "tags": ["devtool", "cli", "industrial", "dark-mode", "technical"],
-  "featured": true,
+  "featured": false,
   "dials": {
     "energy": 2,
     "rhythm": 3,

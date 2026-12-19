@@ -1,0 +1,4 @@
+Build only the **Full-Article Reader Drawer & Dispatch Subscribe Band** for {{brand}}.
+- Implement a slide-over Reader Drawer (`role="dialog"`, `aria-modal="true"`, `{{surface}}` background, `max-width: 720px`) with a sticky header containing an adjustable reading font-size control (`S`, `M`, `L` with `aria-pressed`) and `Close` button.
+- Support `Escape` and backdrop dismissal with deterministic focus return to the button that opened the article, plus readable `62ch` serif prose measure (`{{displayFont}}`) and previous/next entry navigation.
+- Implement the Dispatch subscription band with a visible `<label>`, `{{surface}}` email input (`44px+` height), strict client-side email validation (`aria-invalid="true"`, inline error message), and a grounded confirmation state without invented subscriber counts.
