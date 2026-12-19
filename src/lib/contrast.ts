@@ -1,6 +1,11 @@
+export function isValidHex(hex: string): boolean {
+  const cleaned = hex.trim().replace(/^#/, "");
+  return /^[0-9a-fA-F]{3}$/.test(cleaned) || /^[0-9a-fA-F]{6}$/.test(cleaned);
+}
+
 export function normalizeHex(hex: string): string {
   const cleaned = hex.trim().replace(/^#/, "");
-  if (cleaned.length === 3) {
+  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
     return (
       "#" +
       cleaned
@@ -78,4 +83,140 @@ export function pickReadableInk(backgroundHex: string): string {
   return contrastRatio(darkInk, backgroundHex) >= contrastRatio(lightInk, backgroundHex)
     ? darkInk
     : lightInk;
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toByte = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+function rgbToHsl(r8: number, g8: number, b8: number): [number, number, number] {
+  const r = r8 / 255;
+  const g = g8 / 255;
+  const b = b8 / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+
+  if (max === min) {
+    return [0, 0, l];
+  }
+
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) {
+    h = (g - b) / d + (g < b ? 6 : 0);
+  } else if (max === g) {
+    h = (b - r) / d + 2;
+  } else {
+    h = (r - g) / d + 4;
+  }
+  return [(h / 6) * 360, s, l];
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const hue = ((h % 360) + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = l - c / 2;
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hue < 60) {
+    [r, g, b] = [c, x, 0];
+  } else if (hue < 120) {
+    [r, g, b] = [x, c, 0];
+  } else if (hue < 180) {
+    [r, g, b] = [0, c, x];
+  } else if (hue < 240) {
+    [r, g, b] = [0, x, c];
+  } else if (hue < 300) {
+    [r, g, b] = [x, 0, c];
+  } else {
+    [r, g, b] = [c, 0, x];
+  }
+
+  return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+export function suggestAccessibleAccent(
+  hex: string,
+  bgHex: string,
+  minRatio = 4.5
+): string {
+  const normAccent = normalizeHex(hex);
+  const normBg = normalizeHex(bgHex);
+  if (contrastRatio(normAccent, normBg) >= minRatio) {
+    return normAccent;
+  }
+
+  const [r, g, b] = hexToRgb(normAccent);
+  const [h, s, l] = rgbToHsl(r, g, b);
+  const bgLum = relativeLuminance(normBg);
+  const accentLum = relativeLuminance(normAccent);
+  const shouldLighten =
+    contrastRatio("#ffffff", normBg) > contrastRatio("#000000", normBg);
+
+  if (shouldLighten) {
+    let lo = l;
+    if (accentLum < bgLum) {
+      let a = 0;
+      let z = 1;
+      for (let i = 0; i < 18; i++) {
+        const mid = (a + z) / 2;
+        if (relativeLuminance(hslToHex(h, s, mid)) < bgLum) {
+          a = mid;
+        } else {
+          z = mid;
+        }
+      }
+      lo = z;
+    }
+    let hi = 1;
+    let best = "#ffffff";
+    for (let i = 0; i < 20; i++) {
+      const mid = (lo + hi) / 2;
+      const candidate = hslToHex(h, s, mid);
+      if (contrastRatio(candidate, normBg) >= minRatio) {
+        best = candidate;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return best;
+  }
+
+  let hi = l;
+  if (accentLum > bgLum) {
+    let a = 0;
+    let z = 1;
+    for (let i = 0; i < 18; i++) {
+      const mid = (a + z) / 2;
+      if (relativeLuminance(hslToHex(h, s, mid)) > bgLum) {
+        z = mid;
+      } else {
+        a = mid;
+      }
+    }
+    hi = a;
+  }
+  let lo = 0;
+  let best = "#000000";
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    const candidate = hslToHex(h, s, mid);
+    if (contrastRatio(candidate, normBg) >= minRatio) {
+      best = candidate;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return best;
 }

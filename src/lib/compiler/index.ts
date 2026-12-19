@@ -264,12 +264,34 @@ function buildTokenTable(
   ].join("\n");
 }
 
+function sanitizeCssCommentText(text: string): string {
+  let cleaned = text.replace(/[\r\n\u0000-\u001f\u007f]+/g, " ");
+  while (cleaned.includes("*/") || cleaned.includes("/*")) {
+    cleaned = cleaned.replaceAll("*/", "").replaceAll("/*", "");
+  }
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+function toYamlDoubleQuotedScalar(text: string): string {
+  const singleLine = text
+    .replace(/[\r\n\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const escaped = singleLine
+    .replaceAll("\\", "\\\\")
+    .replaceAll('"', '\\"');
+  return `"${escaped}"`;
+}
+
 function buildCssTokens(
   resolved: ReturnType<typeof resolveRemixTokens>,
   design: DesignRecord
 ): string {
-  return `/* Tastefile Design Tokens: ${design.meta.title} (${resolved.brandName}) */
-/* Google Fonts: https://fonts.googleapis.com/css2?${resolved.googleFontsQuery}&display=swap */
+  const safeTitle = sanitizeCssCommentText(design.meta.title);
+  const safeBrand = sanitizeCssCommentText(resolved.brandName);
+  const safeFontsQuery = sanitizeCssCommentText(resolved.googleFontsQuery);
+  return `/* Tastefile Design Tokens: ${safeTitle} (${safeBrand}) */
+/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */
 
 @theme {
   --color-canvas: ${resolved.colors.bg};
@@ -309,8 +331,11 @@ function buildCssVarsTokens(
   resolved: ReturnType<typeof resolveRemixTokens>,
   design: DesignRecord
 ): string {
-  return `/* Tastefile Design Tokens (Plain CSS): ${design.meta.title} (${resolved.brandName}) */
-/* Google Fonts: https://fonts.googleapis.com/css2?${resolved.googleFontsQuery}&display=swap */
+  const safeTitle = sanitizeCssCommentText(design.meta.title);
+  const safeBrand = sanitizeCssCommentText(resolved.brandName);
+  const safeFontsQuery = sanitizeCssCommentText(resolved.googleFontsQuery);
+  return `/* Tastefile Design Tokens (Plain CSS): ${safeTitle} (${safeBrand}) */
+/* Google Fonts: https://fonts.googleapis.com/css2?${safeFontsQuery}&display=swap */
 
 :root {
   --tf-bg: ${resolved.colors.bg};
@@ -359,7 +384,9 @@ function buildTailwindV3Tokens(
     },
   };
 
-  return `// Tastefile Tailwind CSS v3 Theme Extension: ${design.meta.title} (${resolved.brandName})
+  const safeTitle = sanitizeCssCommentText(design.meta.title);
+  const safeBrand = sanitizeCssCommentText(resolved.brandName);
+  return `// Tastefile Tailwind CSS v3 Theme Extension: ${safeTitle} (${safeBrand})
 // Usage in tailwind.config.js: theme: { extend: require('./${design.meta.slug}-tailwind.theme.js') }
 
 module.exports = ${JSON.stringify(extendTheme, null, 2)};
@@ -562,9 +589,12 @@ export function compileDesignExport(
   }
 
   if (format === "cursor-mdc") {
+    const descriptionScalar = toYamlDoubleQuotedScalar(
+      `Tastefile ${design.meta.title} design system rules for ${resolved.brandName}`
+    );
     const content = [
       "---",
-      `description: Tastefile ${design.meta.title} design system rules for ${resolved.brandName}`,
+      `description: ${descriptionScalar}`,
       `globs: ${JSON.stringify(stackObj.globs)}`,
       "alwaysApply: true",
       "---",
@@ -717,15 +747,51 @@ export function applyRemixToPreviewHtml(
 </style>`;
 
   let output = html;
-  if (resolved.googleFontsQuery && resolved.googleFontsQuery !== design.tokens.typography.googleFontsQuery) {
-    const fontLink = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${resolved.googleFontsQuery}&display=swap">`;
-    output = output.replace("</head>", `${fontLink}\n${overrideStyle}\n</head>`);
+  if (
+    resolved.googleFontsQuery &&
+    resolved.googleFontsQuery !== design.tokens.typography.googleFontsQuery
+  ) {
+    const fontLink = `<link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?${resolved.googleFontsQuery}&display=swap" />`;
+    const tfGoogleFontRe = /<link\b[^>]*\bid=["']tf-google-font["'][^>]*>/i;
+    const anyGoogleFontCssRe =
+      /<link\b[^>]*\bhref=["']https?:\/\/fonts\.googleapis\.com\/css2?\?[^"']*["'][^>]*>/i;
+
+    if (tfGoogleFontRe.test(output)) {
+      output = output.replace(tfGoogleFontRe, () => fontLink);
+    } else if (anyGoogleFontCssRe.test(output)) {
+      output = output.replace(anyGoogleFontCssRe, () => fontLink);
+    } else {
+      output = output.replace("</head>", () => `${fontLink}\n</head>`);
+    }
+  }
+
+  const existingOverrideRe =
+    /<style\b[^>]*\bid=["']tastefile-baked-remix["'][^>]*>[\s\S]*?<\/style>/i;
+  if (existingOverrideRe.test(output)) {
+    output = output.replace(existingOverrideRe, () => overrideStyle);
   } else {
-    output = output.replace("</head>", `${overrideStyle}\n</head>`);
+    output = output.replace("</head>", () => `${overrideStyle}\n</head>`);
   }
 
   if (remix.brandName.trim()) {
-    const escapedBrand = escapeHtml(resolved.brandName);
+    const normalizedBrand = resolved.brandName
+      .replace(/[\r\n\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const escapedBrand = escapeHtml(normalizedBrand);
+    output = output.replace(
+      /<title>([\s\S]*?)<\/title>/i,
+      (_match, existingTitle: string) => {
+        const pipeIdx = existingTitle.indexOf("|");
+        if (pipeIdx !== -1) {
+          const suffix = existingTitle.slice(pipeIdx + 1).trim();
+          return suffix
+            ? `<title>${escapedBrand} | ${suffix}</title>`
+            : `<title>${escapedBrand}</title>`;
+        }
+        return `<title>${escapedBrand}</title>`;
+      }
+    );
     output = output.replace(
       /(<[a-zA-Z0-9-]+\b[^>]*\bdata-tf-brand(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?[^>]*>)([^<]*)(<\/[a-zA-Z0-9-]+>)/g,
       (_match, openTag: string, _inner: string, closeTag: string) =>

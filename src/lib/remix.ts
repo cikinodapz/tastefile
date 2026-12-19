@@ -60,15 +60,75 @@ export const FONT_PAIRINGS: FontPairing[] = [
   },
 ];
 
-export const ACCENT_PRESETS = [
-  { id: "original", label: "Original", hex: "" },
-  { id: "vermilion", label: "Vermilion", hex: "#c72a1d" },
-  { id: "cobalt", label: "Cobalt", hex: "#1d4ed8" },
-  { id: "forest", label: "Forest", hex: "#156343" },
-  { id: "ochre", label: "Ochre", hex: "#b45309" },
-  { id: "plum", label: "Oxblood", hex: "#7c1d3d" },
-  { id: "teal", label: "Mineral", hex: "#0f6e6e" },
+export interface AccentPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly hex: string;
+  readonly lightHex: string;
+  readonly darkHex: string;
+}
+
+export const ACCENT_PRESETS: readonly AccentPreset[] = [
+  { id: "original", label: "Original", hex: "", lightHex: "", darkHex: "" },
+  {
+    id: "vermilion",
+    label: "Vermilion",
+    hex: "#b82418",
+    lightHex: "#b82418",
+    darkHex: "#f87166",
+  },
+  {
+    id: "cobalt",
+    label: "Cobalt",
+    hex: "#1d4ed8",
+    lightHex: "#1d4ed8",
+    darkHex: "#73a6ff",
+  },
+  {
+    id: "forest",
+    label: "Forest",
+    hex: "#156343",
+    lightHex: "#156343",
+    darkHex: "#4ade9b",
+  },
+  {
+    id: "ochre",
+    label: "Ochre",
+    hex: "#964406",
+    lightHex: "#964406",
+    darkHex: "#f0a642",
+  },
+  {
+    id: "plum",
+    label: "Oxblood",
+    hex: "#7c1d3d",
+    lightHex: "#7c1d3d",
+    darkHex: "#f47ca0",
+  },
+  {
+    id: "teal",
+    label: "Mineral",
+    hex: "#0d6565",
+    lightHex: "#0d6565",
+    darkHex: "#4dd4ce",
+  },
 ] as const;
+
+export function getEffectiveThemeMode(
+  defaultMode: "dark" | "light",
+  polarity: SurfacePolarity
+): "dark" | "light" {
+  if (polarity === "default") return defaultMode;
+  return defaultMode === "dark" ? "light" : "dark";
+}
+
+export function getPresetAccentHex(
+  preset: AccentPreset,
+  effectiveMode: "dark" | "light"
+): string {
+  if (preset.id === "original") return "";
+  return effectiveMode === "dark" ? preset.darkHex : preset.lightHex;
+}
 
 export const RADIUS_VALUES: Record<RadiusPreset, string> = {
   sharp: "2px",
