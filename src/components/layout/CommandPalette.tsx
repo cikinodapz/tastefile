@@ -23,12 +23,15 @@ export function CommandPalette({
   dict,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     if (!open) {
       setQuery("");
+      setActiveIndex(0);
       return;
     }
     const timer = setTimeout(() => inputRef.current?.focus(), 20);
@@ -71,11 +74,48 @@ export function CommandPalette({
     return navPages.filter((p) => p.label.toLowerCase().includes(q));
   }, [navPages, query]);
 
+  const items = useMemo(() => {
+    const designItems = filteredDesigns.map((design) => ({
+      id: `cmd-option-design-${design.slug}`,
+      href: localeHref(locale, `/templates/${design.slug}`),
+    }));
+    const pageItems = filteredPages.map((page, idx) => ({
+      id: `cmd-option-page-${idx}`,
+      href: page.href,
+    }));
+    return [...designItems, ...pageItems];
+  }, [filteredDesigns, filteredPages, locale]);
+
+  const safeActiveIndex =
+    items.length > 0 ? Math.min(Math.max(activeIndex, 0), items.length - 1) : -1;
+  const activeItem = safeActiveIndex >= 0 ? items[safeActiveIndex] : undefined;
+
+  useEffect(() => {
+    if (!open || !activeItem) return;
+    const el = document.getElementById(activeItem.id);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, activeItem]);
+
   if (!open) return null;
 
   const navigate = (href: string) => {
     onClose();
     router.push(href);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (items.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % items.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
+    } else if (e.key === "Enter" && activeItem) {
+      e.preventDefault();
+      navigate(activeItem.href);
+    }
   };
 
   return (
@@ -95,8 +135,17 @@ export function CommandPalette({
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="command-palette-listbox"
+            aria-autocomplete="list"
+            aria-activedescendant={activeItem?.id}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={handleInputKeyDown}
             placeholder={dict.commandPalette.placeholder}
             aria-label={dict.commandPalette.placeholder}
             className="min-h-[36px] w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
@@ -111,30 +160,49 @@ export function CommandPalette({
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-3">
-          {filteredDesigns.length === 0 && filteredPages.length === 0 ? (
+        <div
+          ref={listboxRef}
+          id="command-palette-listbox"
+          role="listbox"
+          aria-label={dict.nav.search}
+          className="max-h-[60vh] overflow-y-auto p-3"
+        >
+          {items.length === 0 ? (
             <p className="py-10 text-center text-sm text-[var(--ink-muted)]">
               {dict.commandPalette.empty}
             </p>
           ) : (
             <div className="space-y-4">
               {filteredDesigns.length > 0 && (
-                <div>
-                  <div className="font-spec px-2 pb-1.5 text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                <div role="group" aria-labelledby="cmd-group-designs">
+                  <div
+                    id="cmd-group-designs"
+                    className="font-spec px-2 pb-1.5 text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+                  >
                     {dict.commandPalette.sectionDesigns}
                   </div>
-                  <ul className="space-y-1">
-                    {filteredDesigns.map((design) => {
+                  <ul role="presentation" className="space-y-1">
+                    {filteredDesigns.map((design, idx) => {
+                      const optionId = `cmd-option-design-${design.slug}`;
+                      const isActive = safeActiveIndex === idx;
                       const catLabel =
                         dict.catalog.categories[design.category] ?? design.category;
                       return (
-                        <li key={design.slug}>
+                        <li key={design.slug} role="presentation">
                           <button
+                            id={optionId}
                             type="button"
+                            role="option"
+                            aria-selected={isActive}
+                            onMouseEnter={() => setActiveIndex(idx)}
                             onClick={() =>
                               navigate(localeHref(locale, `/templates/${design.slug}`))
                             }
-                            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[12px] border border-transparent px-3 py-2 text-left transition-colors hover:border-[var(--hairline)] hover:bg-[var(--glass-tile-hover)]"
+                            className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[12px] border px-3 py-2 text-left transition-colors ${
+                              isActive
+                                ? "border-[var(--border-strong)] bg-[var(--glass-tile-hover)]"
+                                : "border-transparent hover:border-[var(--hairline)] hover:bg-[var(--glass-tile-hover)]"
+                            }`}
                           >
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium text-[var(--ink)]">
@@ -156,25 +224,41 @@ export function CommandPalette({
               )}
 
               {filteredPages.length > 0 && (
-                <div>
-                  <div className="font-spec px-2 pb-1.5 text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                <div role="group" aria-labelledby="cmd-group-pages">
+                  <div
+                    id="cmd-group-pages"
+                    className="font-spec px-2 pb-1.5 text-[11px] uppercase tracking-wider text-[var(--ink-muted)]"
+                  >
                     {dict.commandPalette.sectionPages}
                   </div>
-                  <ul className="space-y-1">
-                    {filteredPages.map((page) => (
-                      <li key={page.href}>
-                        <button
-                          type="button"
-                          onClick={() => navigate(page.href)}
-                          className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
-                        >
-                          <span>{page.label}</span>
-                          <span className="font-spec text-xs text-[var(--ink-muted)]">
-                            {page.href}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                  <ul role="presentation" className="space-y-1">
+                    {filteredPages.map((page, idx) => {
+                      const flatIdx = filteredDesigns.length + idx;
+                      const optionId = `cmd-option-page-${idx}`;
+                      const isActive = safeActiveIndex === flatIdx;
+                      return (
+                        <li key={page.href} role="presentation">
+                          <button
+                            id={optionId}
+                            type="button"
+                            role="option"
+                            aria-selected={isActive}
+                            onMouseEnter={() => setActiveIndex(flatIdx)}
+                            onClick={() => navigate(page.href)}
+                            className={`flex min-h-[44px] w-full items-center justify-between rounded-[12px] border px-3 py-2 text-left text-sm text-[var(--ink)] transition-colors ${
+                              isActive
+                                ? "border-[var(--border-strong)] bg-[var(--glass-tile-hover)]"
+                                : "border-transparent hover:bg-[var(--glass-tile-hover)]"
+                            }`}
+                          >
+                            <span>{page.label}</span>
+                            <span className="font-spec text-xs text-[var(--ink-muted)]">
+                              {page.href}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

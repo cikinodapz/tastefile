@@ -124,6 +124,9 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const workbenchSlug =
+    designs.find((d) => d.featured)?.slug ?? designs[0]?.slug ?? "atelier-mono";
+
   const renderPopoverCard = (extraClass = "") => (
     <div
       role="dialog"
@@ -132,7 +135,7 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
     >
       {/* Top highlight row: Live Workbench shortcut */}
       <Link
-        href={localeHref(locale, "/templates/atelier-mono")}
+        href={localeHref(locale, `/templates/${workbenchSlug}`)}
         onClick={() => setPopoverOpen(false)}
         className="flex min-h-[56px] items-center gap-3 rounded-[14px] px-2.5 py-2 transition-colors hover:bg-[var(--glass-tile-hover)]"
       >

@@ -5,9 +5,9 @@ import { notFound } from "next/navigation";
 import { isValidLocale, localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getAllDesigns } from "@/lib/registry";
+import type { HomeDesignSummary } from "@/components/catalog/DesignCard";
 import { HeroPlayground } from "@/components/home/HeroPlayground";
 import { ShowcaseRail } from "@/components/home/ShowcaseRail";
-import { AntiSlopSlider } from "@/components/home/AntiSlopSlider";
 import { FaqAccordion } from "@/components/home/FaqAccordion";
 
 export async function generateMetadata({
@@ -42,14 +42,15 @@ export default async function HomePage({
   const dict = getDictionary(locale);
   const designs = getAllDesigns();
 
-  // Featured rail prioritizes featured designs first; All Open Templates shows full catalog rotated for variety
+  const summaries: HomeDesignSummary[] = designs.map((d) => ({
+    meta: d.meta,
+    tokens: d.tokens,
+    sectionCount: d.sections.length,
+  }));
+
   const featuredDesigns = [
-    ...designs.filter((d) => d.meta.featured),
-    ...designs.filter((d) => !d.meta.featured),
-  ];
-  const allDesignsRotated = [
-    ...designs.slice(2),
-    ...designs.slice(0, 2),
+    ...summaries.filter((d) => d.meta.featured),
+    ...summaries.filter((d) => !d.meta.featured),
   ];
 
   const workflowSteps = [
@@ -57,25 +58,25 @@ export default async function HomePage({
       num: "01",
       title: dict.home.workflowStep1Title,
       body: dict.home.workflowStep1Body,
-      tag: "DESKTOP / TABLET / MOBILE",
+      tag: "START FRESH / EXISTING APP",
     },
     {
       num: "02",
       title: dict.home.workflowStep2Title,
       body: dict.home.workflowStep2Body,
-      tag: "7 COMPILED FORMATS",
+      tag: "6 AGENT FORMATS / 10 STACKS",
     },
     {
       num: "03",
       title: dict.home.workflowStep3Title,
       body: dict.home.workflowStep3Body,
-      tag: "FULL PAGE OR SECTION",
+      tag: "@THEME INLINE / W3C DTCG",
     },
     {
       num: "04",
       title: dict.home.workflowStep4Title,
       body: dict.home.workflowStep4Body,
-      tag: "REPO ROOT READY",
+      tag: "SAFE .TASTEFILE/ POINTER",
     },
   ];
 
@@ -86,64 +87,28 @@ export default async function HomePage({
     ".cursor/rules/*.mdc",
     "AGENTS.md",
     "GEMINI.md",
-    "Tailwind v4 @theme",
+    "Tailwind v4 @theme inline",
+    "Dual Light/Dark CSS",
+    "W3C DTCG JSON",
   ];
 
   return (
     <div className="pt-4 md:pt-24">
-      {/* Section 1B: Compact Frosted Glass Showcase Hero */}
-      <HeroPlayground designs={designs} locale={locale} dict={dict} />
+      {/* Section 1: Compact Frosted Glass Showcase Hero */}
+      <HeroPlayground designs={summaries} locale={locale} dict={dict} />
 
-      {/* Section 2: Horizontal Poster Showcase Rail: Featured Design Systems */}
+      {/* Section 2: Single Non-Duplicated Design Systems Showcase Rail */}
       <ShowcaseRail
         heading={dict.home.railFeaturedHeading}
+        subheading={dict.home.catalogSubheading}
         designs={featuredDesigns}
         locale={locale}
         dict={dict}
         viewAllHref={localeHref(locale, "/templates")}
-        viewAllLabel={`${dict.home.catalogViewAll} (${designs.length})`}
-        direction="left"
-        speed={34}
+        viewAllLabel={`${dict.home.catalogViewAll} (${summaries.length})`}
       />
 
-      {/* Section 3: Horizontal Poster Showcase Rail: All Open Templates */}
-      <ShowcaseRail
-        heading={dict.home.railAllHeading}
-        subheading={dict.home.catalogSubheading}
-        designs={allDesignsRotated}
-        locale={locale}
-        dict={dict}
-        viewAllHref={localeHref(locale, "/templates")}
-        viewAllLabel={dict.home.catalogViewAll}
-        direction="right"
-        speed={28}
-      />
-
-      {/* Section 4A: Glassmorphic Anti-AI-Slop Before / After Split Comparison */}
-      <section className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-          <div className="space-y-4">
-            <h2 className="font-display text-[clamp(1.45rem,2.4vw,2rem)] font-bold leading-[1.15] tracking-tight text-[var(--ink)]">
-              {dict.home.compareHeading}
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-              {dict.home.compareSubheading}
-            </p>
-            <div className="pt-2">
-              <Link
-                href={localeHref(locale, "/templates/atelier-mono")}
-                className="glass-tile inline-flex min-h-[44px] items-center rounded-full px-5 text-xs font-semibold text-[var(--ink)]"
-              >
-                {dict.home.heroInspectLink}: Atelier Mono
-              </Link>
-            </div>
-          </div>
-
-          <AntiSlopSlider dict={dict} />
-        </div>
-      </section>
-
-      {/* Section 4B: 4-Row Hairline Multi-Agent Workflow Index */}
+      {/* Section 3: 4-Row Hairline Multi-Agent Workflow Index */}
       <section className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="glass-surface rounded-[22px] p-6 sm:p-8 lg:p-10">
           <div className="mb-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
@@ -192,7 +157,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Section 4C: Concise 3-Item Open-Showcase FAQ */}
+      {/* Section 4: Concise 3-Item Open-Showcase FAQ */}
       <section className="mx-auto max-w-[1320px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
           <div className="space-y-3">
@@ -213,7 +178,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Section 4D: Frosted Glass Open Closing Banner */}
+      {/* Section 5: Frosted Glass Open Closing Banner */}
       <section className="mx-auto max-w-[1320px] px-4 pt-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
         <div className="glass-surface flex flex-col justify-between gap-6 rounded-[22px] p-7 sm:p-10 md:flex-row md:items-center">
           <div className="max-w-xl space-y-2">

@@ -8,12 +8,10 @@ export const en = {
   nav: {
     home: "Home",
     templates: "Templates",
-    designMd: "DESIGN.md",
     license: "License",
     search: "Search",
     searchShortcut: "Ctrl K",
     openCatalog: "Browse Templates",
-    switchTheme: "Switch color theme",
     lightMode: "Paper",
     darkMode: "Obsidian",
     menuLabel: "Menu",
@@ -25,8 +23,6 @@ export const en = {
     themeRow: "Appearance",
     languageRow: "Language",
     switchLanguage: "Switch language",
-    browseAllPill: "Browse all",
-    mdPackPill: "DESIGN.md",
   },
   home: {
     heroTitleLead: "Design systems with",
@@ -35,67 +31,49 @@ export const en = {
       "An open showcase of interactive templates and structured .md design specs. Remix palette, typography, and stack live, then copy or download with zero login.",
     heroPrimaryCta: "Inspect & Remix",
     heroSecondaryCta: "Copy DESIGN.md",
-    heroBrowseCta: "Browse All Templates",
-    heroLibraryCta: "Open DESIGN.md Library",
     heroFeaturedLabel: "Featured Template",
     heroPlaygroundLabel: "Interactive Specimen",
     heroPlaygroundHint:
-      "Switch featured templates below to inspect live UI geometry and contrast-checked DESIGN.md tokens.",
+      "Switch featured templates above to inspect live UI geometry and contrast-checked DESIGN.md tokens.",
     heroInspectLink: "Open Workbench",
-    compareHeading: "Why generic prompts produce generic UI",
-    compareSubheading:
-      "Drag the divider to compare default coding-agent output against a Tastefile DESIGN.md contract.",
-    compareBeforeLabel: "Default Agent Prompt",
-    compareAfterLabel: "With Tastefile DESIGN.md",
-    compareBeforeDesc:
-      "Purple gradients, identical cards, low contrast, and zero hierarchy.",
-    compareAfterDesc:
-      "Exact HEX/OKLCH tokens, intentional typography, contrast-checked ink, and clear focal point.",
-    catalogHeading: "Open template showcase",
     catalogSubheading:
-      "Every system is open to inspect, remix, and download as .md files or remixed HTML with zero login.",
+      "Every system is open to inspect, remix, and download as .md files, production tokens, or remixed HTML with zero login.",
     catalogViewAll: "Browse All Templates",
     workflowHeading: "Built for real coding-agent workflows",
     workflowSubheading:
-      "Every template compiles into the exact .md and token formats your coding agent reads from your repository.",
-    workflowStep1Title: "Inspect and remix live",
+      "Every template compiles into Dual-Mode workflows, 6 differentiated agent formats, 10 target stacks, and production tokens.",
+    workflowStep1Title: "Inspect, remix, and choose your mode",
     workflowStep1Body:
-      "Test Desktop, Tablet, and Mobile viewports inside an isolated sandbox. Swap accent colors, font pairings, corner radius, polarity, and brand name in real time.",
-    workflowStep2Title: "Export 7 agent and token formats",
+      "Test Desktop, Tablet, and Mobile viewports live. Swap accent colors, font pairings, radius, polarity, and brand name, then pick Start Fresh or Existing App.",
+    workflowStep2Title: "Export 6 agent formats for 10 stacks",
     workflowStep2Body:
-      "Download DESIGN.md, Master Prompt, CLAUDE.md, .cursor/rules/*.mdc, AGENTS.md, GEMINI.md, or Tailwind v4 CSS tokens tuned for Next.js, Vite, Astro, or vanilla HTML.",
-    workflowStep3Title: "Extract full pages or single sections",
+      "Compile DESIGN.md, Master Prompt, CLAUDE.md, .cursor/rules/*.mdc, AGENTS.md, or GEMINI.md tuned for 10 stacks including Next.js, Vite, Astro, Vue, SvelteKit, and native HTML.",
+    workflowStep3Title: "Emit dual-theme production tokens",
     workflowStep3Body:
-      "Need only a Hero or Navigation block for an existing codebase? Copy individual section prompts and keep your current layout intact.",
-    workflowStep4Title: "Drop directly into your repo",
+      "Generate light and dark CSS variables, Tailwind v4 @theme inline blocks, ESM Tailwind v3 configs, or W3C DTCG JSON tokens, or extract single-section prompts.",
+    workflowStep4Title: "Install safely with short CLI",
     workflowStep4Body:
-      "Place the exported .md file at your project root so every new component your agent writes obeys the same palette, typography, and spacing rules.",
-    categoriesHeading: "Built across real interface categories",
-    categoriesSubheading:
-      "Coverage focused on the layouts where coding agents drift without a concrete visual contract.",
+      "Run the short CLI installer to save the spec inside .tastefile/ with a safe-pointer wrapper in CLAUDE.md, AGENTS.md, GEMINI.md, or .mdc without overwriting repo instructions.",
     faqHeading: "Common questions",
     faq: [
       {
         q: "Are all templates and .md files open to use for commercial projects?",
-        a: "Yes. Every template, DESIGN.md, CLAUDE.md, Cursor rule, AGENTS.md, GEMINI.md, and remixed HTML file is open for personal and commercial client projects with no login or attribution required.",
+        a: "Yes. Every template, DESIGN.md, CLAUDE.md, Cursor rule, AGENTS.md, GEMINI.md, production token file, and remixed HTML file is open for personal and commercial client projects with no login or attribution required.",
       },
       {
         q: "What makes Tastefile different from static prompt lists?",
-        a: "Every design runs in a live interactive sandbox with responsive viewport toggles, real-time brand remixing (colors, fonts, radius, surface polarity, brand name), live WCAG contrast checks, section-level prompt extraction, and 7 export formats.",
+        a: "Every design runs in a live interactive sandbox with responsive viewport toggles, real-time brand remixing (colors, fonts, radius, surface polarity, brand name), live WCAG contrast checks, Dual-Mode workflows, section-level prompt extraction, and 6 agent formats across 10 target stacks.",
       },
       {
-        q: "Which coding agents read these exported files?",
-        a: "Tastefile compiles dedicated formats for Claude Code (CLAUDE.md), Cursor (.cursor/rules/tastefile-design.mdc), Codex, OpenCode, and Antigravity (AGENTS.md), Gemini CLI (GEMINI.md), plus universal DESIGN.md and Tailwind v4 CSS tokens.",
+        q: "Which coding agents and token formats are supported?",
+        a: "Tastefile compiles dedicated formats for Claude Code (CLAUDE.md), Cursor (.cursor/rules/tastefile-design.mdc), Codex, OpenCode, and Antigravity (AGENTS.md), Gemini CLI (GEMINI.md), universal DESIGN.md, and production tokens (Tailwind v4 @theme inline, dual light/dark CSS vars, ESM Tailwind v3, and W3C DTCG JSON).",
       },
     ],
     closingHeading: "Pick a template and download its DESIGN.md.",
     closingBody:
-      "Open any system in the live workbench, dial in your brand palette and typography, and drop the compiled .md file straight into your repository.",
+      "Open any system in the live workbench, dial in your brand palette and typography, and drop the compiled .md file or .tastefile/ spec straight into your repository.",
     closingPrimaryCta: "Browse All Templates",
-    closingSecondaryCta: "Open DESIGN.md Library",
-    railFeaturedHeading: "Featured Design Systems",
-    railAllHeading: "All Open Templates",
-    railCategoriesHeading: "Explore by Category & Agent",
+    railFeaturedHeading: "All Design Systems",
     scrollPrev: "Scroll left",
     scrollNext: "Scroll right",
   },
@@ -108,21 +86,19 @@ export const en = {
     darkMode: "Dark",
     lightMode: "Light",
     allCategories: "All Categories",
-    allVibes: "All Directions",
     sortNewest: "Newest",
     sortName: "A to Z",
     clearFilters: "Reset Filters",
     emptyTitle: "No templates match your active filters.",
     emptyBody:
       "Reset one or more filters to view every open design system in the gallery.",
-    showingCount: "Showing",
-    ofTotal: "of",
-    designsUnit: "templates",
-    openSandbox: "Open Workbench",
     copyDesignMd: "Copy DESIGN.md",
     downloadMd: "Download .md",
-    copyQuickPrompt: "Copy Prompt",
     copied: "Copied",
+    sectionsLabel: "sections",
+    loadingTemplates: "Loading templates...",
+    errorTitle: "Unable to load templates.",
+    errorRetry: "Try again",
     categories: {
       "landing-page": "Landing Page",
       dashboard: "SaaS Dashboard",
@@ -131,44 +107,8 @@ export const en = {
       "design-system": "Design System",
     },
   },
-  designMd: {
-    title: "DESIGN.md Library",
-    subtitle:
-      "Structured design rules your coding agent reads directly from your repository root. Copy or download any DESIGN.md file immediately with no login.",
-    anatomyHeading: "What goes inside every Tastefile DESIGN.md",
-    anatomyItems: [
-      {
-        code: "01",
-        title: "Visual Thesis and Anti-Patterns",
-        body: "Explicit identity statement plus concrete prohibitions that stop your agent from drifting into purple gradients or generic card grids.",
-      },
-      {
-        code: "02",
-        title: "Measured HEX and OKLCH Tokens",
-        body: "Background, surface, primary ink, muted ink, border, and accent values in HEX and OKLCH, verified for WCAG AA contrast.",
-      },
-      {
-        code: "03",
-        title: "Layout Geometry and Type Scale",
-        body: "Container width, grid columns, asymmetric whitespace rhythm, fluid clamp sizes, weights, and tracking.",
-      },
-      {
-        code: "04",
-        title: "Component Contracts and Checklist",
-        body: "Button, input, card, and focus-ring rules paired with a post-build checklist your agent checks before finishing.",
-      },
-    ],
-    openFile: "Open Workbench",
-    copyDesignMd: "Copy DESIGN.md",
-    downloadMd: "Download .md",
-    copied: "Copied",
-    sectionsLabel: "sections",
-    contrastLabel: "Contrast",
-  },
   detail: {
     backToCatalog: "Back to Templates",
-    openAccessNote:
-      "Open showcase: copy or download all 7 agent .md formats, section prompts, and remixed HTML freely with no login.",
     loadingPreview: "Loading live sandbox...",
     viewportDesktop: "Desktop",
     viewportTablet: "Tablet",
@@ -177,8 +117,6 @@ export const en = {
     fullscreen: "Fullscreen",
     exitFullscreen: "Close Fullscreen",
     remixTitle: "Live Brand Remix",
-    remixSubtitle:
-      "Changes update both the live preview and your exported .md files immediately.",
     remixPresetLabel: "Accent Palette",
     remixCustomAccent: "Custom Accent HEX",
     remixHexInputLabel: "Custom accent HEX code",
@@ -212,6 +150,29 @@ export const en = {
     cliImpactPrefix: "Writes",
     cliNoDeps: "0 dependencies installed",
     cliPointerNote: "safe pointer in",
+    quickExportCta: "Export & Install",
+    intentStartFresh: "Start Fresh",
+    intentExistingApp: "Existing App",
+    intentStartFreshHint:
+      "Best for new projects: copy Master Prompt, DESIGN.md, or remixed HTML.",
+    intentExistingAppHint:
+      "Best for existing repos: copy production tokens or run the safe-pointer CLI.",
+    copyCli: "Copy CLI",
+    copyTokens: "Copy Tokens",
+    downloadTokens: "Download Tokens",
+    remixToggle: "Remix",
+    dismissLabel: "Dismiss",
+    dnaPairsTitle: "WCAG Contrast Audit",
+    dnaSwatchesTitle: "Surface & Border Tokens",
+    dnaSpecimenHeading: "Live Typography Specimen",
+    dnaSpecimenSample: "Crafted interfaces obey measured contrast and hierarchy.",
+    dnaPairInkBg: "Primary Ink on Background",
+    dnaPairInkSurface: "Primary Ink on Surface",
+    dnaPairMutedBg: "Muted Ink on Background",
+    dnaPairMutedSurface: "Muted Ink on Surface",
+    dnaPairAccentBg: "Accent on Background",
+    dnaPairAccentInk: "Text on Accent",
+    cliIsolatedNote: "isolated spec at",
     tabs: {
       export: "Export & .md Files",
       dna: "Design DNA X-Ray",
@@ -224,8 +185,6 @@ export const en = {
     dnaPassAAA: "AAA",
     dnaPassAA: "AA",
     dnaLowContrast: "Low Contrast",
-    sectionsSubtitle:
-      "Copy a single section prompt to drop into an existing page without rebuilding everything.",
     copySection: "Copy Section Prompt",
     relatedHeading: "More Templates in the Showcase",
     bookmarkSave: "Save",
@@ -264,7 +223,6 @@ export const en = {
     tagline:
       "Open showcase of live-remixable design systems and downloadable .md specs for AI coding agents.",
     colLibrary: "Showcase",
-    colLegal: "Info",
     rights: "Tastefile. Open design systems for coding agents.",
   },
 } as const;
@@ -282,19 +240,10 @@ export type Dictionary = {
     heroSubtitle: string;
     heroPrimaryCta: string;
     heroSecondaryCta: string;
-    heroBrowseCta: string;
-    heroLibraryCta: string;
     heroFeaturedLabel: string;
     heroPlaygroundLabel: string;
     heroPlaygroundHint: string;
     heroInspectLink: string;
-    compareHeading: string;
-    compareSubheading: string;
-    compareBeforeLabel: string;
-    compareAfterLabel: string;
-    compareBeforeDesc: string;
-    compareAfterDesc: string;
-    catalogHeading: string;
     catalogSubheading: string;
     catalogViewAll: string;
     workflowHeading: string;
@@ -307,17 +256,12 @@ export type Dictionary = {
     workflowStep3Body: string;
     workflowStep4Title: string;
     workflowStep4Body: string;
-    categoriesHeading: string;
-    categoriesSubheading: string;
     faqHeading: string;
     faq: readonly { q: string; a: string }[];
     closingHeading: string;
     closingBody: string;
     closingPrimaryCta: string;
-    closingSecondaryCta: string;
     railFeaturedHeading: string;
-    railAllHeading: string;
-    railCategoriesHeading: string;
     scrollPrev: string;
     scrollNext: string;
   };
@@ -329,37 +273,22 @@ export type Dictionary = {
     darkMode: string;
     lightMode: string;
     allCategories: string;
-    allVibes: string;
     sortNewest: string;
     sortName: string;
     clearFilters: string;
     emptyTitle: string;
     emptyBody: string;
-    showingCount: string;
-    ofTotal: string;
-    designsUnit: string;
-    openSandbox: string;
-    copyDesignMd: string;
-    downloadMd: string;
-    copyQuickPrompt: string;
-    copied: string;
-    categories: Record<string, string>;
-  };
-  designMd: {
-    title: string;
-    subtitle: string;
-    anatomyHeading: string;
-    anatomyItems: readonly { code: string; title: string; body: string }[];
-    openFile: string;
     copyDesignMd: string;
     downloadMd: string;
     copied: string;
     sectionsLabel: string;
-    contrastLabel: string;
+    loadingTemplates: string;
+    errorTitle: string;
+    errorRetry: string;
+    categories: Record<string, string>;
   };
   detail: {
     backToCatalog: string;
-    openAccessNote: string;
     loadingPreview: string;
     viewportDesktop: string;
     viewportTablet: string;
@@ -368,7 +297,6 @@ export type Dictionary = {
     fullscreen: string;
     exitFullscreen: string;
     remixTitle: string;
-    remixSubtitle: string;
     remixPresetLabel: string;
     remixCustomAccent: string;
     remixHexInputLabel: string;
@@ -402,6 +330,27 @@ export type Dictionary = {
     cliImpactPrefix: string;
     cliNoDeps: string;
     cliPointerNote: string;
+    quickExportCta: string;
+    intentStartFresh: string;
+    intentExistingApp: string;
+    intentStartFreshHint: string;
+    intentExistingAppHint: string;
+    copyCli: string;
+    copyTokens: string;
+    downloadTokens: string;
+    remixToggle: string;
+    dismissLabel: string;
+    dnaPairsTitle: string;
+    dnaSwatchesTitle: string;
+    dnaSpecimenHeading: string;
+    dnaSpecimenSample: string;
+    dnaPairInkBg: string;
+    dnaPairInkSurface: string;
+    dnaPairMutedBg: string;
+    dnaPairMutedSurface: string;
+    dnaPairAccentBg: string;
+    dnaPairAccentInk: string;
+    cliIsolatedNote: string;
     tabs: { export: string; dna: string; sections: string };
     dnaPaletteTitle: string;
     dnaContrastAgainstBg: string;
@@ -410,7 +359,6 @@ export type Dictionary = {
     dnaPassAAA: string;
     dnaPassAA: string;
     dnaLowContrast: string;
-    sectionsSubtitle: string;
     copySection: string;
     relatedHeading: string;
     bookmarkSave: string;
@@ -438,7 +386,6 @@ export type Dictionary = {
   footer: {
     tagline: string;
     colLibrary: string;
-    colLegal: string;
     rights: string;
   };
 };

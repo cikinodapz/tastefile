@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import type { DesignRecord } from "@/lib/registry/schema";
+import type {
+  DesignMeta,
+  DesignRecord,
+  DesignTokens,
+} from "@/lib/registry/schema";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
 import { useTastefileUi } from "@/components/layout/ThemeProvider";
@@ -16,8 +20,45 @@ import { contrastRatio, pickReadableInk } from "@/lib/contrast";
 import { compileDesignExport } from "@/lib/compiler";
 import { DEFAULT_REMIX_STATE } from "@/lib/remix";
 
+export interface HomeDesignSummary {
+  meta: DesignMeta;
+  tokens: DesignTokens;
+  compiledDesignMd?: {
+    content: string;
+    filename: string;
+    mimeType: string;
+  };
+  sectionCount: number;
+}
+
+const designMdCache = new Map<
+  string,
+  { content: string; filename: string; mimeType: string }
+>();
+
+export async function fetchCompiledDesignMd(
+  slug: string
+): Promise<{ content: string; filename: string; mimeType: string }> {
+  const cached = designMdCache.get(slug);
+  if (cached) return cached;
+  const res = await fetch(
+    `/api/designs/${encodeURIComponent(slug)}/raw?format=design-md&stack=agnostic`
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch DESIGN.md (${res.status})`);
+  }
+  const content = await res.text();
+  const result = {
+    content,
+    filename: `${slug}-DESIGN.md`,
+    mimeType: "text/markdown;charset=utf-8",
+  };
+  designMdCache.set(slug, result);
+  return result;
+}
+
 export interface DesignCardProps {
-  design: DesignRecord;
+  design: DesignRecord | HomeDesignSummary;
   locale: Locale;
   dict: Dictionary;
 }
@@ -36,7 +77,7 @@ function InspectArrowIcon() {
   );
 }
 
-function PosterArtwork({ design }: { design: DesignRecord }) {
+function PosterArtwork({ design }: { design: DesignRecord | HomeDesignSummary }) {
   const { colors, geometry } = design.tokens;
   const slug = design.meta.slug;
   const cat = design.meta.category;
@@ -109,27 +150,53 @@ function PosterArtwork({ design }: { design: DesignRecord }) {
 
             {/* Dot-Matrix Progress Grid */}
             <div
-              className="flex flex-1 items-end justify-between gap-1 p-2"
+              className="flex flex-1 items-end p-2"
               style={{
                 backgroundColor: colors.surface,
                 border: `1px solid ${colors.border}`,
                 borderRadius: geometry.radius,
               }}
             >
-              {dotHeights.map((count, colIdx) => (
-                <div key={colIdx} className="flex flex-1 flex-col gap-[2px]">
-                  {[7, 6, 5, 4, 3, 2, 1, 0].map((row) => (
-                    <span
-                      key={row}
-                      className="block h-[4px] w-full rounded-[1px]"
-                      style={{
-                        backgroundColor: row < count ? colors.accent : colors.border,
-                        opacity: row < count ? 1 : 0.45,
-                      }}
-                    />
-                  ))}
-                </div>
-              ))}
+              <svg viewBox="0 0 118 46" className="h-full w-full" aria-hidden="true">
+                <defs>
+                  <pattern
+                    id="tf-dot-rows"
+                    width="10"
+                    height="6"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <rect width="7" height="4" rx="1" fill="#ffffff" />
+                  </pattern>
+                  <mask id="tf-dot-mask">
+                    <rect width="118" height="46" fill="url(#tf-dot-rows)" />
+                  </mask>
+                </defs>
+                <g mask="url(#tf-dot-mask)">
+                  {dotHeights.map((count, colIdx) => {
+                    const x = colIdx * 10;
+                    const activeH = count * 6;
+                    return (
+                      <React.Fragment key={colIdx}>
+                        <rect
+                          x={x}
+                          y={0}
+                          width={7}
+                          height={46}
+                          fill={colors.border}
+                          opacity={0.45}
+                        />
+                        <rect
+                          x={x}
+                          y={48 - activeH}
+                          width={7}
+                          height={activeH}
+                          fill={colors.accent}
+                        />
+                      </React.Fragment>
+                    );
+                  })}
+                </g>
+              </svg>
             </div>
           </div>
 
@@ -567,14 +634,32 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
     dict.catalog.categories[design.meta.category] ?? design.meta.category;
   const href = localeHref(locale, `/templates/${design.meta.slug}`);
   const ratio = contrastRatio(design.tokens.colors.ink, design.tokens.colors.bg);
+  const sectionCount =
+    "sectionCount" in design ? design.sectionCount : design.sections.length;
+
+  const resolveCompiledDesignMd = async () => {
+    if ("compiledDesignMd" in design && design.compiledDesignMd) {
+      return design.compiledDesignMd;
+    }
+    if ("designMd" in design) {
+      return compileDesignExport(
+        design,
+        "design-md",
+        "agnostic",
+        DEFAULT_REMIX_STATE
+      );
+    }
+    return fetchCompiledDesignMd(design.meta.slug);
+  };
+
+  const prefetchDesignMd = () => {
+    if (!("compiledDesignMd" in design) && !("designMd" in design)) {
+      void fetchCompiledDesignMd(design.meta.slug).catch(() => {});
+    }
+  };
 
   const handleCopyDesignMd = async () => {
-    const { content } = compileDesignExport(
-      design,
-      "design-md",
-      "agnostic",
-      DEFAULT_REMIX_STATE
-    );
+    const { content } = await resolveCompiledDesignMd();
     try {
       await navigator.clipboard.writeText(content);
     } catch {
@@ -591,13 +676,8 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const handleDownloadMd = () => {
-    const { content, mimeType } = compileDesignExport(
-      design,
-      "design-md",
-      "agnostic",
-      DEFAULT_REMIX_STATE
-    );
+  const handleDownloadMd = async () => {
+    const { content, mimeType } = await resolveCompiledDesignMd();
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -648,7 +728,7 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
           <InspectArrowIcon />
         </span>
         <span className="font-spec rounded-[6px] border border-white/25 bg-[#0d1417]/88 px-3 py-1 text-[10.5px] font-medium text-[#f5f7f8]">
-          {ratio}:1 WCAG · {design.sections.length} {dict.designMd.sectionsLabel}
+          {ratio}:1 WCAG · {sectionCount} {dict.catalog.sectionsLabel}
         </span>
       </Link>
 
@@ -688,7 +768,9 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
         <div className="mt-2.5 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={handleCopyDesignMd}
+            onMouseEnter={prefetchDesignMd}
+            onFocus={prefetchDesignMd}
+            onClick={() => void handleCopyDesignMd()}
             className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-2.5 text-[11px] font-medium transition-colors active:scale-[0.98] sm:min-h-[36px] ${
               copied
                 ? "border-[#56dfa0]/75 bg-[#0f2c22] text-[#56dfa0]"
@@ -703,7 +785,9 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
 
           <button
             type="button"
-            onClick={handleDownloadMd}
+            onMouseEnter={prefetchDesignMd}
+            onFocus={prefetchDesignMd}
+            onClick={() => void handleDownloadMd()}
             aria-label={`${dict.catalog.downloadMd}: ${design.meta.title}`}
             title={dict.catalog.downloadMd}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-white/25 bg-white/12 text-[#f5f7f8] transition-colors hover:border-white/40 hover:bg-white/22 active:scale-[0.97] sm:h-9 sm:w-9"

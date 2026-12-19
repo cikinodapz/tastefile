@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import type { DesignRecord } from "@/lib/registry/schema";
+import {
+  fetchCompiledDesignMd,
+  type HomeDesignSummary,
+} from "@/components/catalog/DesignCard";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { localeHref, type Locale } from "@/i18n/config";
 import { contrastRatio, hexToRgb, pickReadableInk } from "@/lib/contrast";
-import { compileDesignExport } from "@/lib/compiler";
-import { DEFAULT_REMIX_STATE } from "@/lib/remix";
 import { CheckIcon, CopyIcon, DownloadIcon } from "@/components/ui/Icons";
 
 interface HeroPlaygroundProps {
-  designs: DesignRecord[];
+  designs: HomeDesignSummary[];
   locale: Locale;
   dict: Dictionary;
 }
@@ -23,9 +24,24 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const active = specimens[activeIndex] ?? designs[0];
+
+  useEffect(() => {
+    const query = active?.tokens.typography.googleFontsQuery;
+    const slug = active?.meta.slug;
+    if (!query || !slug) return;
+    const linkId = `tf-hero-font-${slug}`;
+    if (document.getElementById(linkId)) return;
+    const link = document.createElement("link");
+    link.id = linkId;
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
+    document.head.appendChild(link);
+  }, [active]);
+
   if (!active) return null;
 
   const { colors, typography, geometry } = active.tokens;
+  const isSerifDisplay = typography.displayFont.toLowerCase().includes("serif");
   const ratio = contrastRatio(colors.ink, colors.bg);
   const accentInk = pickReadableInk(colors.accent);
   const [r, g, b] = hexToRgb(colors.accent);
@@ -34,13 +50,19 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
 
   const isCopied = copiedSlug === active.meta.slug;
 
+  const resolveActiveDesignMd = async () => {
+    if (active.compiledDesignMd) return active.compiledDesignMd;
+    return fetchCompiledDesignMd(active.meta.slug);
+  };
+
+  const prefetchActive = () => {
+    if (!active.compiledDesignMd) {
+      void fetchCompiledDesignMd(active.meta.slug).catch(() => {});
+    }
+  };
+
   const handleCopyDesignMd = async () => {
-    const { content } = compileDesignExport(
-      active,
-      "design-md",
-      "agnostic",
-      DEFAULT_REMIX_STATE
-    );
+    const { content } = await resolveActiveDesignMd();
     try {
       await navigator.clipboard.writeText(content);
     } catch {
@@ -59,13 +81,8 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
     }, 1800);
   };
 
-  const handleDownloadDesignMd = () => {
-    const { content, mimeType } = compileDesignExport(
-      active,
-      "design-md",
-      "agnostic",
-      DEFAULT_REMIX_STATE
-    );
+  const handleDownloadDesignMd = async () => {
+    const { content, mimeType } = await resolveActiveDesignMd();
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -112,7 +129,9 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
 
           <button
             type="button"
-            onClick={handleCopyDesignMd}
+            onMouseEnter={prefetchActive}
+            onFocus={prefetchActive}
+            onClick={() => void handleCopyDesignMd()}
             className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
               isCopied
                 ? "border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]"
@@ -127,7 +146,9 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
 
           <button
             type="button"
-            onClick={handleDownloadDesignMd}
+            onMouseEnter={prefetchActive}
+            onFocus={prefetchActive}
+            onClick={() => void handleDownloadDesignMd()}
             aria-label={`${dict.catalog.downloadMd}: ${active.meta.title}`}
             className="glass-tile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-4 text-sm font-medium text-[var(--ink)]"
           >
@@ -195,18 +216,29 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
             style={{
               backgroundColor: colors.bg,
               color: colors.ink,
+              fontFamily: typography.bodyFont,
             }}
           >
             <div
               className="flex items-center justify-between gap-3 border-b pb-3"
               style={{ borderColor: colors.border }}
             >
-              <span className="font-display text-sm font-bold tracking-tight">
+              <span
+                className="text-sm font-bold tracking-tight"
+                style={{
+                  fontFamily: `${typography.displayFont}, ${
+                    isSerifDisplay
+                      ? "var(--font-serif), Georgia, serif"
+                      : "var(--font-display), var(--font-sans), sans-serif"
+                  }`,
+                }}
+              >
                 {active.meta.title}
               </span>
               <span
-                className="font-spec px-2 py-0.5 text-[10px] uppercase"
+                className="px-2 py-0.5 text-[10px] uppercase"
                 style={{
+                  fontFamily: typography.monoFont,
                   border: `1px solid ${colors.border}`,
                   color: colors.muted,
                   borderRadius: geometry.radius,
@@ -220,11 +252,11 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
               <div
                 className="text-xl leading-snug sm:text-2xl"
                 style={{
-                  fontFamily:
-                    active.meta.slug === "atelier-mono" ||
-                    active.meta.slug === "meridian-wealth"
+                  fontFamily: `${typography.displayFont}, ${
+                    isSerifDisplay
                       ? "var(--font-serif), Georgia, serif"
-                      : "var(--font-display), var(--font-sans), sans-serif",
+                      : "var(--font-display), var(--font-sans), sans-serif"
+                  }`,
                 }}
               >
                 {active.meta.tagline[locale]}
@@ -239,10 +271,16 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
                     borderRadius: geometry.radius,
                   }}
                 >
-                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                  <div
+                    className="text-[10px]"
+                    style={{ color: colors.muted, fontFamily: typography.monoFont }}
+                  >
                     BG
                   </div>
-                  <div className="font-spec mt-0.5 truncate text-xs font-medium">
+                  <div
+                    className="mt-0.5 truncate text-xs font-medium"
+                    style={{ fontFamily: typography.monoFont }}
+                  >
                     {colors.bg}
                   </div>
                 </div>
@@ -255,12 +293,15 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
                     borderRadius: geometry.radius,
                   }}
                 >
-                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                  <div
+                    className="text-[10px]"
+                    style={{ color: colors.muted, fontFamily: typography.monoFont }}
+                  >
                     ACCENT
                   </div>
                   <div
-                    className="font-spec mt-0.5 truncate text-xs font-medium"
-                    style={{ color: colors.accent }}
+                    className="mt-0.5 truncate text-xs font-medium"
+                    style={{ color: colors.accent, fontFamily: typography.monoFont }}
                   >
                     {colors.accent}
                   </div>
@@ -274,10 +315,16 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
                     borderRadius: geometry.radius,
                   }}
                 >
-                  <div className="font-spec text-[10px]" style={{ color: colors.muted }}>
+                  <div
+                    className="text-[10px]"
+                    style={{ color: colors.muted, fontFamily: typography.monoFont }}
+                  >
                     CONTRAST
                   </div>
-                  <div className="font-spec mt-0.5 text-xs font-medium">
+                  <div
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ fontFamily: typography.monoFont }}
+                  >
                     {ratio}:1
                   </div>
                 </div>
@@ -295,7 +342,10 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
               >
                 {categoryLabel}
               </span>
-              <span className="font-spec text-[11px]" style={{ color: colors.muted }}>
+              <span
+                className="text-[11px]"
+                style={{ color: colors.muted, fontFamily: typography.monoFont }}
+              >
                 E{active.meta.dials.energy} / R{active.meta.dials.rhythm} / M
                 {active.meta.dials.motion}
               </span>
