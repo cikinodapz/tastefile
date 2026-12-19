@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codex Docs | Technical Reference Manual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f8f7f4;
+      --tf-surface: #ffffff;
+      --tf-ink: #14181b;
+      --tf-muted: #515c63;
+      --tf-accent: #0d6665;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #dee2e4;
+      --tf-radius: 6px;
+      --tf-font-display: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --tf-font-body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --tf-font-mono: 'JetBrains Mono', monospace;
+
+      --tf-hover: rgba(20, 24, 27, 0.045);
+      --tf-accent-soft: #e6f3f2;
+      --tf-code-bg: #f3f2ee;
+      --tf-info: #1b4f8a;
+      --tf-info-bg: #ecf3fb;
+      --tf-success: #166534;
+      --tf-success-bg: #eaf6ee;
+      --tf-warning: #8a4b08;
+      --tf-warning-bg: #fdf4e7;
+      --tf-scrim: rgba(15, 19, 21, 0.52);
+      --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 15.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 160ms var(--tf-ease), color 160ms var(--tf-ease);
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button, a[href] { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--tf-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Sticky Top Docs Header */
+    .docs-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 58px;
+      background: var(--tf-surface);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .docs-header-inner {
+      max-width: 1380px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 clamp(14px, 3vw, 28px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mobile-menu-btn {
+      display: none;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--tf-radius);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mobile-menu-btn:hover { background: var(--tf-hover); }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--tf-ink);
+      font-family: var(--tf-font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-glyph {
+      width: 24px;
+      height: 24px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .version-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent);
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 0 1 340px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      color: var(--tf-muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 40px 6px 34px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      font-size: 13.5px;
+      color: var(--tf-ink);
+    }
+    .search-input::placeholder { color: var(--tf-muted); }
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-muted);
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    /* 3-Column Docs Shell */
+    .docs-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr) 216px;
+      min-height: calc(100vh - 58px);
+    }
+
+    /* Left Sidebar TOC */
+    aside.docs-sidebar {
+      border-right: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      padding: 22px 16px 36px;
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .sidebar-drawer-head {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .nav-group { display: grid; gap: 4px; }
+    .nav-group-title {
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--tf-muted);
+      padding: 0 10px 4px;
+    }
+    .nav-link {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: none;
+      border-left: 2px solid transparent;
+      border-radius: 0 var(--tf-radius) var(--tf-radius) 0;
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background-color 140ms var(--tf-ease), color 140ms var(--tf-ease), border-color 140ms var(--tf-ease);
+    }
+    .nav-link:hover {
+      background: var(--tf-hover);
+      color: var(--tf-ink);
+    }
+    .nav-link.is-active {
+      border-left-color: var(--tf-accent);
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent);
+      font-weight: 600;
+    }
+    .method-tag {
+      font-family: var(--tf-font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      color: var(--tf-muted);
+    }
+
+    .sidebar-empty {
+      padding: 16px 10px;
+      border: 1px dashed var(--tf-border);
+      border-radius: var(--tf-radius);
+      display: grid;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--tf-muted);
+    }
+
+    /* Center Reading Canvas */
+    main.docs-main {
+      background: var(--tf-surface);
+      padding: clamp(24px, 4vw, 44px) clamp(18px, 4.5vw, 52px) 72px;
+      min-width: 0;
+    }
+    article.prose {
+      max-width: 68ch;
+      margin: 0 auto;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      color: var(--tf-muted);
+      margin-bottom: 12px;
+    }
+    .breadcrumb-accent { color: var(--tf-accent); font-weight: 600; }
+
+    h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.65rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--tf-ink);
+    }
+    .doc-lead {
+      margin-top: 12px;
+      font-size: 16px;
+      color: var(--tf-muted);
+      line-height: 1.65;
+    }
+
+    .endpoint-bar {
+      margin-top: 20px;
+      padding: 10px 14px;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--tf-font-mono);
+      font-size: 13px;
+    }
+    .http-verb {
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+    .endpoint-path {
+      color: var(--tf-ink);
+      word-break: break-all;
+    }
+
+    .doc-section {
+      margin-top: 34px;
+      padding-top: 28px;
+      border-top: 1px solid var(--tf-border);
+      scroll-margin-top: 76px;
+    }
+    .doc-section h2 {
+      font-family: var(--tf-font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--tf-ink);
+      margin-bottom: 10px;
+    }
+    .doc-section p {
+      color: var(--tf-muted);
+      margin-bottom: 16px;
+    }
+    .inline-code {
+      font-family: var(--tf-font-mono);
+      font-size: 0.86em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--tf-code-bg);
+      border: 1px solid var(--tf-border);
+      color: var(--tf-ink);
+    }
+
+    /* Tabbed Code Specimen */
+    .code-card {
+      margin-top: 16px;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-bg);
+      overflow: hidden;
+    }
+    .code-header {
+      padding: 0 10px;
+      background: var(--tf-surface);
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .code-tabs {
+      display: inline-flex;
+      gap: 2px;
+    }
+    .code-tab {
+      min-height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--tf-muted);
+      font-family: var(--tf-font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .code-tab:hover { color: var(--tf-ink); }
+    .code-tab[aria-selected="true"] {
+      color: var(--tf-accent);
+      border-bottom-color: var(--tf-accent);
+      font-weight: 600;
+    }
+
+    .btn-copy {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: calc(var(--tf-radius) - 1px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn-copy:hover { background: var(--tf-hover); }
+
+    pre.code-body {
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--tf-font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--tf-ink);
+      background: var(--tf-code-bg);
+    }
+
+    /* API Parameters & Interactive Try-It */
+    .param-list {
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-surface);
+      overflow: hidden;
+    }
+    .param-row {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .param-row:last-child { border-bottom: none; }
+    .param-info { display: grid; gap: 4px; flex: 1 1 260px; min-width: 0; }
+    .param-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .param-name {
+      font-family: var(--tf-font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--tf-ink);
+    }
+    .param-type {
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      color: var(--tf-muted);
+    }
+    .param-badge {
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .badge-req { background: var(--tf-warning-bg); color: var(--tf-warning); }
+    .badge-opt { background: var(--tf-bg); color: var(--tf-muted); border: 1px solid var(--tf-border); }
+    .param-desc { font-size: 13.5px; color: var(--tf-muted); margin: 0 !important; }
+
+    .toggle-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--tf-radius);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .toggle-btn[aria-pressed="true"] {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      border-color: var(--tf-accent);
+    }
+
+    .try-preview {
+      margin-top: 14px;
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
+    }
+    .try-bar {
+      padding: 9px 14px;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+    }
+    .status-ok {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--tf-success-bg);
+      color: var(--tf-success);
+      font-weight: 600;
+    }
+
+    /* Callout Accordions */
+    .accordion-stack {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .callout-item {
+      border: 1px solid var(--tf-border);
+      border-left: 3px solid var(--tf-accent);
+      border-radius: var(--tf-radius);
+      background: var(--tf-bg);
+      overflow: hidden;
+    }
+    .callout-item.is-info { border-left-color: var(--tf-info); }
+    .callout-item.is-warn { border-left-color: var(--tf-warning); }
+
+    .callout-trigger {
+      width: 100%;
+      min-height: 44px;
+      padding: 12px 16px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--tf-ink);
+    }
+    .callout-trigger:hover { background: var(--tf-hover); }
+    .callout-body {
+      padding: 0 16px 14px;
+      font-size: 14px;
+      color: var(--tf-muted);
+    }
+    .callout-body[hidden] { display: none; }
+
+    /* Right On-This-Page Rail */
+    aside.toc-rail {
+      padding: 28px 18px;
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      overflow-y: auto;
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+    }
+    .toc-title {
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--tf-muted);
+      margin-bottom: 10px;
+    }
+    .toc-list {
+      list-style: none;
+      display: grid;
+      gap: 2px;
+      border-left: 1px solid var(--tf-border);
+    }
+    .toc-link {
+      display: block;
+      padding: 5px 0 5px 12px;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      font-size: 13px;
+      color: var(--tf-muted);
+      text-decoration: none;
+    }
+    .toc-link:hover { color: var(--tf-ink); }
+    .toc-link.is-active {
+      border-left-color: var(--tf-accent);
+      color: var(--tf-accent);
+      font-weight: 600;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: var(--tf-scrim);
+    }
+    .drawer-backdrop.is-open { display: block; }
+
+    .btn-clear {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: var(--tf-radius);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 1120px) {
+      .docs-shell { grid-template-columns: 244px minmax(0, 1fr); }
+      aside.toc-rail { display: none; }
+    }
+
+    @media (max-width: 960px) {
+      .docs-shell { grid-template-columns: 1fr; }
+      .mobile-menu-btn { display: inline-flex; }
+      aside.docs-sidebar {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(296px, 86vw);
+        height: 100vh;
+        top: 0;
+        z-index: 50;
+      }
+      aside.docs-sidebar.is-open { display: flex; }
+      .sidebar-drawer-head { display: flex; }
+      .search-kbd { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .version-pill { display: none; }
+      .search-wrap { flex: 1 1 auto; }
+      .search-input { min-height: 44px; }
+      .nav-link, .code-tab, .btn-copy, .toggle-btn, .btn-clear { min-height: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <header class="docs-header">
+    <div class="docs-header-inner">
+      <div class="header-left">
+        <button type="button" class="mobile-menu-btn" id="mobile-nav-btn" aria-label="Open documentation menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+        <a href="#doc-top" class="brand-link">
+          <span class="brand-glyph" aria-hidden="true">CD</span>
+          <span data-tf-brand>Codex Docs</span>
+        </a>
+        <span class="version-pill">v2.4</span>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <label for="doc-search" class="sr-only">Filter documentation pages</label>
+        <input type="search" id="doc-search" class="search-input" placeholder="Filter docs (e.g. webhooks, tokens)..." autocomplete="off" />
+        <span class="search-kbd" aria-hidden="true">/</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="docs-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-drawer-head">
+        <strong style="font-size:14px;">Reference Menu</strong>
+        <button type="button" class="btn-clear" id="close-drawer-btn" aria-label="Close documentation menu">Close</button>
+      </div>
+      <div id="sidebar-tree" style="display:grid; gap:18px;"></div>
+    </aside>
+
+    <!-- Center Article Column -->
+    <main class="docs-main" id="doc-top">
+      <div class="sr-only" aria-live="polite" id="live-region"></div>
+      <article class="prose">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <span id="crumb-group">Core API</span>
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-accent" id="crumb-page">Compile Artifacts</span>
+        </nav>
+
+        <h1 id="doc-title">Compile Design Artifacts</h1>
+        <p class="doc-lead" id="doc-lead">
+          Compile a versioned token manifest into deterministic CSS variables, Tailwind configuration, or agent rule specifications via a single idempotent endpoint.
+        </p>
+
+        <div class="endpoint-bar">
+          <span class="http-verb" id="doc-verb">POST</span>
+          <span class="endpoint-path" id="doc-endpoint">/v2/artifacts/compile</span>
+        </div>
+
+        <!-- Section 1: Quickstart Code Specimen -->
+        <section class="doc-section" id="sec-quickstart">
+          <h2>Quickstart Specimen</h2>
+          <p>
+            Authenticate with a scoped project token in the <code class="inline-code">Authorization</code> header. Switch tabs below to inspect the SDK call, raw HTTP request, or zero-config CLI invocation.
+          </p>
+
+          <div class="code-card">
+            <div class="code-header">
+              <div class="code-tabs" role="tablist" aria-label="Code language">
+                <button type="button" class="code-tab" role="tab" aria-selected="true" data-lang="ts">TypeScript</button>
+                <button type="button" class="code-tab" role="tab" aria-selected="false" data-lang="curl">cURL</button>
+                <button type="button" class="code-tab" role="tab" aria-selected="false" data-lang="cli">CLI</button>
+              </div>
+              <button type="button" class="btn-copy" id="copy-code-btn">Copy</button>
+            </div>
+            <pre class="code-body" id="code-output"></pre>
+          </div>
+        </section>
+
+        <!-- Section 2: Interactive Parameter Try-It -->
+        <section class="doc-section" id="sec-parameters">
+          <h2>Request Parameters</h2>
+          <p>
+            Toggle optional request flags below to preview the exact JSON payload and response envelope before deploying to CI.
+          </p>
+
+          <div class="param-list">
+            <div class="param-row">
+              <div class="param-info">
+                <div class="param-head">
+                  <span class="param-name">manifest_id</span>
+                  <span class="param-type">string</span>
+                  <span class="param-badge badge-req">required</span>
+                </div>
+                <p class="param-desc">Immutable identifier of the published token bundle to compile.</p>
+              </div>
+              <span class="mono" style="font-size:12px; color:var(--tf-muted);">man_2026_core</span>
+            </div>
+
+            <div class="param-row">
+              <div class="param-info">
+                <div class="param-head">
+                  <span class="param-name">include_trace</span>
+                  <span class="param-type">boolean</span>
+                  <span class="param-badge badge-opt">optional</span>
+                </div>
+                <p class="param-desc">Attach contrast verification ratios and resolution timings to the response metadata.</p>
+              </div>
+              <button type="button" class="toggle-btn" data-param="include_trace" aria-pressed="true">true</button>
+            </div>
+
+            <div class="param-row">
+              <div class="param-info">
+                <div class="param-head">
+                  <span class="param-name">strict_schema</span>
+                  <span class="param-type">boolean</span>
+                  <span class="param-badge badge-opt">optional</span>
+                </div>
+                <p class="param-desc">Reject compilation with HTTP 422 if any foreground-background pair falls below 4.5:1 AA.</p>
+              </div>
+              <button type="button" class="toggle-btn" data-param="strict_schema" aria-pressed="true">true</button>
+            </div>
+
+            <div class="param-row">
+              <div class="param-info">
+                <div class="param-head">
+                  <span class="param-name">emit_inverted</span>
+                  <span class="param-type">boolean</span>
+                  <span class="param-badge badge-opt">optional</span>
+                </div>
+                <p class="param-desc">Emit paired light and dark custom property blocks for automatic polarity switching.</p>
+              </div>
+              <button type="button" class="toggle-btn" data-param="emit_inverted" aria-pressed="false">false</button>
+            </div>
+          </div>
+
+          <div class="try-preview">
+            <div class="try-bar">
+              <span>Live Payload Preview</span>
+              <span class="status-ok" id="try-status">200 OK | 42ms</span>
+            </div>
+            <pre class="code-body" id="payload-preview"></pre>
+          </div>
+        </section>
+
+        <!-- Section 3: Callout Accordions -->
+        <section class="doc-section" id="sec-guarantees">
+          <h2>Operational Guarantees</h2>
+          <p>
+            Expand any specification note below to review rate limits, replay behavior, and cryptographic verification headers.
+          </p>
+
+          <div class="accordion-stack">
+            <div class="callout-item">
+              <button type="button" class="callout-trigger" aria-expanded="true" aria-controls="acc-1">
+                <span>Idempotency and Deterministic Caching</span>
+                <span class="mono" aria-hidden="true">-</span>
+              </button>
+              <div class="callout-body" id="acc-1">
+                Passing an identical <code class="inline-code">manifest_id</code> and parameter set returns byte-identical SHA-256 output. Supply <code class="inline-code">Idempotency-Key</code> on write retries within 24 hours.
+              </div>
+            </div>
+
+            <div class="callout-item is-info">
+              <button type="button" class="callout-trigger" aria-expanded="false" aria-controls="acc-2">
+                <span>Rate Limit Headers &amp; Burst Quotas</span>
+                <span class="mono" aria-hidden="true">+</span>
+              </button>
+              <div class="callout-body" id="acc-2" hidden>
+                Standard project keys permit 240 compile requests per minute. Inspect <code class="inline-code">X-RateLimit-Remaining</code> and <code class="inline-code">Retry-After</code> headers before queuing batch exports.
+              </div>
+            </div>
+
+            <div class="callout-item is-warn">
+              <button type="button" class="callout-trigger" aria-expanded="false" aria-controls="acc-3">
+                <span>Webhook Signature Verification</span>
+                <span class="mono" aria-hidden="true">+</span>
+              </button>
+              <div class="callout-body" id="acc-3" hidden>
+                Every release webhook carries an HMAC-SHA256 digest in <code class="inline-code">X-Codex-Signature</code>. Reject payloads whose timestamp skew exceeds 300 seconds to prevent replay attacks.
+              </div>
+            </div>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <!-- Right On-This-Page Rail -->
+    <aside class="toc-rail" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a href="#sec-quickstart" class="toc-link is-active" data-toc="sec-quickstart">Quickstart Specimen</a></li>
+        <li><a href="#sec-parameters" class="toc-link" data-toc="sec-parameters">Request Parameters</a></li>
+        <li><a href="#sec-guarantees" class="toc-link" data-toc="sec-guarantees">Operational Guarantees</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <script>
+    const DOC_PAGES = [
+      {
+        id: 'compile-artifacts',
+        group: 'Core API',
+        title: 'Compile Design Artifacts',
+        shortTitle: 'Compile Artifacts',
+        method: 'POST',
+        endpoint: '/v2/artifacts/compile',
+        lead: 'Compile a versioned token manifest into deterministic CSS variables, Tailwind configuration, or agent rule specifications via a single idempotent endpoint.',
+        keywords: 'compile tokens css tailwind artifacts build api',
+        snippets: {
+          ts: `import { CodexClient } from "@codex/sdk";
+
+const codex = new CodexClient({ token: process.env.CODEX_TOKEN });
+
+const result = await codex.artifacts.compile({
+  manifestId: "man_2026_core",
+  format: "css-vars",
+  strictSchema: true,
+});
+
+console.log(result.sha256, result.files.length);`,
+          curl: `curl -X POST https://api.codexdocs.dev/v2/artifacts/compile \\
+  -H "Authorization: Bearer $CODEX_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "manifest_id": "man_2026_core",
+    "format": "css-vars",
+    "strict_schema": true
+  }'`,
+          cli: `codex compile --manifest man_2026_core \\
+  --format css-vars \\
+  --strict-schema \\
+  --out ./styles/tokens.css`
+        }
+      },
+      {
+        id: 'token-schemas',
+        group: 'Getting Started',
+        title: 'Token Manifest Schema',
+        shortTitle: 'Token Schemas',
+        method: 'GET',
+        endpoint: '/v2/manifests/:id',
+        lead: 'Inspect W3C Design Token JSON bundles, verify polarity pairings, and validate WCAG AA contrast ratios prior to release.',
+        keywords: 'schema json dtcg tokens polarity contrast getting started',
+        snippets: {
+          ts: `import { CodexClient } from "@codex/sdk";
+
+const codex = new CodexClient({ token: process.env.CODEX_TOKEN });
+const manifest = await codex.manifests.get("man_2026_core");
+
+console.log(manifest.version, manifest.contrastAudit.minRatio);`,
+          curl: `curl https://api.codexdocs.dev/v2/manifests/man_2026_core \\
+  -H "Authorization: Bearer $CODEX_TOKEN"`,
+          cli: `codex inspect man_2026_core --verify-contrast`
+        }
+      },
+      {
+        id: 'webhooks',
+        group: 'Security & Limits',
+        title: 'Signed Release Webhooks',
+        shortTitle: 'Webhooks & Signing',
+        method: 'POST',
+        endpoint: '/v2/webhooks/verify',
+        lead: 'Subscribe CI pipelines to immutable design system releases and verify HMAC-SHA256 signatures before running automated token syncs.',
+        keywords: 'webhooks hmac security signature limits events',
+        snippets: {
+          ts: `import { verifyCodexSignature } from "@codex/sdk/webhooks";
+
+export async function handleRelease(req: Request) {
+  const rawBody = await req.text();
+  const sig = req.headers.get("x-codex-signature") ?? "";
+  verifyCodexSignature(rawBody, sig, process.env.WEBHOOK_SECRET!);
+  return new Response("verified", { status: 200 });
+}`,
+          curl: `curl -X POST https://api.codexdocs.dev/v2/webhooks/verify \\
+  -H "Authorization: Bearer $CODEX_TOKEN" \\
+  -H "X-Codex-Signature: t=1797689200,v1=9f4a8e2c..."`,
+          cli: `codex webhooks listen --forward http://localhost:3000/api/hooks`
+        }
+      },
+      {
+        id: 'cli-install',
+        group: 'Getting Started',
+        title: 'CLI & Zero-Config Sync',
+        shortTitle: 'CLI Quickstart',
+        method: 'CLI',
+        endpoint: 'codex sync --watch',
+        lead: 'Install the lightweight CLI binary to pull compiled CSS variables and agent guidelines directly into any repository.',
+        keywords: 'cli install sync quickstart setup getting started',
+        snippets: {
+          ts: `// Add codex sync to package.json scripts
+export const codexConfig = {
+  manifest: "man_2026_core",
+  outDir: "./src/styles",
+  strictContrast: true,
+};`,
+          curl: `curl -fsSL https://codexdocs.dev/install.sh | sh`,
+          cli: `codex init --manifest man_2026_core
+codex sync --out ./src/styles/tokens.css`
+        }
+      },
+      {
+        id: 'rate-limits',
+        group: 'Security & Limits',
+        title: 'Quotas & Rate Limits',
+        shortTitle: 'Rate Limits',
+        method: 'GET',
+        endpoint: '/v2/limits/current',
+        lead: 'Understand per-minute compile allowances, burst windows, and deterministic edge caching headers for high-volume CI workflows.',
+        keywords: 'rate limits quota headers cache security 429',
+        snippets: {
+          ts: `const limits = await codex.limits.current();
+console.log(limits.remaining, limits.resetAtIso);`,
+          curl: `curl -I https://api.codexdocs.dev/v2/limits/current \\
+  -H "Authorization: Bearer $CODEX_TOKEN"`,
+          cli: `codex limits --json`
+        }
+      }
+    ];
+
+    let activeDocId = 'compile-artifacts';
+    let activeLang = 'ts';
+    let searchQuery = '';
+    const paramsState = {
+      include_trace: true,
+      strict_schema: true,
+      emit_inverted: false
+    };
+
+    const liveRegion = document.getElementById('live-region');
+    function announce(msg) {
+      liveRegion.textContent = '';
+      requestAnimationFrame(() => { liveRegion.textContent = msg; });
+    }
+
+    function parseHex(hex) {
+      const clean = (hex || '').trim().replace('#', '');
+      if (clean.length === 3) {
+        return [parseInt(clean[0]+clean[0], 16), parseInt(clean[1]+clean[1], 16), parseInt(clean[2]+clean[2], 16)];
+      }
+      if (clean.length === 6) {
+        return [parseInt(clean.slice(0,2), 16), parseInt(clean.slice(2,4), 16), parseInt(clean.slice(4,6), 16)];
+      }
+      return [248, 247, 244];
+    }
+
+    function applyPolarityColors(bgHex) {
+      const [r, g, b] = parseHex(bgHex);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const isDark = lum < 0.45;
+      const root = document.documentElement;
+      if (isDark) {
+        root.style.setProperty('--tf-hover', 'rgba(238, 242, 244, 0.06)');
+        root.style.setProperty('--tf-accent-soft', 'rgba(79, 209, 204, 0.14)');
+        root.style.setProperty('--tf-code-bg', '#12171a');
+        root.style.setProperty('--tf-info', '#7cc4fa');
+        root.style.setProperty('--tf-info-bg', 'rgba(124, 196, 250, 0.14)');
+        root.style.setProperty('--tf-success', '#4ade80');
+        root.style.setProperty('--tf-success-bg', 'rgba(74, 222, 128, 0.14)');
+        root.style.setProperty('--tf-warning', '#fbbf24');
+        root.style.setProperty('--tf-warning-bg', 'rgba(251, 191, 36, 0.14)');
+        root.style.setProperty('--tf-scrim', 'rgba(0, 0, 0, 0.72)');
+      } else {
+        root.style.setProperty('--tf-hover', 'rgba(20, 24, 27, 0.045)');
+        root.style.setProperty('--tf-accent-soft', '#e6f3f2');
+        root.style.setProperty('--tf-code-bg', '#f3f2ee');
+        root.style.setProperty('--tf-info', '#1b4f8a');
+        root.style.setProperty('--tf-info-bg', '#ecf3fb');
+        root.style.setProperty('--tf-success', '#166534');
+        root.style.setProperty('--tf-success-bg', '#eaf6ee');
+        root.style.setProperty('--tf-warning', '#8a4b08');
+        root.style.setProperty('--tf-warning-bg', '#fdf4e7');
+        root.style.setProperty('--tf-scrim', 'rgba(15, 19, 21, 0.52)');
+      }
+    }
+
+    function copyTextWithFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => execCommandCopy(text));
+      }
+      return Promise.resolve(execCommandCopy(text));
+    }
+
+    function execCommandCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+
+    function getActiveDoc() {
+      return DOC_PAGES.find((d) => d.id === activeDocId) || DOC_PAGES[0];
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById('sidebar-tree');
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = DOC_PAGES.filter((d) =>
+        !q ||
+        d.title.toLowerCase().includes(q) ||
+        d.shortTitle.toLowerCase().includes(q) ||
+        d.group.toLowerCase().includes(q) ||
+        d.keywords.includes(q)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="sidebar-empty">
+            <span>No reference pages match "${searchQuery.replace(/</g, '&lt;')}".</span>
+            <button type="button" class="btn-clear" id="clear-search-btn">Clear filter</button>
+          </div>
+        `;
+        document.getElementById('clear-search-btn').addEventListener('click', () => {
+          searchQuery = '';
+          document.getElementById('doc-search').value = '';
+          renderSidebar();
+          document.getElementById('doc-search').focus();
+        });
+        return;
+      }
+
+      const groups = ['Getting Started', 'Core API', 'Security & Limits'];
+      container.innerHTML = groups.map((g) => {
+        const items = filtered.filter((d) => d.group === g);
+        if (items.length === 0) return '';
+        return `
+          <div class="nav-group">
+            <div class="nav-group-title">${g}</div>
+            ${items.map((item) => `
+              <button type="button" class="nav-link ${item.id === activeDocId ? 'is-active' : ''}" data-doc-id="${item.id}" ${item.id === activeDocId ? 'aria-current="page"' : ''}>
+                <span>${item.shortTitle}</span>
+                <span class="method-tag">${item.method}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActiveDoc() {
+      const doc = getActiveDoc();
+      document.getElementById('crumb-group').textContent = doc.group;
+      document.getElementById('crumb-page').textContent = doc.shortTitle;
+      document.getElementById('doc-title').textContent = doc.title;
+      document.getElementById('doc-lead').textContent = doc.lead;
+      document.getElementById('doc-verb').textContent = doc.method;
+      document.getElementById('doc-endpoint').textContent = doc.endpoint;
+      document.getElementById('code-output').textContent = doc.snippets[activeLang] || doc.snippets.ts;
+    }
+
+    function renderPayloadPreview() {
+      const payload = {
+        manifest_id: 'man_2026_core',
+        include_trace: paramsState.include_trace,
+        strict_schema: paramsState.strict_schema,
+        emit_inverted: paramsState.emit_inverted
+      };
+      const responseMeta = {
+        status: 'compiled',
+        wcag_aa: paramsState.strict_schema ? 'verified (min 6.31:1)' : 'skipped',
+        polarity_blocks: paramsState.emit_inverted ? ['light', 'dark'] : ['light'],
+        ...(paramsState.include_trace ? { trace_id: 'tr_94f81a2e', duration_ms: 42 } : {})
+      };
+      document.getElementById('payload-preview').textContent =
+        '// Request\n' + JSON.stringify(payload, null, 2) +
+        '\n\n// Simulated Response\n' + JSON.stringify(responseMeta, null, 2);
+      document.getElementById('try-status').textContent =
+        paramsState.include_trace ? '200 OK | 42ms | trace on' : '200 OK | 38ms';
+    }
+
+    // Sidebar click
+    document.getElementById('sidebar-tree').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-doc-id]');
+      if (!btn) return;
+      activeDocId = btn.dataset.docId;
+      renderSidebar();
+      renderActiveDoc();
+      closeDrawer();
+      announce('Opened ' + getActiveDoc().title);
+    });
+
+    // Live doc search
+    const searchInput = document.getElementById('doc-search');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderSidebar();
+    });
+
+    // Code language tabs
+    document.querySelectorAll('.code-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeLang = tab.dataset.lang;
+        document.querySelectorAll('.code-tab').forEach((t) => {
+          t.setAttribute('aria-selected', String(t === tab));
+        });
+        renderActiveDoc();
+        announce('Switched code example to ' + tab.textContent);
+      });
+    });
+
+    // Copy code button with execCommand fallback
+    document.getElementById('copy-code-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const code = document.getElementById('code-output').textContent;
+      copyTextWithFallback(code).then(() => {
+        btn.textContent = 'Copied';
+        announce('Code snippet copied to clipboard');
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    });
+
+    // Parameter try-it toggles
+    document.querySelectorAll('.toggle-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.param;
+        paramsState[key] = !paramsState[key];
+        btn.setAttribute('aria-pressed', String(paramsState[key]));
+        btn.textContent = String(paramsState[key]);
+        renderPayloadPreview();
+        announce(key + ' set to ' + paramsState[key]);
+      });
+    });
+
+    // Callout accordions
+    document.querySelectorAll('.callout-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        const panel = document.getElementById(btn.getAttribute('aria-controls'));
+        btn.setAttribute('aria-expanded', String(!expanded));
+        panel.hidden = expanded;
+        btn.querySelector('.mono').textContent = expanded ? '+' : '-';
+      });
+    });
+
+    // Right TOC active state
+    document.querySelectorAll('.toc-link').forEach((link) => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.toc-link').forEach((l) => l.classList.remove('is-active'));
+        link.classList.add('is-active');
+      });
+    });
+
+    // Mobile drawer
+    const sidebar = document.getElementById('docs-sidebar');
+    const backdrop = document.getElementById('drawer-backdrop');
+    const menuBtn = document.getElementById('mobile-nav-btn');
+
+    function openDrawer() {
+      sidebar.classList.add('is-open');
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+      backdrop.classList.add('is-open');
+      menuBtn.setAttribute('aria-expanded', 'true');
+      document.getElementById('close-drawer-btn').focus();
+    }
+
+    function closeDrawer() {
+      if (!sidebar.classList.contains('is-open')) return;
+      sidebar.classList.remove('is-open');
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+      backdrop.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.focus();
+    }
+
+    menuBtn.addEventListener('click', openDrawer);
+    document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === 'Escape') {
+        closeDrawer();
+      }
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Listeners
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+          applyPolarityColors(p.colors.bg);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
+        }
+      }
+
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        activeDocId = 'compile-artifacts';
+        activeLang = 'ts';
+        searchQuery = '';
+        searchInput.value = '';
+        paramsState.include_trace = true;
+        paramsState.strict_schema = true;
+        paramsState.emit_inverted = false;
+        document.querySelectorAll('.code-tab').forEach((t) => {
+          t.setAttribute('aria-selected', String(t.dataset.lang === 'ts'));
+        });
+        document.querySelectorAll('.toggle-btn').forEach((b) => {
+          const val = paramsState[b.dataset.param];
+          b.setAttribute('aria-pressed', String(val));
+          b.textContent = String(val);
+        });
+        closeDrawer();
+        renderSidebar();
+        renderActiveDoc();
+        renderPayloadPreview();
+      }
+    });
+
+    const initialBg = getComputedStyle(document.documentElement).getPropertyValue('--tf-bg').trim() || '#f8f7f4';
+    applyPolarityColors(initialBg);
+    renderSidebar();
+    renderActiveDoc();
+    renderPayloadPreview();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "slug": "loom-copilot",
+  "title": "Loom Copilot",
+  "tagline": {
+    "en": "Warm graphite engineering copilot workspace with structured thread history, grounded tool traces, and toggleable context diff inspector.",
+    "id": "Ruang kerja copilot gelap bernuansa grafit hangat dengan daftar utas rekayasa, jejak eksekusi alat, dan inspektor diff kontekstual."
+  },
+  "niche": {
+    "en": "AI Engineering Chat & Copilot Workspace",
+    "id": "Chat Rekayasa AI & Ruang Kerja Copilot"
+  },
+  "category": "dashboard",
+  "vibe": "Focused Dark Workspace",
+  "themeMode": "dark",
+  "publishedAt": "2026-12-19",
+  "tags": ["ai-chat", "copilot", "developer-tools", "workspace", "dark-mode"],
+  "featured": true,
+  "dials": {
+    "energy": 2,
+    "rhythm": 2,
+    "motion": 2
+  }
+}

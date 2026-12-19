@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veil Auth | Identity &amp; Account Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #f5f4f0;
+      --tf-surface: #ffffff;
+      --tf-ink: #171b24;
+      --tf-muted: #555d6e;
+      --tf-accent: #2f4187;
+      --tf-accent-ink: #ffffff;
+      --tf-border: #dcdad2;
+      --tf-radius: 8px;
+      --tf-font-display: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --tf-font-body: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --tf-font-mono: 'Source Code Pro', monospace;
+
+      --tf-hover: rgba(23, 27, 36, 0.045);
+      --tf-accent-soft: #ebeef9;
+      --tf-success: #166534;
+      --tf-success-bg: #eaf6ee;
+      --tf-warning: #8a4b08;
+      --tf-warning-bg: #fcf3e6;
+      --tf-danger: #9e1c24;
+      --tf-danger-bg: #fcecee;
+      --tf-code-bg: #f0efe9;
+      --tf-scrim: rgba(17, 19, 25, 0.5);
+      --tf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 160ms var(--tf-ease), color 160ms var(--tf-ease);
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button, a[href] { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--tf-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--tf-surface);
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px clamp(16px, 4vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--tf-font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--tf-ink);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-tab {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: calc(var(--tf-radius) - 3px);
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background-color 140ms var(--tf-ease), color 140ms var(--tf-ease), border-color 140ms var(--tf-ease);
+    }
+    .view-tab:hover { color: var(--tf-ink); }
+    .view-tab[aria-selected="true"] {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border-color: var(--tf-border);
+    }
+
+    .topbar-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .posture-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--tf-success-bg);
+      color: var(--tf-success);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .posture-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    /* Main Container */
+    main.page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(24px, 4vw, 44px) clamp(16px, 4vw, 32px) 64px;
+    }
+
+    .view-panel[hidden] { display: none; }
+
+    /* Auth View Split Layout */
+    .auth-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+      gap: clamp(24px, 4vw, 48px);
+      align-items: start;
+      justify-content: center;
+    }
+
+    .card {
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+    }
+    .card-pad { padding: 24px; }
+
+    .eyebrow {
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tf-muted);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-family: var(--tf-font-display);
+      font-size: clamp(1.45rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      color: var(--tf-ink);
+    }
+    .lead {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--tf-muted);
+    }
+
+    /* Method Switcher inside Auth Card */
+    .method-tabs {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 1px);
+      padding: 3px;
+      gap: 3px;
+    }
+    .method-tab {
+      min-height: 40px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: calc(var(--tf-radius) - 3px);
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 140ms var(--tf-ease), color 140ms var(--tf-ease);
+    }
+    .method-tab:hover { color: var(--tf-ink); }
+    .method-tab[aria-selected="true"] {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border-color: var(--tf-border);
+    }
+
+    .auth-form {
+      margin-top: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .field { display: grid; gap: 6px; }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--tf-ink);
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 2px);
+      font-size: 14.5px;
+      color: var(--tf-ink);
+      transition: border-color 140ms var(--tf-ease);
+    }
+    input.has-toggle { padding-right: 72px; }
+    input[aria-invalid="true"] {
+      border-color: var(--tf-danger);
+    }
+    input::placeholder { color: var(--tf-muted); opacity: 0.78; }
+
+    .toggle-vis-btn {
+      position: absolute;
+      right: 4px;
+      min-height: 36px;
+      padding: 0 10px;
+      border: none;
+      border-radius: calc(var(--tf-radius) - 4px);
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .toggle-vis-btn:hover { background: var(--tf-hover); color: var(--tf-ink); }
+
+    .field-error {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--tf-danger);
+      min-height: 0;
+    }
+    .field-error:empty { display: none; }
+    .field-hint {
+      font-size: 12.5px;
+      color: var(--tf-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background-color 140ms var(--tf-ease), border-color 140ms var(--tf-ease), filter 140ms var(--tf-ease);
+    }
+    .btn-primary {
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+    }
+    .btn-primary:hover { filter: brightness(0.92); }
+    .btn-secondary {
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      border-color: var(--tf-border);
+    }
+    .btn-secondary:hover { background: var(--tf-hover); }
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--tf-danger);
+      border-color: var(--tf-border);
+    }
+    .btn-danger-outline:hover {
+      background: var(--tf-danger-bg);
+      border-color: var(--tf-danger);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+    .btn-block { width: 100%; }
+
+    .notice-box {
+      padding: 12px 14px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      font-size: 13.5px;
+      color: var(--tf-ink);
+      display: grid;
+      gap: 4px;
+    }
+    .notice-box.is-success {
+      background: var(--tf-success-bg);
+      border-color: transparent;
+      color: var(--tf-success);
+    }
+    .notice-box.is-warning {
+      background: var(--tf-warning-bg);
+      border-color: transparent;
+      color: var(--tf-warning);
+    }
+    .notice-box[hidden] { display: none; }
+
+    .passkey-callout {
+      padding: 14px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .passkey-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .passkey-callout strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+    .passkey-callout p {
+      font-size: 13px;
+      color: var(--tf-muted);
+    }
+
+    /* Right Auth Context Panel */
+    .trust-panel {
+      display: grid;
+      gap: 16px;
+    }
+    .trust-header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .trust-header h2 {
+      font-family: var(--tf-font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .trust-header p {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--tf-muted);
+    }
+
+    .checklist {
+      list-style: none;
+      display: grid;
+      gap: 0;
+    }
+    .checklist li {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--tf-border);
+    }
+    .checklist li:last-child { border-bottom: none; padding-bottom: 0; }
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--tf-bg);
+      border: 1px solid var(--tf-border);
+      color: var(--tf-muted);
+    }
+    .step-badge.done {
+      background: var(--tf-success-bg);
+      border-color: transparent;
+      color: var(--tf-success);
+    }
+    .check-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--tf-ink);
+    }
+    .check-desc {
+      font-size: 13px;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-success { background: var(--tf-success-bg); color: var(--tf-success); }
+    .pill-warning { background: var(--tf-warning-bg); color: var(--tf-warning); }
+    .pill-danger { background: var(--tf-danger-bg); color: var(--tf-danger); }
+    .pill-accent { background: var(--tf-accent-soft); color: var(--tf-accent); }
+    .pill-neutral { background: var(--tf-bg); color: var(--tf-muted); border: 1px solid var(--tf-border); }
+
+    /* Account Security View */
+    .security-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--tf-border);
+      margin-bottom: 24px;
+    }
+
+    .security-layout {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .settings-nav {
+      display: grid;
+      gap: 4px;
+    }
+    .settings-nav-btn {
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .settings-nav-btn:hover { background: var(--tf-hover); color: var(--tf-ink); }
+    .settings-nav-btn.is-active {
+      background: var(--tf-surface);
+      border-color: var(--tf-border);
+      color: var(--tf-ink);
+      font-weight: 600;
+    }
+
+    .security-stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .section-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .section-head p {
+      font-size: 13px;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    .row-list { display: grid; }
+    .row-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .row-item:last-child { border-bottom: none; }
+    .row-main { display: grid; gap: 4px; min-width: 0; }
+    .row-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--tf-ink);
+    }
+    .row-meta {
+      font-size: 12.5px;
+      color: var(--tf-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .row-item.is-revoked {
+      background: var(--tf-bg);
+    }
+    .row-item.is-revoked .row-title {
+      color: var(--tf-muted);
+      text-decoration: line-through;
+    }
+
+    /* Recovery Codes Grid */
+    .codes-body {
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .codes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .code-cell {
+      padding: 10px 12px;
+      background: var(--tf-code-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 2px);
+      font-family: var(--tf-font-mono);
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .code-idx {
+      font-size: 11px;
+      color: var(--tf-muted);
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--tf-scrim);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-dialog {
+      width: 100%;
+      max-width: 460px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 {
+      font-family: var(--tf-font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+    .icon-close {
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: transparent;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-close:hover { background: var(--tf-hover); color: var(--tf-ink); }
+    .modal-body {
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tf-muted);
+    }
+    .step-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--tf-border);
+      overflow: hidden;
+    }
+    .step-bar-fill {
+      height: 100%;
+      background: var(--tf-accent);
+      width: 50%;
+      transition: width 160ms var(--tf-ease);
+    }
+    .secret-box {
+      padding: 12px 14px;
+      background: var(--tf-code-bg);
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 2px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .secret-key {
+      font-family: var(--tf-font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--tf-ink);
+      word-break: break-all;
+    }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .auth-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+      .security-layout { grid-template-columns: 1fr; }
+      .settings-nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .settings-nav-btn { justify-content: center; text-align: center; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-meta { display: none; }
+      .view-switcher { width: 100%; }
+      .view-tab { flex: 1; min-height: 44px; }
+      .method-tab, .btn-sm, .settings-nav-btn, .icon-close, .toggle-vis-btn { min-height: 44px; }
+      .codes-grid { grid-template-columns: 1fr; }
+      .card-pad { padding: 18px; }
+      .row-item { padding: 14px 16px; }
+      .section-head { padding: 16px; }
+      .settings-nav { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#main-content" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <span data-tf-brand>Veil Auth</span>
+      </a>
+
+      <nav aria-label="Workspace view">
+        <div class="view-switcher" role="tablist" aria-label="Switch between Sign-In and Account Security">
+          <button type="button" class="view-tab" role="tab" id="tab-auth" aria-selected="true" aria-controls="panel-auth" data-view="auth">Sign-In &amp; Passkey</button>
+          <button type="button" class="view-tab" role="tab" id="tab-security" aria-selected="false" aria-controls="panel-security" data-view="security">Account Security</button>
+        </div>
+      </nav>
+
+      <div class="topbar-meta">
+        <span class="posture-chip" id="topbar-posture">
+          <span class="posture-dot" aria-hidden="true"></span>
+          <span id="topbar-posture-text">Passkey Ready</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" id="main-content">
+    <div class="sr-only" aria-live="polite" id="live-status"></div>
+
+    <!-- VIEW 1: Auth & Onboarding -->
+    <section id="panel-auth" class="view-panel" role="tabpanel" aria-labelledby="tab-auth">
+      <div class="auth-grid">
+        <div class="card card-pad">
+          <p class="eyebrow">Workspace Access</p>
+          <h1>Sign in to <span data-tf-brand>Veil Auth</span></h1>
+          <p class="lead">Choose a hardware passkey, one-time magic link, or account password.</p>
+
+          <div class="method-tabs" role="tablist" aria-label="Authentication method">
+            <button type="button" class="method-tab" role="tab" id="m-passkey" aria-selected="true" data-method="passkey">Passkey</button>
+            <button type="button" class="method-tab" role="tab" id="m-magic" aria-selected="false" data-method="magic">Magic Link</button>
+            <button type="button" class="method-tab" role="tab" id="m-password" aria-selected="false" data-method="password">Password</button>
+          </div>
+
+          <form class="auth-form" id="auth-form" novalidate>
+            <div class="field">
+              <label for="auth-email">Work email</label>
+              <input
+                type="email"
+                id="auth-email"
+                name="email"
+                autocomplete="username webauthn"
+                placeholder="name@company.com"
+                value="nina.patel@northstar.io"
+                aria-describedby="auth-email-err"
+              />
+              <p class="field-error" id="auth-email-err" role="alert"></p>
+            </div>
+
+            <div id="passkey-block" class="passkey-callout">
+              <span class="passkey-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="8" cy="15" r="4" />
+                  <path d="M10.85 12.15 19 4" />
+                  <path d="m18 5 2 2" />
+                  <path d="m15 8 2 2" />
+                </svg>
+              </span>
+              <div>
+                <strong>Phishing-resistant device sign-in</strong>
+                <p>Verify with Touch ID, Windows Hello, or a FIDO2 hardware key bound to your account.</p>
+              </div>
+            </div>
+
+            <div id="magic-block" class="field-hint" hidden>
+              We send a single-use sign-in link valid for 10 minutes. No password required.
+            </div>
+
+            <div id="password-block" class="field" hidden>
+              <div class="field-label-row">
+                <label for="auth-password">Password</label>
+                <span class="field-hint">Min 10 characters</span>
+              </div>
+              <div class="input-wrap">
+                <input
+                  type="password"
+                  id="auth-password"
+                  name="password"
+                  class="has-toggle"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  aria-describedby="auth-password-err"
+                />
+                <button type="button" class="toggle-vis-btn" id="toggle-pw-btn" aria-pressed="false">Show</button>
+              </div>
+              <p class="field-error" id="auth-password-err" role="alert"></p>
+            </div>
+
+            <div id="auth-feedback" class="notice-box" hidden role="status"></div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="auth-submit-btn">Continue with Passkey</button>
+            <button type="button" class="btn btn-secondary btn-block" id="jump-security-btn">Inspect Account Security &amp; Sessions</button>
+          </form>
+        </div>
+
+        <aside class="card card-pad trust-panel" aria-label="Account security posture">
+          <div class="trust-header">
+            <p class="eyebrow">Onboarding Checklist</p>
+            <h2>Verified Identity Posture</h2>
+            <p>Every workspace member completes three clear security controls before accessing production keys.</p>
+          </div>
+
+          <ul class="checklist">
+            <li>
+              <span class="step-badge done" aria-hidden="true">1</span>
+              <div>
+                <p class="check-title">Primary Passkey Enrolled</p>
+                <p class="check-desc">MacBook Pro Touch ID synced via platform authenticator.</p>
+              </div>
+              <span class="status-pill pill-success">Active</span>
+            </li>
+            <li>
+              <span class="step-badge" id="step-2fa-badge" aria-hidden="true">2</span>
+              <div>
+                <p class="check-title">Authenticator App (TOTP)</p>
+                <p class="check-desc">Secondary time-based code for high-privilege approvals.</p>
+              </div>
+              <span class="status-pill pill-warning" id="step-2fa-pill">Pending</span>
+            </li>
+            <li>
+              <span class="step-badge done" aria-hidden="true">3</span>
+              <div>
+                <p class="check-title">Single-Use Recovery Codes</p>
+                <p class="check-desc">6 offline codes stored outside your primary device.</p>
+              </div>
+              <span class="status-pill pill-accent">6 Stored</span>
+            </li>
+          </ul>
+
+          <div class="notice-box">
+            <strong>Audit fingerprint</strong>
+            <span class="mono" style="font-size:12.5px; color:var(--tf-muted);">TLS 1.3 | WebAuthn ES256 | Session ID: sess_01J9VEIL48K</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Account Security & Active Sessions -->
+    <section id="panel-security" class="view-panel" role="tabpanel" aria-labelledby="tab-security" hidden>
+      <div class="security-header">
+        <div>
+          <p class="eyebrow">Account Settings</p>
+          <h2 style="font-family:var(--tf-font-display); font-size:clamp(1.35rem, 2.2vw, 1.65rem); font-weight:700; letter-spacing:-0.02em;">Security &amp; Active Sessions</h2>
+          <p class="lead">Manage two-factor enrollment, active signed-in devices, and offline recovery codes.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="open-2fa-btn">Configure 2FA</button>
+      </div>
+
+      <div class="security-layout">
+        <nav class="settings-nav" aria-label="Security sections">
+          <button type="button" class="settings-nav-btn is-active" data-sec-filter="all">
+            <span>All Controls</span>
+            <span class="mono" style="font-size:12px;">3</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-sec-filter="sessions">
+            <span>Active Sessions</span>
+            <span class="mono" style="font-size:12px;" id="active-session-count">3</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-sec-filter="recovery">
+            <span>Recovery Codes</span>
+            <span class="mono" style="font-size:12px;">6</span>
+          </button>
+        </nav>
+
+        <div class="security-stack">
+          <!-- Two-Factor Card -->
+          <div class="card" data-sec-group="auth">
+            <div class="section-head">
+              <div>
+                <h2>Two-Factor Authentication</h2>
+                <p>Require a 6-digit authenticator code for sensitive workspace changes.</p>
+              </div>
+              <span class="status-pill pill-warning" id="sec-2fa-status">Not Verified</span>
+            </div>
+            <div class="row-list">
+              <div class="row-item">
+                <div class="row-main">
+                  <div class="row-title-line">
+                    <span class="row-title">Authenticator App (TOTP)</span>
+                    <span class="status-pill pill-neutral mono">SHA-1 / 30s</span>
+                  </div>
+                  <div class="row-meta">
+                    <span>Compatible with 1Password, Authy, and Google Authenticator.</span>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="row-2fa-btn">Verify Setup</button>
+              </div>
+              <div class="row-item">
+                <div class="row-main">
+                  <div class="row-title-line">
+                    <span class="row-title">MacBook Pro Touch ID</span>
+                    <span class="status-pill pill-success">Primary Passkey</span>
+                  </div>
+                  <div class="row-meta">
+                    <span class="mono">Added Dec 04, 2026</span>
+                    <span class="mono">Last used 4m ago</span>
+                  </div>
+                </div>
+                <span class="mono" style="font-size:12px; color:var(--tf-muted);">FIDO2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Sessions Card -->
+          <div class="card" data-sec-group="sessions">
+            <div class="section-head">
+              <div>
+                <h2>Active Sessions</h2>
+                <p>Revoke any unrecognized browser or device immediately.</p>
+              </div>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="revoke-all-btn">Revoke Other Sessions</button>
+            </div>
+            <div class="row-list" id="sessions-list"></div>
+          </div>
+
+          <!-- Recovery Codes Card -->
+          <div class="card" data-sec-group="recovery">
+            <div class="section-head">
+              <div>
+                <h2>Offline Recovery Codes</h2>
+                <p>Each code works once if you lose access to your authenticator device.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="copy-codes-btn">Copy All Codes</button>
+            </div>
+            <div class="codes-body">
+              <div class="codes-grid" id="recovery-codes-grid"></div>
+              <p class="field-hint" id="copy-codes-feedback" aria-live="polite">Store these codes in a password manager or printed vault sheet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Two-Factor Verification Step Modal -->
+  <div class="modal-backdrop" id="twofa-backdrop" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="twofa-title" id="twofa-dialog">
+      <div class="modal-head">
+        <h2 id="twofa-title">Configure Authenticator App</h2>
+        <button type="button" class="icon-close" id="twofa-close-btn" aria-label="Close two-factor dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="step-indicator">
+          <span class="mono" id="twofa-step-label">STEP 1 OF 2</span>
+          <div class="step-bar"><div class="step-bar-fill" id="twofa-step-fill"></div></div>
+        </div>
+
+        <div id="twofa-step-1" style="display:grid; gap:12px;">
+          <p style="font-size:13.5px; color:var(--tf-muted);">Copy this setup key into your authenticator app, then continue to confirm your 6-digit code.</p>
+          <div class="secret-box">
+            <span class="secret-key" id="totp-secret-key">VEIL-7K2M-9P4Q-X8R3</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-secret-btn">Copy Key</button>
+          </div>
+          <p class="field-hint" id="copy-secret-status">Account: nina.patel@northstar.io | Issuer: Veil Auth</p>
+        </div>
+
+        <form id="twofa-step-2" style="display:none; gap:12px;" novalidate>
+          <div class="field">
+            <label for="twofa-code-input">6-digit verification code</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              id="twofa-code-input"
+              class="mono"
+              placeholder="482910"
+              aria-describedby="twofa-code-err"
+            />
+            <p class="field-error" id="twofa-code-err" role="alert"></p>
+            <p class="field-hint">Enter any 6 digits (for example 482910) to confirm enrollment in this preview.</p>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary btn-sm" id="twofa-back-btn">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="twofa-next-btn">Next: Verify Code</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_SESSIONS = [
+      { id: 'sess-1', device: 'MacBook Pro 14"', browser: 'Chrome 131 on macOS', location: 'Singapore', ip: '203.116.44.18', lastActive: 'Active now', current: true, revoked: false },
+      { id: 'sess-2', device: 'iPhone 16 Pro', browser: 'Safari Mobile on iOS 19', location: 'Singapore', ip: '203.116.44.91', lastActive: '22m ago', current: false, revoked: false },
+      { id: 'sess-3', device: 'ThinkPad X1 Carbon', browser: 'Firefox 134 on Linux', location: 'Frankfurt, DE', ip: '89.207.132.40', lastActive: '3h ago', current: false, revoked: false }
+    ];
+
+    const RECOVERY_CODES = [
+      'VL84-29KX', 'QP31-77MT',
+      'NR52-64DW', 'HM19-83CB',
+      'JT40-51ZF', 'KW96-12PY'
+    ];
+
+    let sessions = INITIAL_SESSIONS.map((s) => ({ ...s }));
+    let activeView = 'auth';
+    let activeMethod = 'passkey';
+    let twoFaEnabled = false;
+    let twoFaStep = 1;
+    let lastModalTrigger = null;
+
+    const liveStatus = document.getElementById('live-status');
+    function announce(text) {
+      liveStatus.textContent = '';
+      requestAnimationFrame(() => { liveStatus.textContent = text; });
+    }
+
+    function parseHex(hex) {
+      const clean = (hex || '').trim().replace('#', '');
+      if (clean.length === 3) {
+        return [parseInt(clean[0]+clean[0], 16), parseInt(clean[1]+clean[1], 16), parseInt(clean[2]+clean[2], 16)];
+      }
+      if (clean.length === 6) {
+        return [parseInt(clean.slice(0,2), 16), parseInt(clean.slice(2,4), 16), parseInt(clean.slice(4,6), 16)];
+      }
+      return [245, 244, 240];
+    }
+
+    function applyPolarityColors(bgHex) {
+      const [r, g, b] = parseHex(bgHex);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const isDark = lum < 0.45;
+      const root = document.documentElement;
+      if (isDark) {
+        root.style.setProperty('--tf-hover', 'rgba(240, 242, 246, 0.06)');
+        root.style.setProperty('--tf-accent-soft', 'rgba(140, 163, 250, 0.16)');
+        root.style.setProperty('--tf-success', '#4ade80');
+        root.style.setProperty('--tf-success-bg', 'rgba(74, 222, 128, 0.14)');
+        root.style.setProperty('--tf-warning', '#fbbf24');
+        root.style.setProperty('--tf-warning-bg', 'rgba(251, 191, 36, 0.14)');
+        root.style.setProperty('--tf-danger', '#f87171');
+        root.style.setProperty('--tf-danger-bg', 'rgba(248, 113, 113, 0.14)');
+        root.style.setProperty('--tf-code-bg', 'rgba(255, 255, 255, 0.04)');
+        root.style.setProperty('--tf-scrim', 'rgba(0, 0, 0, 0.72)');
+      } else {
+        root.style.setProperty('--tf-hover', 'rgba(23, 27, 36, 0.045)');
+        root.style.setProperty('--tf-accent-soft', '#ebeef9');
+        root.style.setProperty('--tf-success', '#166534');
+        root.style.setProperty('--tf-success-bg', '#eaf6ee');
+        root.style.setProperty('--tf-warning', '#8a4b08');
+        root.style.setProperty('--tf-warning-bg', '#fcf3e6');
+        root.style.setProperty('--tf-danger', '#9e1c24');
+        root.style.setProperty('--tf-danger-bg', '#fcecee');
+        root.style.setProperty('--tf-code-bg', '#f0efe9');
+        root.style.setProperty('--tf-scrim', 'rgba(17, 19, 25, 0.5)');
+      }
+    }
+
+    function copyTextWithFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => execCommandCopy(text));
+      }
+      return Promise.resolve(execCommandCopy(text));
+    }
+
+    function execCommandCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+
+    // Top View Switcher
+    function setView(view) {
+      activeView = view;
+      document.querySelectorAll('.view-tab').forEach((tab) => {
+        const active = tab.dataset.view === view;
+        tab.setAttribute('aria-selected', String(active));
+      });
+      document.getElementById('panel-auth').hidden = view !== 'auth';
+      document.getElementById('panel-security').hidden = view !== 'security';
+      announce(view === 'auth' ? 'Switched to Sign-In view' : 'Switched to Account Security view');
+    }
+
+    document.querySelectorAll('.view-tab').forEach((tab) => {
+      tab.addEventListener('click', () => setView(tab.dataset.view));
+    });
+    document.getElementById('jump-security-btn').addEventListener('click', () => setView('security'));
+
+    // Auth Method Switcher & Form Validation
+    const emailInput = document.getElementById('auth-email');
+    const emailErr = document.getElementById('auth-email-err');
+    const pwInput = document.getElementById('auth-password');
+    const pwErr = document.getElementById('auth-password-err');
+    const authFeedback = document.getElementById('auth-feedback');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+    function setMethod(method) {
+      activeMethod = method;
+      document.querySelectorAll('.method-tab').forEach((tab) => {
+        tab.setAttribute('aria-selected', String(tab.dataset.method === method));
+      });
+      document.getElementById('passkey-block').hidden = method !== 'passkey';
+      document.getElementById('magic-block').hidden = method !== 'magic';
+      document.getElementById('password-block').hidden = method !== 'password';
+      authSubmitBtn.textContent =
+        method === 'passkey' ? 'Continue with Passkey' :
+        method === 'magic' ? 'Send Sign-In Link' : 'Sign In with Password';
+      clearAuthErrors();
+      authFeedback.hidden = true;
+    }
+
+    function clearAuthErrors() {
+      emailInput.removeAttribute('aria-invalid');
+      emailErr.textContent = '';
+      pwInput.removeAttribute('aria-invalid');
+      pwErr.textContent = '';
+    }
+
+    document.querySelectorAll('.method-tab').forEach((tab) => {
+      tab.addEventListener('click', () => setMethod(tab.dataset.method));
+    });
+
+    document.getElementById('toggle-pw-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const isText = pwInput.type === 'text';
+      pwInput.type = isText ? 'password' : 'text';
+      btn.textContent = isText ? 'Show' : 'Hide';
+      btn.setAttribute('aria-pressed', String(!isText));
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearAuthErrors();
+      authFeedback.hidden = true;
+      authFeedback.className = 'notice-box';
+
+      const email = emailInput.value.trim();
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      let valid = true;
+
+      if (!email) {
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailErr.textContent = 'Enter your work email address to continue.';
+        valid = false;
+      } else if (!emailOk) {
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailErr.textContent = 'Enter a valid email address such as name@company.com.';
+        valid = false;
+      }
+
+      if (activeMethod === 'password') {
+        const pw = pwInput.value;
+        if (!pw) {
+          pwInput.setAttribute('aria-invalid', 'true');
+          pwErr.textContent = 'Enter your account password.';
+          valid = false;
+        } else if (pw.length < 10) {
+          pwInput.setAttribute('aria-invalid', 'true');
+          pwErr.textContent = 'Password must be at least 10 characters.';
+          valid = false;
+        }
+      }
+
+      if (!valid) {
+        const firstInvalid = document.querySelector('#auth-form [aria-invalid="true"]');
+        if (firstInvalid) firstInvalid.focus();
+        announce('Form validation failed. Review highlighted fields.');
+        return;
+      }
+
+      authFeedback.hidden = false;
+      authFeedback.classList.add('is-success');
+      if (activeMethod === 'passkey') {
+        authFeedback.innerHTML = '<strong>Passkey verified</strong><span>Platform authenticator confirmed for ' + email + '. Session token issued.</span>';
+      } else if (activeMethod === 'magic') {
+        authFeedback.innerHTML = '<strong>Sign-in link dispatched</strong><span>A 10-minute single-use link was sent to ' + email + '.</span>';
+      } else {
+        authFeedback.innerHTML = '<strong>Credentials accepted</strong><span>Signed in as ' + email + '. Open Account Security to review active sessions.</span>';
+      }
+      announce('Authentication flow succeeded');
+    });
+
+    // Security View: Sessions & Recovery Codes
+    function renderSessions() {
+      const list = document.getElementById('sessions-list');
+      const activeCount = sessions.filter((s) => !s.revoked).length;
+      document.getElementById('active-session-count').textContent = String(activeCount);
+
+      list.innerHTML = sessions.map((s) => {
+        const badge = s.current
+          ? '<span class="status-pill pill-success">Current Device</span>'
+          : s.revoked
+            ? '<span class="status-pill pill-danger">Revoked</span>'
+            : '<span class="status-pill pill-neutral">Signed In</span>';
+        const actionBtn = s.current
+          ? '<span class="mono" style="font-size:12px; color:var(--tf-muted);">Protected</span>'
+          : `<button type="button" class="btn ${s.revoked ? 'btn-secondary' : 'btn-danger-outline'} btn-sm" data-toggle-session="${s.id}">${s.revoked ? 'Restore' : 'Revoke'}</button>`;
+
+        return `
+          <div class="row-item ${s.revoked ? 'is-revoked' : ''}">
+            <div class="row-main">
+              <div class="row-title-line">
+                <span class="row-title">${s.device}</span>
+                ${badge}
+              </div>
+              <div class="row-meta">
+                <span>${s.browser}</span>
+                <span>${s.location}</span>
+                <span class="mono">${s.ip}</span>
+                <span class="mono">${s.lastActive}</span>
+              </div>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('sessions-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-toggle-session]');
+      if (!btn) return;
+      const item = sessions.find((s) => s.id === btn.dataset.toggleSession);
+      if (!item || item.current) return;
+      item.revoked = !item.revoked;
+      renderSessions();
+      announce(item.revoked ? `Revoked session on ${item.device}` : `Restored session on ${item.device}`);
+    });
+
+    document.getElementById('revoke-all-btn').addEventListener('click', () => {
+      sessions.forEach((s) => { if (!s.current) s.revoked = true; });
+      renderSessions();
+      announce('Revoked all non-current sessions');
+    });
+
+    function renderRecoveryCodes() {
+      const grid = document.getElementById('recovery-codes-grid');
+      grid.innerHTML = RECOVERY_CODES.map((code, idx) => `
+        <div class="code-cell">
+          <span class="code-idx">0${idx + 1}</span>
+          <span>${code}</span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('copy-codes-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      copyTextWithFallback(RECOVERY_CODES.join('\n')).then(() => {
+        btn.textContent = 'Copied 6 Codes';
+        document.getElementById('copy-codes-feedback').textContent = 'Recovery codes copied to clipboard. Store them in an offline vault.';
+        announce('Copied all 6 recovery codes');
+        setTimeout(() => { btn.textContent = 'Copy All Codes'; }, 2200);
+      });
+    });
+
+    document.querySelectorAll('.settings-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.secFilter;
+        document.querySelectorAll('.settings-nav-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        document.querySelectorAll('[data-sec-group]').forEach((card) => {
+          card.hidden = filter !== 'all' && card.dataset.secGroup !== filter;
+        });
+      });
+    });
+
+    // Two-Factor Step Modal
+    const modalBackdrop = document.getElementById('twofa-backdrop');
+    const stepLabel = document.getElementById('twofa-step-label');
+    const stepFill = document.getElementById('twofa-step-fill');
+    const step1El = document.getElementById('twofa-step-1');
+    const step2El = document.getElementById('twofa-step-2');
+    const backBtn = document.getElementById('twofa-back-btn');
+    const nextBtn = document.getElementById('twofa-next-btn');
+    const codeInput = document.getElementById('twofa-code-input');
+    const codeErr = document.getElementById('twofa-code-err');
+
+    function setTwoFaStep(step) {
+      twoFaStep = step;
+      stepLabel.textContent = step === 1 ? 'STEP 1 OF 2' : 'STEP 2 OF 2';
+      stepFill.style.width = step === 1 ? '50%' : '100%';
+      step1El.style.display = step === 1 ? 'grid' : 'none';
+      step2El.style.display = step === 2 ? 'grid' : 'none';
+      backBtn.textContent = step === 1 ? 'Cancel' : 'Back';
+      nextBtn.textContent = step === 1 ? 'Next: Verify Code' : 'Confirm 2FA';
+      codeErr.textContent = '';
+      codeInput.removeAttribute('aria-invalid');
+      if (step === 2) codeInput.focus();
+    }
+
+    function openTwoFaModal(triggerEl) {
+      lastModalTrigger = triggerEl || document.activeElement;
+      setTwoFaStep(1);
+      codeInput.value = '';
+      modalBackdrop.classList.add('is-open');
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+      document.getElementById('copy-secret-btn').focus();
+    }
+
+    function closeTwoFaModal() {
+      modalBackdrop.classList.remove('is-open');
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+      if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+        lastModalTrigger.focus();
+      }
+    }
+
+    function updateTwoFaBadges() {
+      const secPill = document.getElementById('sec-2fa-status');
+      const stepPill = document.getElementById('step-2fa-pill');
+      const stepBadge = document.getElementById('step-2fa-badge');
+      const topbarText = document.getElementById('topbar-posture-text');
+      const rowBtn = document.getElementById('row-2fa-btn');
+
+      if (twoFaEnabled) {
+        secPill.className = 'status-pill pill-success';
+        secPill.textContent = 'Verified';
+        stepPill.className = 'status-pill pill-success';
+        stepPill.textContent = 'Verified';
+        stepBadge.classList.add('done');
+        topbarText.textContent = 'Passkey + 2FA Active';
+        rowBtn.textContent = 'Rotate Key';
+      } else {
+        secPill.className = 'status-pill pill-warning';
+        secPill.textContent = 'Not Verified';
+        stepPill.className = 'status-pill pill-warning';
+        stepPill.textContent = 'Pending';
+        stepBadge.classList.remove('done');
+        topbarText.textContent = 'Passkey Ready';
+        rowBtn.textContent = 'Verify Setup';
+      }
+    }
+
+    document.getElementById('open-2fa-btn').addEventListener('click', (e) => openTwoFaModal(e.currentTarget));
+    document.getElementById('row-2fa-btn').addEventListener('click', (e) => openTwoFaModal(e.currentTarget));
+    document.getElementById('twofa-close-btn').addEventListener('click', closeTwoFaModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeTwoFaModal();
+    });
+
+    document.getElementById('copy-secret-btn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const secret = document.getElementById('totp-secret-key').textContent.trim();
+      copyTextWithFallback(secret).then(() => {
+        btn.textContent = 'Copied';
+        document.getElementById('copy-secret-status').textContent = 'Setup key copied to clipboard.';
+        setTimeout(() => { btn.textContent = 'Copy Key'; }, 2000);
+      });
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (twoFaStep === 2) setTwoFaStep(1);
+      else closeTwoFaModal();
+    });
+
+    function verifyTwoFaCode() {
+      const val = codeInput.value.trim();
+      if (!/^\d{6}$/.test(val)) {
+        codeInput.setAttribute('aria-invalid', 'true');
+        codeErr.textContent = 'Enter a 6-digit numeric code from your authenticator app.';
+        codeInput.focus();
+        return;
+      }
+      twoFaEnabled = true;
+      updateTwoFaBadges();
+      closeTwoFaModal();
+      announce('Two-factor authentication verified and enabled');
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (twoFaStep === 1) setTwoFaStep(2);
+      else verifyTwoFaCode();
+    });
+
+    step2El.addEventListener('submit', (e) => {
+      e.preventDefault();
+      verifyTwoFaCode();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalBackdrop.classList.contains('is-open')) {
+        closeTwoFaModal();
+      }
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Listeners
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+          applyPolarityColors(p.colors.bg);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
+        }
+      }
+
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        sessions = INITIAL_SESSIONS.map((s) => ({ ...s }));
+        twoFaEnabled = false;
+        emailInput.value = 'nina.patel@northstar.io';
+        pwInput.value = '';
+        setMethod('passkey');
+        setView('auth');
+        closeTwoFaModal();
+        updateTwoFaBadges();
+        renderSessions();
+        document.querySelectorAll('.settings-nav-btn').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.secFilter === 'all');
+        });
+        document.querySelectorAll('[data-sec-group]').forEach((card) => { card.hidden = false; });
+      }
+    });
+
+    const initialBg = getComputedStyle(document.documentElement).getPropertyValue('--tf-bg').trim() || '#f5f4f0';
+    applyPolarityColors(initialBg);
+    updateTwoFaBadges();
+    renderSessions();
+    renderRecoveryCodes();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Loom Copilot | Engineering Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="tf-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --tf-bg: #121210;
+      --tf-surface: #1a1917;
+      --tf-ink: #f2efe9;
+      --tf-muted: #a5a095;
+      --tf-accent: #e0a444;
+      --tf-accent-ink: #111110;
+      --tf-border: #2d2b27;
+      --tf-radius: 8px;
+      --tf-font-display: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+      --tf-font-body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+      --tf-font-mono: 'Fira Code', monospace;
+
+      --tf-elevated: #22201d;
+      --tf-hover: rgba(242, 239, 233, 0.06);
+      --tf-accent-soft: rgba(224, 164, 68, 0.14);
+      --tf-code-bg: #0e0e0c;
+      --tf-diff-add: #56d388;
+      --tf-diff-add-bg: rgba(86, 211, 136, 0.12);
+      --tf-diff-del: #f57c7c;
+      --tf-diff-del-bg: rgba(245, 124, 124, 0.13);
+      --tf-scrim: rgba(0, 0, 0, 0.72);
+      --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-body);
+      font-size: 14.5px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 200ms var(--tf-ease), color 200ms var(--tf-ease);
+    }
+
+    button, input, textarea { font: inherit; color: inherit; }
+    button, a[href] { cursor: pointer; }
+    button:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--tf-accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--tf-font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* 3-Pane Workspace Shell */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr) 340px;
+      background: var(--tf-bg);
+      border-left: 1px solid var(--tf-border);
+      border-right: 1px solid var(--tf-border);
+    }
+    .workspace.inspector-hidden {
+      grid-template-columns: 248px minmax(0, 1fr) 0px;
+    }
+
+    /* Left Thread Sidebar */
+    aside.thread-rail {
+      background: var(--tf-bg);
+      border-right: 1px solid var(--tf-border);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      z-index: 40;
+    }
+    .rail-head {
+      height: 54px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--tf-font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: calc(var(--tf-radius) - 3px);
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rail-actions {
+      padding: 12px 12px 8px;
+    }
+    .btn-new-thread {
+      width: 100%;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 160ms var(--tf-ease), border-color 160ms var(--tf-ease);
+    }
+    .btn-new-thread:hover {
+      background: var(--tf-elevated);
+      border-color: var(--tf-muted);
+    }
+
+    .rail-section-label {
+      padding: 10px 14px 6px;
+      font-family: var(--tf-font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tf-muted);
+    }
+
+    .thread-list {
+      flex: 1;
+      padding: 0 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+    .thread-item {
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      display: grid;
+      gap: 4px;
+      transition: background-color 150ms var(--tf-ease), border-color 150ms var(--tf-ease);
+    }
+    .thread-item:hover { background: var(--tf-hover); }
+    .thread-item.is-active {
+      background: var(--tf-surface);
+      border-color: var(--tf-border);
+    }
+    .thread-item-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--tf-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .thread-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      color: var(--tf-muted);
+    }
+    .rail-foot {
+      padding: 12px 14px;
+      border-top: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      color: var(--tf-muted);
+    }
+
+    /* Center Conversation Pane */
+    .center-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 100vh;
+      background: var(--tf-bg);
+    }
+    .thread-topbar {
+      height: 54px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mobile-btn {
+      display: none;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    h1.thread-heading {
+      font-family: var(--tf-font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .branch-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent);
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-ghost-border {
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-ghost-border:hover { background: var(--tf-elevated); }
+    .btn-ghost-border[aria-pressed="true"] {
+      border-color: var(--tf-accent);
+      color: var(--tf-accent);
+    }
+
+    /* Message Stream */
+    main.message-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px clamp(14px, 3vw, 28px) 28px;
+    }
+    .stream-inner {
+      max-width: 72ch;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .turn {
+      display: grid;
+      gap: 10px;
+      animation: turnIn 220ms var(--tf-ease) both;
+    }
+    @keyframes turnIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .turn-role {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tf-muted);
+    }
+    .role-tag-assistant { color: var(--tf-accent); font-weight: 600; }
+
+    .user-card {
+      padding: 14px 16px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      color: var(--tf-ink);
+      font-size: 14.5px;
+    }
+
+    .assistant-card {
+      display: grid;
+      gap: 12px;
+    }
+
+    /* Collapsible Grounded Tool Trace */
+    .trace-box {
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 1px);
+      background: var(--tf-surface);
+      overflow: hidden;
+    }
+    .trace-trigger {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 12px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      color: var(--tf-muted);
+    }
+    .trace-trigger:hover { background: var(--tf-hover); color: var(--tf-ink); }
+    .trace-summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .trace-status {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--tf-diff-add-bg);
+      color: var(--tf-diff-add);
+      font-weight: 600;
+      font-size: 10.5px;
+      flex-shrink: 0;
+    }
+    .trace-detail {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--tf-border);
+      background: var(--tf-code-bg);
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      color: var(--tf-muted);
+      display: grid;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .trace-detail[hidden] { display: none; }
+
+    .assistant-prose {
+      color: var(--tf-ink);
+      font-size: 14.5px;
+      line-height: 1.62;
+    }
+    .assistant-prose code {
+      font-family: var(--tf-font-mono);
+      font-size: 0.85em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--tf-surface);
+      border: 1px solid var(--tf-border);
+    }
+
+    /* Copyable Code Block */
+    .code-block {
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-code-bg);
+      overflow: hidden;
+    }
+    .code-bar {
+      padding: 6px 10px 6px 12px;
+      background: var(--tf-surface);
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .code-lang {
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      color: var(--tf-muted);
+    }
+    .btn-copy-code {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: calc(var(--tf-radius) - 3px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      color: var(--tf-ink);
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .btn-copy-code:hover { background: var(--tf-elevated); }
+    pre.code-pre {
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--tf-font-mono);
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--tf-ink);
+    }
+
+    /* Docked Prompt Composer */
+    .composer-dock {
+      padding: 12px clamp(14px, 3vw, 28px) 16px;
+      border-top: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      flex-shrink: 0;
+    }
+    .composer-inner {
+      max-width: 72ch;
+      margin: 0 auto;
+      display: grid;
+      gap: 8px;
+    }
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-surface);
+      color: var(--tf-muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip-btn:hover {
+      color: var(--tf-ink);
+      border-color: var(--tf-muted);
+    }
+
+    .composer-box {
+      border: 1px solid var(--tf-border);
+      border-radius: var(--tf-radius);
+      background: var(--tf-surface);
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+      transition: border-color 160ms var(--tf-ease);
+    }
+    .composer-box:focus-within { border-color: var(--tf-accent); }
+    .composer-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      color: var(--tf-ink);
+      font-size: 14px;
+      outline: none;
+    }
+    .composer-textarea::placeholder { color: var(--tf-muted); }
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .composer-meta {
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      color: var(--tf-muted);
+    }
+    .btn-send {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: none;
+      background: var(--tf-accent);
+      color: var(--tf-accent-ink);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-send:hover { filter: brightness(0.92); }
+    .composer-error {
+      font-size: 12.5px;
+      color: var(--tf-diff-del);
+    }
+    .composer-error:empty { display: none; }
+
+    /* Right Context & Diff Inspector */
+    aside.inspector-pane {
+      background: var(--tf-surface);
+      border-left: 1px solid var(--tf-border);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow: hidden;
+      z-index: 42;
+    }
+    .workspace.inspector-hidden aside.inspector-pane {
+      display: none;
+    }
+    .inspector-head {
+      height: 54px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .inspector-tabs {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .insp-tab {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: calc(var(--tf-radius) - 3px);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--tf-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .insp-tab:hover { color: var(--tf-ink); }
+    .insp-tab[aria-selected="true"] {
+      background: var(--tf-bg);
+      border-color: var(--tf-border);
+      color: var(--tf-ink);
+    }
+    .btn-close-insp {
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: calc(var(--tf-radius) - 3px);
+      border: 1px solid var(--tf-border);
+      background: transparent;
+      color: var(--tf-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-close-insp:hover { background: var(--tf-hover); color: var(--tf-ink); }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    .diff-file-card {
+      border: 1px solid var(--tf-border);
+      border-radius: calc(var(--tf-radius) - 1px);
+      background: var(--tf-code-bg);
+      overflow: hidden;
+    }
+    .diff-file-head {
+      padding: 8px 10px;
+      background: var(--tf-bg);
+      border-bottom: 1px solid var(--tf-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+    }
+    .diff-stats {
+      display: inline-flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .stat-add { color: var(--tf-diff-add); }
+    .stat-del { color: var(--tf-diff-del); }
+    .diff-lines {
+      overflow-x: auto;
+      font-family: var(--tf-font-mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+    .diff-line {
+      padding: 1px 10px;
+      white-space: pre;
+    }
+    .diff-line.add {
+      background: var(--tf-diff-add-bg);
+      color: var(--tf-diff-add);
+    }
+    .diff-line.del {
+      background: var(--tf-diff-del-bg);
+      color: var(--tf-diff-del);
+    }
+    .diff-line.ctx { color: var(--tf-muted); }
+
+    .ctx-list {
+      display: grid;
+      gap: 8px;
+    }
+    .ctx-file {
+      padding: 10px 12px;
+      border-radius: calc(var(--tf-radius) - 2px);
+      border: 1px solid var(--tf-border);
+      background: var(--tf-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ctx-path {
+      font-family: var(--tf-font-mono);
+      font-size: 12px;
+      color: var(--tf-ink);
+      word-break: break-all;
+    }
+    .ctx-lines {
+      font-family: var(--tf-font-mono);
+      font-size: 11px;
+      color: var(--tf-muted);
+      white-space: nowrap;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      background: var(--tf-scrim);
+    }
+    .drawer-backdrop.is-open { display: block; }
+
+    @media (max-width: 1120px) {
+      .workspace,
+      .workspace.inspector-hidden {
+        grid-template-columns: 240px minmax(0, 1fr);
+      }
+      aside.inspector-pane {
+        display: none;
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: min(350px, 92vw);
+        z-index: 50;
+      }
+      aside.inspector-pane.is-open { display: flex; }
+    }
+
+    @media (max-width: 860px) {
+      .workspace,
+      .workspace.inspector-hidden {
+        grid-template-columns: 1fr;
+        border-left: none;
+        border-right: none;
+      }
+      aside.thread-rail {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(280px, 86vw);
+        z-index: 50;
+      }
+      aside.thread-rail.is-open { display: flex; }
+      .mobile-btn { display: inline-flex; }
+      .branch-pill { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .btn-ghost-border, .btn-send, .btn-copy-code, .btn-new-thread, .chip-btn, .insp-tab, .btn-close-insp, .trace-trigger {
+        min-height: 44px;
+      }
+      .thread-topbar { padding: 0 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <div class="workspace" id="workspace">
+    <!-- Left Thread Rail -->
+    <aside class="thread-rail" id="thread-rail" aria-label="Engineering threads">
+      <div class="rail-head">
+        <span class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h16M4 12h10M4 18h16" />
+            </svg>
+          </span>
+          <span data-tf-brand>Loom Copilot</span>
+        </span>
+        <button type="button" class="btn-close-insp mobile-btn" id="close-rail-btn" aria-label="Close threads sidebar" style="min-width:36px; min-height:36px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="rail-actions">
+        <button type="button" class="btn-new-thread" id="new-thread-btn">
+          <span>New Thread</span>
+          <span class="mono" style="font-size:11px; color:var(--tf-muted);">+</span>
+        </button>
+      </div>
+
+      <div class="rail-section-label">Active Threads</div>
+      <nav class="thread-list" id="thread-list" aria-label="Saved threads"></nav>
+
+      <div class="rail-foot">
+        <span>repo: core-edge</span>
+        <span>ctx: 4.2k</span>
+      </div>
+    </aside>
+
+    <!-- Center Conversation Pane -->
+    <div class="center-pane">
+      <header class="thread-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-btn" id="open-rail-btn" aria-label="Open thread list">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <h1 class="thread-heading" id="active-thread-title">Auth middleware race condition</h1>
+          <span class="branch-pill" id="active-thread-branch">fix/session-lock</span>
+        </div>
+
+        <button type="button" class="btn-ghost-border" id="toggle-inspector-btn" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M15 4v16" />
+          </svg>
+          <span>Inspector</span>
+        </button>
+      </header>
+
+      <main class="message-stream" id="message-stream">
+        <div class="sr-only" aria-live="polite" id="live-status"></div>
+        <div class="stream-inner" id="stream-inner"></div>
+      </main>
+
+      <div class="composer-dock">
+        <div class="composer-inner">
+          <div class="quick-chips" id="quick-chips">
+            <button type="button" class="chip-btn" data-prompt="Add an integration test covering concurrent refresh tokens.">Add concurrency test</button>
+            <button type="button" class="chip-btn" data-prompt="Explain rollback safety if Redis latency spikes above 200ms.">Check fallback latency</button>
+            <button type="button" class="chip-btn" data-prompt="Summarize the exact files changed in this patch.">Summarize patch</button>
+          </div>
+
+          <form class="composer-box" id="composer-form" novalidate>
+            <label for="composer-input" class="sr-only">Ask the engineering copilot</label>
+            <textarea
+              id="composer-input"
+              class="composer-textarea"
+              placeholder="Ask about files, trace a failing test, or draft a focused patch..."
+              rows="2"
+            ></textarea>
+            <p class="composer-error" id="composer-error" role="alert"></p>
+            <div class="composer-foot">
+              <span class="composer-meta" id="composer-meta">Grounded on 3 workspace files | Enter to send</span>
+              <button type="submit" class="btn-send" id="send-btn">Run Turn</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Context & Diff Inspector -->
+    <aside class="inspector-pane" id="inspector-pane" aria-label="Context and diff inspector">
+      <div class="inspector-head">
+        <div class="inspector-tabs" role="tablist" aria-label="Inspector view">
+          <button type="button" class="insp-tab" role="tab" aria-selected="true" data-insp="diff">Unified Diff</button>
+          <button type="button" class="insp-tab" role="tab" aria-selected="false" data-insp="context">Context Files</button>
+        </div>
+        <button type="button" class="btn-close-insp" id="close-inspector-btn" aria-label="Close inspector">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="inspector-body" id="inspector-body"></div>
+    </aside>
+  </div>
+
+  <script>
+    const INITIAL_THREADS = [
+      {
+        id: 'auth-race',
+        title: 'Auth middleware race condition',
+        branch: 'fix/session-lock',
+        updated: '2m ago',
+        diffFile: 'src/middleware/session.ts',
+        diffAdd: 7,
+        diffDel: 2,
+        diffLines: [
+          { type: 'ctx', text: '  export async function rotateSession(id: string) {' },
+          { type: 'del', text: '-   const current = await store.get(id);' },
+          { type: 'del', text: '-   return store.set(id, issueNextToken(current));' },
+          { type: 'add', text: '+   return store.withLock(`sess:${id}`, 1500, async () => {' },
+          { type: 'add', text: '+     const current = await store.get(id);' },
+          { type: 'add', text: '+     if (!current || current.rotatedAt) return current;' },
+          { type: 'add', text: '+     const next = issueNextToken(current);' },
+          { type: 'add', text: '+     await store.set(id, next);' },
+          { type: 'add', text: '+     return next;' },
+          { type: 'add', text: '+   });' },
+          { type: 'ctx', text: '  }' }
+        ],
+        contextFiles: [
+          { path: 'src/middleware/session.ts', lines: 'L18-L64', tokens: '620 tok' },
+          { path: 'src/store/redis-lock.ts', lines: 'L1-L49', tokens: '510 tok' },
+          { path: 'tests/session-race.test.ts', lines: 'L12-L88', tokens: '790 tok' }
+        ],
+        messages: [
+          {
+            role: 'user',
+            time: '14:02',
+            text: 'Parallel requests with an expiring cookie are triggering double token rotation and invalidating valid sessions. Pinpoint the race in middleware.'
+          },
+          {
+            role: 'assistant',
+            time: '14:02',
+            trace: {
+              label: 'read_file src/middleware/session.ts + run_tests (38ms)',
+              status: 'PASS',
+              detail: [
+                'read_file("src/middleware/session.ts", lines="18-64") -> 46 lines',
+                'grep("rotateSession", path="src/") -> 2 call sites found',
+                'check_race: store.get() and store.set() execute without mutual exclusion'
+              ]
+            },
+            text: 'In `src/middleware/session.ts`, two concurrent requests read the same unrotated record before either writes back. Wrapping the rotation inside `store.withLock` and checking `current.rotatedAt` makes concurrent calls idempotent.',
+            codeLang: 'TypeScript | src/middleware/session.ts',
+            code: `export async function rotateSession(id: string) {
+  return store.withLock(\`sess:\${id}\`, 1500, async () => {
+    const current = await store.get(id);
+    if (!current || current.rotatedAt) return current;
+    const next = issueNextToken(current);
+    await store.set(id, next);
+    return next;
+  });
+}`
+          }
+        ]
+      },
+      {
+        id: 'pg-pool',
+        title: 'Postgres connection pool tuning',
+        branch: 'perf/pg-pool-cap',
+        updated: '18m ago',
+        diffFile: 'src/db/pool.ts',
+        diffAdd: 5,
+        diffDel: 2,
+        diffLines: [
+          { type: 'ctx', text: '  export const pool = new Pool({' },
+          { type: 'del', text: '-   max: 40,' },
+          { type: 'del', text: '-   idleTimeoutMillis: 60000,' },
+          { type: 'add', text: '+   max: 16,' },
+          { type: 'add', text: '+   idleTimeoutMillis: 15000,' },
+          { type: 'add', text: '+   connectionTimeoutMillis: 3000,' },
+          { type: 'add', text: '+   statement_timeout: 5000,' },
+          { type: 'add', text: '+   allowExitOnIdle: true,' },
+          { type: 'ctx', text: '  });' }
+        ],
+        contextFiles: [
+          { path: 'src/db/pool.ts', lines: 'L1-L34', tokens: '310 tok' },
+          { path: 'infra/pgbouncer.ini', lines: 'L1-L42', tokens: '420 tok' }
+        ],
+        messages: [
+          {
+            role: 'user',
+            time: '13:44',
+            text: 'Worker replicas hit max_connections during traffic bursts. Recommend safe per-replica pool limits for 8 containers behind PgBouncer.'
+          },
+          {
+            role: 'assistant',
+            time: '13:44',
+            trace: {
+              label: 'read_file infra/pgbouncer.ini + src/db/pool.ts (24ms)',
+              status: 'OK',
+              detail: [
+                'pgbouncer default_pool_size = 128',
+                'current replicas (8) * pool.max (40) = 320 connections (2.5x saturation)',
+                'recommended per-replica cap: max = 16 with 3000ms acquire timeout'
+              ]
+            },
+            text: 'Eight replicas at `max: 40` request up to 320 slots against a 128-slot PgBouncer pool. Lowering `max` to `16` and enforcing `statement_timeout: 5000` prevents queue starvation during bursts.',
+            codeLang: 'TypeScript | src/db/pool.ts',
+            code: `export const pool = new Pool({
+  max: 16,
+  idleTimeoutMillis: 15000,
+  connectionTimeoutMillis: 3000,
+  statement_timeout: 5000,
+  allowExitOnIdle: true,
+});`
+          }
+        ]
+      },
+      {
+        id: 'token-audit',
+        title: 'Design token contrast audit',
+        branch: 'chore/wcag-aa-check',
+        updated: '1h ago',
+        diffFile: 'scripts/validate-tokens.ts',
+        diffAdd: 4,
+        diffDel: 1,
+        diffLines: [
+          { type: 'ctx', text: '  const pairs = [' },
+          { type: 'ctx', text: '    ["ink/bg", palette.ink, palette.bg],' },
+          { type: 'del', text: '-   ["accent/bg", palette.accent, palette.bg]' },
+          { type: 'add', text: '+   ["accent/bg", palette.accent, palette.bg],' },
+          { type: 'add', text: '+   ["accent/surface", palette.accent, palette.surface],' },
+          { type: 'add', text: '+   ["accentInk/accent", accentInk, palette.accent]' },
+          { type: 'ctx', text: '  ];' }
+        ],
+        contextFiles: [
+          { path: 'scripts/validate-tokens.ts', lines: 'L10-L58', tokens: '480 tok' },
+          { path: 'src/lib/contrast.ts', lines: 'L1-L72', tokens: '640 tok' }
+        ],
+        messages: [
+          {
+            role: 'user',
+            time: '13:05',
+            text: 'Verify that button text contrast against our accent token is checked automatically during CI validation.'
+          },
+          {
+            role: 'assistant',
+            time: '13:05',
+            trace: {
+              label: 'inspect scripts/validate-tokens.ts (19ms)',
+              status: 'VERIFIED',
+              detail: [
+                'checked 6 foreground/background token pairs across dark and light modes',
+                'added explicit accentInk/accent check (8.60:1 dark, 5.84:1 light)'
+              ]
+            },
+            text: 'Added `accentInk/accent` alongside `accent/surface` in the CI validator so any accent mutation failing `4.5:1` WCAG AA breaks the build before merge.',
+            codeLang: 'TypeScript | scripts/validate-tokens.ts',
+            code: `const ratio = contrastRatio(accentInk, palette.accent);
+if (ratio < 4.5) {
+  throw new Error(\`accentInk contrast \${ratio}:1 below 4.5:1 AA\`);
+}`
+          }
+        ]
+      }
+    ];
+
+    let threads = structuredClone(INITIAL_THREADS);
+    let activeThreadId = 'auth-race';
+    let inspectorTab = 'diff';
+    let inspectorDesktopOpen = true;
+
+    const workspaceEl = document.getElementById('workspace');
+    const railEl = document.getElementById('thread-rail');
+    const inspectorEl = document.getElementById('inspector-pane');
+    const backdropEl = document.getElementById('drawer-backdrop');
+    const liveStatus = document.getElementById('live-status');
+
+    function announce(text) {
+      liveStatus.textContent = '';
+      requestAnimationFrame(() => { liveStatus.textContent = text; });
+    }
+
+    function parseHex(hex) {
+      const clean = (hex || '').trim().replace('#', '');
+      if (clean.length === 3) {
+        return [parseInt(clean[0]+clean[0], 16), parseInt(clean[1]+clean[1], 16), parseInt(clean[2]+clean[2], 16)];
+      }
+      if (clean.length === 6) {
+        return [parseInt(clean.slice(0,2), 16), parseInt(clean.slice(2,4), 16), parseInt(clean.slice(4,6), 16)];
+      }
+      return [18, 18, 16];
+    }
+
+    function applyPolarityColors(bgHex) {
+      const [r, g, b] = parseHex(bgHex);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const isDark = lum < 0.45;
+      const root = document.documentElement;
+      if (isDark) {
+        root.style.setProperty('--tf-elevated', '#22201d');
+        root.style.setProperty('--tf-hover', 'rgba(242, 239, 233, 0.06)');
+        root.style.setProperty('--tf-accent-soft', 'rgba(224, 164, 68, 0.14)');
+        root.style.setProperty('--tf-code-bg', '#0e0e0c');
+        root.style.setProperty('--tf-diff-add', '#56d388');
+        root.style.setProperty('--tf-diff-add-bg', 'rgba(86, 211, 136, 0.12)');
+        root.style.setProperty('--tf-diff-del', '#f57c7c');
+        root.style.setProperty('--tf-diff-del-bg', 'rgba(245, 124, 124, 0.13)');
+        root.style.setProperty('--tf-scrim', 'rgba(0, 0, 0, 0.72)');
+      } else {
+        root.style.setProperty('--tf-elevated', '#efece5');
+        root.style.setProperty('--tf-hover', 'rgba(25, 24, 21, 0.05)');
+        root.style.setProperty('--tf-accent-soft', '#f7ecdc');
+        root.style.setProperty('--tf-code-bg', '#f3f1eb');
+        root.style.setProperty('--tf-diff-add', '#166534');
+        root.style.setProperty('--tf-diff-add-bg', '#e9f6ee');
+        root.style.setProperty('--tf-diff-del', '#9e1c24');
+        root.style.setProperty('--tf-diff-del-bg', '#fcecee');
+        root.style.setProperty('--tf-scrim', 'rgba(25, 24, 21, 0.45)');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatInlineCode(str) {
+      return escapeHtml(str).replace(/`([^`]+)`/g, '<code>$1</code>');
+    }
+
+    function copyTextWithFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => execCommandCopy(text));
+      }
+      return Promise.resolve(execCommandCopy(text));
+    }
+
+    function execCommandCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+
+    function getActiveThread() {
+      return threads.find((t) => t.id === activeThreadId) || threads[0];
+    }
+
+    function renderThreadList() {
+      const list = document.getElementById('thread-list');
+      list.innerHTML = threads.map((t) => `
+        <button type="button" class="thread-item ${t.id === activeThreadId ? 'is-active' : ''}" data-thread-id="${t.id}" ${t.id === activeThreadId ? 'aria-current="page"' : ''}>
+          <span class="thread-item-title">${escapeHtml(t.title)}</span>
+          <span class="thread-item-meta">
+            <span>${escapeHtml(t.branch)}</span>
+            <span>${escapeHtml(t.updated)}</span>
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function renderStream() {
+      const thread = getActiveThread();
+      document.getElementById('active-thread-title').textContent = thread.title;
+      document.getElementById('active-thread-branch').textContent = thread.branch;
+      document.getElementById('composer-meta').textContent =
+        `Grounded on ${thread.contextFiles.length} workspace files | Enter to send`;
+
+      const container = document.getElementById('stream-inner');
+      if (thread.messages.length === 0) {
+        container.innerHTML = `
+          <div class="user-card" style="display:grid; gap:6px;">
+            <strong style="font-size:15px;">Ready for a focused engineering turn</strong>
+            <p style="color:var(--tf-muted); font-size:13.5px;">Select a starter chip below or ask about a specific file, failing test, or patch diff in this workspace.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = thread.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          return `
+            <div class="turn">
+              <div class="turn-role"><span>You</span><span>${escapeHtml(m.time)}</span></div>
+              <div class="user-card">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }
+        const traceId = `trace-${thread.id}-${idx}`;
+        const codeId = `code-${thread.id}-${idx}`;
+        const traceHtml = m.trace ? `
+          <div class="trace-box">
+            <button type="button" class="trace-trigger" aria-expanded="false" aria-controls="${traceId}">
+              <span class="trace-summary">
+                <span class="trace-status">${escapeHtml(m.trace.status)}</span>
+                <span>${escapeHtml(m.trace.label)}</span>
+              </span>
+              <span class="mono" data-trace-glyph>+</span>
+            </button>
+            <div class="trace-detail" id="${traceId}" hidden>
+              ${m.trace.detail.map((d) => `<div>$ ${escapeHtml(d)}</div>`).join('')}
+            </div>
+          </div>
+        ` : '';
+        const codeHtml = m.code ? `
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-lang">${escapeHtml(m.codeLang || 'Snippet')}</span>
+              <button type="button" class="btn-copy-code" data-copy-target="${codeId}">Copy</button>
+            </div>
+            <pre class="code-pre" id="${codeId}">${escapeHtml(m.code)}</pre>
+          </div>
+        ` : '';
+        return `
+          <div class="turn">
+            <div class="turn-role"><span class="role-tag-assistant">Copilot Trace</span><span>${escapeHtml(m.time)}</span></div>
+            <div class="assistant-card">
+              ${traceHtml}
+              <p class="assistant-prose">${formatInlineCode(m.text)}</p>
+              ${codeHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInspector() {
+      const thread = getActiveThread();
+      const body = document.getElementById('inspector-body');
+      if (inspectorTab === 'diff') {
+        body.innerHTML = `
+          <div class="diff-file-card">
+            <div class="diff-file-head">
+              <span>${escapeHtml(thread.diffFile)}</span>
+              <span class="diff-stats">
+                <span class="stat-add">+${thread.diffAdd}</span>
+                <span class="stat-del">-${thread.diffDel}</span>
+              </span>
+            </div>
+            <div class="diff-lines">
+              ${thread.diffLines.map((l) => `<div class="diff-line ${l.type}">${escapeHtml(l.text)}</div>`).join('')}
+            </div>
+          </div>
+          <div style="padding:12px; border:1px solid var(--tf-border); border-radius:calc(var(--tf-radius) - 2px); background:var(--tf-bg); font-size:12.5px; color:var(--tf-muted);">
+            <strong style="display:block; color:var(--tf-ink); margin-bottom:4px;">Patch Verification</strong>
+            Typecheck clean. Zero unresolved imports across ${thread.contextFiles.length} referenced files.
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="ctx-list">
+            ${thread.contextFiles.map((f) => `
+              <div class="ctx-file">
+                <div style="display:grid; gap:2px; min-width:0;">
+                  <span class="ctx-path">${escapeHtml(f.path)}</span>
+                  <span class="ctx-lines">${escapeHtml(f.lines)}</span>
+                </div>
+                <span class="ctx-lines">${escapeHtml(f.tokens)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function submitPrompt(rawText) {
+      const text = rawText.trim();
+      const errEl = document.getElementById('composer-error');
+      const input = document.getElementById('composer-input');
+      if (!text) {
+        errEl.textContent = 'Enter a question or select a quick chip before running a turn.';
+        input.focus();
+        return;
+      }
+      errEl.textContent = '';
+
+      const thread = getActiveThread();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const stamp = `${hh}:${mm}`;
+
+      thread.messages.push({ role: 'user', time: stamp, text });
+      thread.updated = 'Just now';
+
+      const lower = text.toLowerCase();
+      let replyText = `Checked \`${thread.diffFile}\` against the ${thread.contextFiles.length} attached files. The proposed patch preserves existing signatures and passes boundary assertions.`;
+      let replyCode = `// Verified against ${thread.diffFile}\nassert.equal(results.every((r) => r.ok), true);`;
+      let replyLang = `Verification | ${thread.diffFile}`;
+      let detail = [
+        `read_file("${thread.diffFile}") -> verified hunk (+${thread.diffAdd} / -${thread.diffDel})`,
+        'run_typecheck() -> 0 errors (118ms)'
+      ];
+
+      if (lower.includes('test') || lower.includes('concurren')) {
+        replyText = 'Added a deterministic concurrency test firing 5 parallel `rotateSession` calls and asserting only one token rotation occurs.';
+        replyLang = 'TypeScript | tests/session-race.test.ts';
+        replyCode = `test("serializes concurrent session rotation", async () => {
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () => rotateSession("sess_42"))
+  );
+  const uniqueTokens = new Set(results.map((r) => r.token));
+  expect(uniqueTokens.size).toBe(1);
+});`;
+        detail = [
+          'read_file("tests/session-race.test.ts") -> 76 lines',
+          'generate_test("serializes concurrent session rotation") -> ready'
+        ];
+      } else if (lower.includes('latency') || lower.includes('redis') || lower.includes('rollback')) {
+        replyText = 'If lock acquisition exceeds `1500ms`, `store.withLock` throws a typed `LockTimeoutError` so callers return HTTP 503 with `Retry-After: 1` instead of corrupting session state.';
+        replyLang = 'TypeScript | src/store/redis-lock.ts';
+        replyCode = `if (elapsedMs > ttlMs) {
+  throw new LockTimeoutError(\`Lock timeout for \${key}\`);
+}`;
+        detail = [
+          'read_file("src/store/redis-lock.ts") -> timeout guard verified',
+          'fallback_policy -> fail-closed (HTTP 503, zero partial writes)'
+        ];
+      }
+
+      thread.messages.push({
+        role: 'assistant',
+        time: stamp,
+        trace: {
+          label: `inspect ${thread.diffFile} + verify_patch (41ms)`,
+          status: 'GROUNDED',
+          detail
+        },
+        text: replyText,
+        codeLang: replyLang,
+        code: replyCode
+      });
+
+      input.value = '';
+      renderThreadList();
+      renderStream();
+      const stream = document.getElementById('message-stream');
+      stream.scrollTop = stream.scrollHeight;
+      announce('Copilot posted a grounded tool-trace response');
+    }
+
+    // Event Delegation: Thread selection
+    document.getElementById('thread-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-thread-id]');
+      if (!btn) return;
+      activeThreadId = btn.dataset.threadId;
+      renderThreadList();
+      renderStream();
+      renderInspector();
+      closeMobileDrawers();
+      announce('Switched to thread ' + getActiveThread().title);
+    });
+
+    // New thread button
+    document.getElementById('new-thread-btn').addEventListener('click', () => {
+      const id = 'thread-' + Date.now();
+      threads.unshift({
+        id,
+        title: 'Untitled engineering check',
+        branch: 'main',
+        updated: 'Just now',
+        diffFile: 'src/middleware/session.ts',
+        diffAdd: 2,
+        diffDel: 0,
+        diffLines: [
+          { type: 'ctx', text: '  // Ready to inspect staged workspace changes' },
+          { type: 'add', text: '+ // Ask a question to populate grounded diff analysis' }
+        ],
+        contextFiles: [
+          { path: 'src/middleware/session.ts', lines: 'L1-L64', tokens: '620 tok' }
+        ],
+        messages: []
+      });
+      activeThreadId = id;
+      renderThreadList();
+      renderStream();
+      renderInspector();
+      closeMobileDrawers();
+      document.getElementById('composer-input').focus();
+      announce('Created new engineering thread');
+    });
+
+    // Stream delegation: tool trace expand + copy code button
+    document.getElementById('stream-inner').addEventListener('click', (e) => {
+      const traceBtn = e.target.closest('.trace-trigger');
+      if (traceBtn) {
+        const expanded = traceBtn.getAttribute('aria-expanded') === 'true';
+        const panel = document.getElementById(traceBtn.getAttribute('aria-controls'));
+        traceBtn.setAttribute('aria-expanded', String(!expanded));
+        if (panel) panel.hidden = expanded;
+        const glyph = traceBtn.querySelector('[data-trace-glyph]');
+        if (glyph) glyph.textContent = expanded ? '+' : '-';
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy-target]');
+      if (copyBtn) {
+        const pre = document.getElementById(copyBtn.dataset.copyTarget);
+        if (!pre) return;
+        copyTextWithFallback(pre.textContent).then(() => {
+          copyBtn.textContent = 'Copied';
+          announce('Code block copied to clipboard');
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+        });
+      }
+    });
+
+    // Composer submit & quick chips
+    document.getElementById('composer-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitPrompt(document.getElementById('composer-input').value);
+    });
+    document.getElementById('composer-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt(e.currentTarget.value);
+      }
+    });
+    document.querySelectorAll('.chip-btn').forEach((chip) => {
+      chip.addEventListener('click', () => submitPrompt(chip.dataset.prompt));
+    });
+
+    // Inspector tabs & toggle
+    const toggleInspBtn = document.getElementById('toggle-inspector-btn');
+
+    function closeMobileDrawers() {
+      railEl.classList.remove('is-open');
+      railEl.removeAttribute('role');
+      railEl.removeAttribute('aria-modal');
+      inspectorEl.classList.remove('is-open');
+      inspectorEl.removeAttribute('role');
+      inspectorEl.removeAttribute('aria-modal');
+      backdropEl.classList.remove('is-open');
+    }
+
+    toggleInspBtn.addEventListener('click', () => {
+      if (window.innerWidth <= 1120) {
+        const isOpen = inspectorEl.classList.toggle('is-open');
+        backdropEl.classList.toggle('is-open', isOpen);
+        if (isOpen) {
+          inspectorEl.setAttribute('role', 'dialog');
+          inspectorEl.setAttribute('aria-modal', 'true');
+          document.getElementById('close-inspector-btn').focus();
+        }
+        toggleInspBtn.setAttribute('aria-pressed', String(isOpen));
+      } else {
+        inspectorDesktopOpen = !inspectorDesktopOpen;
+        workspaceEl.classList.toggle('inspector-hidden', !inspectorDesktopOpen);
+        toggleInspBtn.setAttribute('aria-pressed', String(inspectorDesktopOpen));
+      }
+    });
+
+    document.getElementById('close-inspector-btn').addEventListener('click', () => {
+      if (window.innerWidth <= 1120) {
+        closeMobileDrawers();
+        toggleInspBtn.setAttribute('aria-pressed', 'false');
+        toggleInspBtn.focus();
+      } else {
+        inspectorDesktopOpen = false;
+        workspaceEl.classList.add('inspector-hidden');
+        toggleInspBtn.setAttribute('aria-pressed', 'false');
+        toggleInspBtn.focus();
+      }
+    });
+
+    document.getElementById('open-rail-btn').addEventListener('click', () => {
+      railEl.classList.add('is-open');
+      railEl.setAttribute('role', 'dialog');
+      railEl.setAttribute('aria-modal', 'true');
+      backdropEl.classList.add('is-open');
+      document.getElementById('close-rail-btn').focus();
+    });
+    document.getElementById('close-rail-btn').addEventListener('click', () => {
+      closeMobileDrawers();
+      document.getElementById('open-rail-btn').focus();
+    });
+    backdropEl.addEventListener('click', closeMobileDrawers);
+
+    document.querySelectorAll('.insp-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        inspectorTab = tab.dataset.insp;
+        document.querySelectorAll('.insp-tab').forEach((t) => {
+          t.setAttribute('aria-selected', String(t === tab));
+        });
+        renderInspector();
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (railEl.classList.contains('is-open') || inspectorEl.classList.contains('is-open')) {
+          closeMobileDrawers();
+          toggleInspBtn.setAttribute('aria-pressed', String(window.innerWidth > 1120 && inspectorDesktopOpen));
+        }
+      }
+    });
+
+    // TASTEFILE_REMIX and TASTEFILE_REPLAY PostMessage Listeners
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'TASTEFILE_REMIX' && msg.payload) {
+        const p = msg.payload;
+        const root = document.documentElement;
+        if (p.colors) {
+          root.style.setProperty('--tf-bg', p.colors.bg);
+          root.style.setProperty('--tf-surface', p.colors.surface);
+          root.style.setProperty('--tf-ink', p.colors.ink);
+          root.style.setProperty('--tf-muted', p.colors.muted);
+          root.style.setProperty('--tf-accent', p.colors.accent);
+          root.style.setProperty('--tf-accent-ink', p.colors.accentInk);
+          root.style.setProperty('--tf-border', p.colors.border);
+          applyPolarityColors(p.colors.bg);
+        }
+        if (p.radius) root.style.setProperty('--tf-radius', p.radius);
+        if (p.displayFont) root.style.setProperty('--tf-font-display', p.displayFont);
+        if (p.bodyFont) root.style.setProperty('--tf-font-body', p.bodyFont);
+        if (p.monoFont) root.style.setProperty('--tf-font-mono', p.monoFont);
+        if (p.googleFontsQuery) {
+          const link = document.getElementById('tf-google-font');
+          if (link) link.href = 'https://fonts.googleapis.com/css2?' + p.googleFontsQuery + '&display=swap';
+        }
+        if (p.brandName) {
+          document.querySelectorAll('[data-tf-brand]').forEach((el) => { el.textContent = p.brandName; });
+        }
+      }
+
+      if (msg.type === 'TASTEFILE_REPLAY') {
+        threads = structuredClone(INITIAL_THREADS);
+        activeThreadId = 'auth-race';
+        inspectorTab = 'diff';
+        inspectorDesktopOpen = true;
+        workspaceEl.classList.remove('inspector-hidden');
+        toggleInspBtn.setAttribute('aria-pressed', 'true');
+        document.getElementById('composer-input').value = '';
+        document.getElementById('composer-error').textContent = '';
+        document.querySelectorAll('.insp-tab').forEach((t) => {
+          t.setAttribute('aria-selected', String(t.dataset.insp === 'diff'));
+        });
+        closeMobileDrawers();
+        renderThreadList();
+        renderStream();
+        renderInspector();
+      }
+    });
+
+    const initialBg = getComputedStyle(document.documentElement).getPropertyValue('--tf-bg').trim() || '#121210';
+    applyPolarityColors(initialBg);
+    renderThreadList();
+    renderStream();
+    renderInspector();
+  </script>
+</body>
+</html>

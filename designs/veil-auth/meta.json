@@ -1,0 +1,23 @@
+{
+  "slug": "veil-auth",
+  "title": "Veil Auth",
+  "tagline": {
+    "en": "Calm stone-and-slate authentication, passkey onboarding, and account security console built for quiet confidence.",
+    "id": "Autentikasi bernuansa batu hangat dan slate untuk passkey, onboarding, serta pengaturan keamanan akun yang tenang."
+  },
+  "niche": {
+    "en": "Identity, Auth & Account Security",
+    "id": "Identitas, Autentikasi & Keamanan Akun"
+  },
+  "category": "dashboard",
+  "vibe": "Calm Trust Utility",
+  "themeMode": "light",
+  "publishedAt": "2026-12-19",
+  "tags": ["auth", "security", "passkey", "settings", "light-mode"],
+  "featured": false,
+  "dials": {
+    "energy": 1,
+    "rhythm": 2,
+    "motion": 1
+  }
+}

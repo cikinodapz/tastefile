@@ -1,0 +1,23 @@
+{
+  "slug": "codex-docs",
+  "title": "Codex Docs",
+  "tagline": {
+    "en": "Clean editorial reference manual with 3-column technical navigation, 68ch reading measure, tabbed code blocks, and live docs search.",
+    "id": "Manual referensi teknis 3-kolom bernuansa kertas bersih dengan lebar baca 68ch, tab kode interaktif, dan pencarian dokumentasi langsung."
+  },
+  "niche": {
+    "en": "Technical Documentation & Knowledge Base",
+    "id": "Dokumentasi Teknis & Basis Pengetahuan"
+  },
+  "category": "design-system",
+  "vibe": "Crisp Reference Manual",
+  "themeMode": "light",
+  "publishedAt": "2026-12-19",
+  "tags": ["documentation", "reference", "api-docs", "knowledge-base", "light-mode"],
+  "featured": true,
+  "dials": {
+    "energy": 1,
+    "rhythm": 2,
+    "motion": 1
+  }
+}
