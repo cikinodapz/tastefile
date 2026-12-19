@@ -171,3 +171,126 @@ test("supports --dry-run without writing any files and respects --tokens-out / -
     assert.ok(fs.existsSync(path.join(dir, "custom", "theme.json")));
   });
 });
+
+test("F-06: non-Tailwind Next.js / React+Vite / Astro default to css-vars (never @theme)", () => {
+  const fixtures = [
+    { dependencies: { next: "^15.0.0", react: "^19.0.0" } },
+    { dependencies: { react: "^19.0.0", vite: "^6.0.0" } },
+    { dependencies: { astro: "^5.0.0" } },
+  ];
+
+  for (const pkg of fixtures) {
+    withTempDir((dir) => {
+      fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg), "utf8");
+
+      const res = runCli(dir, ["add", "fulcrum-growth", "-y"]);
+      assert.equal(res.status, 0, res.stderr);
+
+      const cssPath = path.join(dir, "src", "fulcrum-growth-tokens.css");
+      assert.ok(fs.existsSync(cssPath));
+      const css = fs.readFileSync(cssPath, "utf8");
+      assert.doesNotMatch(css, /@theme\s*\{/, "Must NOT emit @theme without tailwindcss");
+      assert.match(css, /:root\s*\{/);
+    });
+  }
+});
+
+test("F-06: Vue/Nuxt and SvelteKit with Tailwind v4 allow tailwind-v4 (@theme)", () => {
+  const fixtures = [
+    { dependencies: { vue: "^3.5.0", tailwindcss: "^4.1.0" } },
+    { dependencies: { "@sveltejs/kit": "^2.0.0", tailwindcss: "^4.0.0" } },
+  ];
+
+  for (const pkg of fixtures) {
+    withTempDir((dir) => {
+      fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg), "utf8");
+
+      const res = runCli(dir, ["add", "fulcrum-growth", "-y"]);
+      assert.equal(res.status, 0, res.stderr);
+
+      const cssPath = path.join(dir, "src", "fulcrum-growth-tokens.css");
+      assert.ok(fs.existsSync(cssPath));
+      const css = fs.readFileSync(cssPath, "utf8");
+      assert.match(css, /@theme\s*\{/);
+    });
+  }
+});
+
+test("F-06: detects root app/ folder without src/ and --inject inserts after @import 'tailwindcss'", () => {
+  withTempDir((dir) => {
+    fs.mkdirSync(path.join(dir, "app"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "package.json"),
+      JSON.stringify({ dependencies: { next: "^15.0.0", tailwindcss: "^4.1.0" } }),
+      "utf8"
+    );
+    const globalsPath = path.join(dir, "app", "globals.css");
+    fs.writeFileSync(
+      globalsPath,
+      '@import "tailwindcss";\n\nbody {\n  margin: 0;\n}\n',
+      "utf8"
+    );
+
+    const res = runCli(dir, ["add", "fulcrum-growth", "--inject", "-y"]);
+    assert.equal(res.status, 0, res.stderr);
+
+    const tokenPath = path.join(dir, "app", "fulcrum-growth-tokens.css");
+    assert.ok(fs.existsSync(tokenPath), "Expected tokens CSS inside root app/");
+
+    const globals = fs.readFileSync(globalsPath, "utf8");
+    const twIdx = globals.indexOf('@import "tailwindcss";');
+    const tfIdx = globals.indexOf('@import "./fulcrum-growth-tokens.css";');
+    assert.ok(twIdx >= 0 && tfIdx >= 0, "Both @import statements must exist");
+    assert.ok(
+      tfIdx > twIdx,
+      `Tastefile @import must be inserted AFTER @import "tailwindcss";\nGot:\n${globals}`
+    );
+  });
+});
+
+test("F-06: offline JSON token schema and gamma-corrected luminance match online compiler API", async () => {
+  const { tsImport } = await import("tsx/esm/api");
+  const { compileTokenFile } = await tsImport("../src/lib/compiler/index.ts", import.meta.url);
+  const { getDesignBySlug } = await tsImport("../src/lib/registry/index.ts", import.meta.url);
+  const { DEFAULT_REMIX_STATE } = await tsImport("../src/lib/remix.ts", import.meta.url);
+
+  const design = getDesignBySlug("fulcrum-growth");
+  assert.ok(design);
+
+  // Use a mid-tone accent (#c72a1d) where linear luminance (~0.25) vs gamma-corrected contrast behaves consistently
+  const testAccent = "#a855f7";
+  const onlineOut = compileTokenFile(
+    design,
+    "mobile-native",
+    { ...DEFAULT_REMIX_STATE, accentHex: testAccent },
+    "json"
+  );
+  const onlineJson = JSON.parse(onlineOut.content);
+
+  withTempDir((dir) => {
+    const res = runCli(dir, [
+      "add",
+      "fulcrum-growth",
+      "--tokens",
+      "json",
+      "--accent",
+      testAccent,
+      "-y",
+    ]);
+    assert.equal(res.status, 0, res.stderr);
+
+    const offlineJson = JSON.parse(
+      fs.readFileSync(path.join(dir, "fulcrum-growth-tokens.json"), "utf8")
+    );
+    assert.deepEqual(
+      offlineJson,
+      onlineJson,
+      "Offline CLI JSON token output must match online compiler API schema and values"
+    );
+  });
+});
+
+// Run installer route tests (sh, ps, node + security fuzzing) as part of `pnpm run test:cli`
+await import("./test-installer.mjs");

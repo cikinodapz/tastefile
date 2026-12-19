@@ -292,18 +292,28 @@ function readJsonSafe(filePath) {
   }
 }
 
-function detectProjectStack(cwd) {
+function detectTailwindState(cwd) {
+  const pkg = readJsonSafe(path.join(cwd, "package.json"));
+  if (!pkg) return { hasTw: false, isTw3: false, isTw4: false };
+  const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+  if (!deps.tailwindcss) return { hasTw: false, isTw3: false, isTw4: false };
+  const twVersion = String(deps.tailwindcss);
+  const isTw3 = /(^|[~^<>=\s])3\./.test(twVersion);
+  const isTwLegacy = /(^|[~^<>=\s])[0-2]\./.test(twVersion);
+  return { hasTw: true, isTw3, isTw4: !isTw3 && !isTwLegacy };
+}
+
+function detectProjectStack(cwd, twState = detectTailwindState(cwd)) {
   const exists = (rel) => fs.existsSync(path.join(cwd, rel));
   const pkg = readJsonSafe(path.join(cwd, "package.json"));
   if (pkg) {
     const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-    const twVersion = String(deps.tailwindcss || "");
-    const isTw3 = /(^|[~^\s])3\./.test(twVersion);
+    const isTw3 = twState.isTw3;
     if (deps["react-native"] || deps.expo) return "mobile-native";
     if (deps.next) return isTw3 ? "tailwind-v3" : "nextjs-tailwind";
     if (deps.nuxt || deps.vue) return isTw3 ? "tailwind-v3" : "vue-nuxt";
     if (deps["@sveltejs/kit"] || deps.svelte) return isTw3 ? "tailwind-v3" : "sveltekit";
-    if (deps.astro) return "astro";
+    if (deps.astro) return isTw3 ? "tailwind-v3" : "astro";
     if (deps.react || deps.vite) return isTw3 ? "tailwind-v3" : "react-vite";
     if (isTw3) return "tailwind-v3";
     return "agnostic";
@@ -342,9 +352,19 @@ function detectExistingProject(cwd) {
   return markers.some((rel) => fs.existsSync(path.join(cwd, rel)));
 }
 
+function defaultTokenFormatForProject(stack, twState) {
+  if (stack === "mobile-native") return "json";
+  if (stack === "tailwind-v3" || twState.isTw3) return "tailwind-v3";
+  if (twState.isTw4) return "tailwind-v4";
+  return "css-vars";
+}
+
 function inspectProject(cwd, opts) {
+  const twState = detectTailwindState(cwd);
   const rawStack =
-    opts.stack && opts.stack !== "auto" ? opts.stack : detectProjectStack(cwd);
+    opts.stack && opts.stack !== "auto"
+      ? opts.stack
+      : detectProjectStack(cwd, twState);
   const stack = STACK_CONFIG[rawStack] ? rawStack : "agnostic";
 
   const adoptionMode =
@@ -357,7 +377,7 @@ function inspectProject(cwd, opts) {
   const requestedTokens = opts.tokens || "auto";
   const tokenFormat =
     requestedTokens === "auto"
-      ? STACK_CONFIG[stack].defaultTokenFormat
+      ? defaultTokenFormatForProject(stack, twState)
       : requestedTokens;
 
   return { stack, adoptionMode, tokenFormat };
@@ -392,9 +412,10 @@ function resolveTokenOutputPath(cwd, slug, tokenFormat, customOut) {
     ? ["styles", path.join("static", "css")]
     : [
         path.join("src", "app"),
+        path.join("app", "assets", "stylesheets"),
+        "app",
         path.join("src", "styles"),
         path.join("resources", "css"),
-        path.join("app", "assets", "stylesheets"),
         "src",
         "styles",
         path.join("static", "css"),
@@ -448,13 +469,82 @@ function normalizePolarity(mode, themeMode) {
   return "default";
 }
 
+function normalizeHexLocal(hex) {
+  const cleaned = String(hex || "").trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+    return (
+      "#" +
+      cleaned
+        .split("")
+        .map((ch) => ch + ch)
+        .join("")
+        .toLowerCase()
+    );
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return `#${cleaned.toLowerCase()}`;
+  }
+  return "#111110";
+}
+
+function hexToRgbLocal(hex) {
+  const norm = normalizeHexLocal(hex).slice(1);
+  return [
+    parseInt(norm.slice(0, 2), 16),
+    parseInt(norm.slice(2, 4), 16),
+    parseInt(norm.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminanceLocal(hex) {
+  const [r, g, b] = hexToRgbLocal(hex).map((channel) => {
+    const srgb = channel / 255;
+    return srgb <= 0.03928
+      ? srgb / 12.92
+      : Math.pow((srgb + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatioLocal(foregroundHex, backgroundHex) {
+  const l1 = relativeLuminanceLocal(foregroundHex);
+  const l2 = relativeLuminanceLocal(backgroundHex);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+}
+
+function hexToApproxOklchLocal(hex) {
+  const [r8, g8, b8] = hexToRgbLocal(hex);
+  const toLinear = (c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const r = toLinear(r8);
+  const g = toLinear(g8);
+  const b = toLinear(b8);
+
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bVal = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+
+  const C = Math.sqrt(a * a + bVal * bVal);
+  let H = (Math.atan2(bVal, a) * 180) / Math.PI;
+  if (H < 0) H += 360;
+
+  return `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${C < 0.002 ? 0 : Math.round(H)})`;
+}
+
 function pickInkLocal(hex) {
-  const clean = (hex || "#111110").replace("#", "");
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.45 ? "#111110" : "#f6f5f0";
+  const darkInk = "#111110";
+  const lightInk = "#f6f5f0";
+  return contrastRatioLocal(darkInk, hex) >= contrastRatioLocal(lightInk, hex)
+    ? darkInk
+    : lightInk;
 }
 
 function splitFontList(fontStack) {
@@ -475,13 +565,17 @@ function localExportFallback(slug, format, stack, opts, context) {
   const promptRaw = fs.readFileSync(path.join(dir, "prompt.md"), "utf8");
   const polarity = normalizePolarity(opts.mode, meta.themeMode);
   const base = polarity === "inverted" ? tokens.invertedColors : tokens.colors;
+  const accentHex =
+    opts.accent && /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(opts.accent.trim())
+      ? normalizeHexLocal(opts.accent)
+      : base.accent;
   const colors = {
     bg: base.bg,
     surface: base.surface,
     ink: base.ink,
     muted: base.muted,
-    accent: opts.accent || base.accent,
-    accentInk: pickInkLocal(opts.accent || base.accent),
+    accent: accentHex,
+    accentInk: pickInkLocal(accentHex),
     border: base.border,
   };
   const pairing = FONT_PAIRINGS[opts.font] || null;
@@ -559,7 +653,35 @@ function localExportFallback(slug, format, stack, opts, context) {
             slug,
             title: meta.title,
             brand,
-            colors,
+            colors: {
+              bg: { hex: colors.bg, oklch: hexToApproxOklchLocal(colors.bg) },
+              surface: {
+                hex: colors.surface,
+                oklch: hexToApproxOklchLocal(colors.surface),
+              },
+              ink: {
+                hex: colors.ink,
+                oklch: hexToApproxOklchLocal(colors.ink),
+                contrastVsBg: contrastRatioLocal(colors.ink, colors.bg),
+              },
+              muted: {
+                hex: colors.muted,
+                oklch: hexToApproxOklchLocal(colors.muted),
+                contrastVsBg: contrastRatioLocal(colors.muted, colors.bg),
+              },
+              accent: {
+                hex: colors.accent,
+                oklch: hexToApproxOklchLocal(colors.accent),
+              },
+              accentInk: {
+                hex: colors.accentInk,
+                oklch: hexToApproxOklchLocal(colors.accentInk),
+              },
+              border: {
+                hex: colors.border,
+                oklch: hexToApproxOklchLocal(colors.border),
+              },
+            },
             typography: {
               displayFont,
               bodyFont,
@@ -567,7 +689,13 @@ function localExportFallback(slug, format, stack, opts, context) {
               googleFontsQuery,
               scale: tokens.typography.scale,
             },
-            geometry: { ...tokens.geometry, radius },
+            geometry: {
+              radius: radius || "8px",
+              containerMax: tokens.geometry.containerMax,
+              borderWidth: tokens.geometry.borderWidth,
+              motionEase: tokens.geometry.motionEase,
+              motionDuration: tokens.geometry.motionDuration,
+            },
           },
           null,
           2
@@ -970,7 +1098,24 @@ async function runAdd(slug, opts) {
       const importStmt = `@import "${relImport.startsWith(".") ? relImport : `./${relImport}`}";`;
       if (!current.includes(tokenRelPath.split(/[/\\]/).pop())) {
         if (!opts.dryRun) {
-          fs.writeFileSync(absMain, `${importStmt}\n${current}`, "utf8");
+          const twRe = /^[ \t]*@import\s+["']tailwindcss(?:\/[^"']*)?["'][^;]*;[ \t]*(\r?\n|$)/gm;
+          let lastMatch = null;
+          let match;
+          while ((match = twRe.exec(current)) !== null) {
+            lastMatch = match;
+          }
+          let nextCss;
+          if (lastMatch) {
+            const insertPos = lastMatch.index + lastMatch[0].length;
+            const eol = lastMatch[1] || "\n";
+            const prefix = lastMatch[1]
+              ? current.slice(0, insertPos)
+              : `${current.slice(0, insertPos)}${eol}`;
+            nextCss = `${prefix}${importStmt}${eol}${current.slice(insertPos)}`;
+          } else {
+            nextCss = `${importStmt}\n${current}`;
+          }
+          fs.writeFileSync(absMain, nextCss, "utf8");
         }
         console.log(`  ${dryPrefix}[inject] Added ${importStmt} to ${mainCss}`);
       }
