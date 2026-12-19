@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllDesigns } from "@/lib/registry";
 
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://tastefile.dev"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://tastefile.cikinodapz.dev"
 ).replace(/\/+$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {

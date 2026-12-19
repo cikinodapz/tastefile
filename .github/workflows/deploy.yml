@@ -59,6 +59,8 @@ jobs:
 
       - name: Build Cloudflare Worker bundle
         if: steps.cf_secrets.outputs.ready == 'true'
+        env:
+          NEXT_PUBLIC_SITE_URL: https://tastefile.cikinodapz.dev
         run: pnpm run cf:build
 
       - name: Deploy to Cloudflare Workers

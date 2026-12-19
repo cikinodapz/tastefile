@@ -44,4 +44,6 @@ jobs:
         run: pnpm run test:cli
 
       - name: Build Next.js and Cloudflare Worker bundle
+        env:
+          NEXT_PUBLIC_SITE_URL: https://tastefile.cikinodapz.dev
         run: pnpm run cf:build

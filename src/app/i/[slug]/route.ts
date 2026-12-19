@@ -80,7 +80,7 @@ function resolveOrigin(req: NextRequest): string {
   if (isValidHost(nextHost)) {
     return `${nextProto}://${nextHost}`;
   }
-  return "https://tastefile.dev";
+  return "https://tastefile.cikinodapz.dev";
 }
 
 function sanitizeBrand(raw: string): string {

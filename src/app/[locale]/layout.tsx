@@ -40,7 +40,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://tastefile.dev"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://tastefile.cikinodapz.dev"
 ).replace(/\/+$/, "");
 
 export function generateStaticParams() {
