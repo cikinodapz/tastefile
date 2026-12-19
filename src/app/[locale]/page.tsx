@@ -48,10 +48,10 @@ export default async function HomePage({
     sectionCount: d.sections.length,
   }));
 
-  const featuredDesigns = [
-    ...summaries.filter((d) => d.meta.featured),
-    ...summaries.filter((d) => !d.meta.featured),
-  ];
+  const curatedFeatured = summaries.filter((d) => d.meta.featured);
+  const featuredDesigns =
+    curatedFeatured.length > 0 ? curatedFeatured : summaries.slice(0, 6);
+  const heroSpecimens = featuredDesigns.slice(0, 4);
 
   const workflowSteps = [
     {
@@ -95,7 +95,7 @@ export default async function HomePage({
   return (
     <div className="pt-4 md:pt-24">
       {/* Section 1: Compact Frosted Glass Showcase Hero */}
-      <HeroPlayground designs={summaries} locale={locale} dict={dict} />
+      <HeroPlayground designs={heroSpecimens} locale={locale} dict={dict} />
 
       {/* Section 2: Single Non-Duplicated Design Systems Showcase Rail */}
       <ShowcaseRail

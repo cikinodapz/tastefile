@@ -75,7 +75,7 @@ export const id: Dictionary = {
     closingBody:
       "Buka sistem mana saja di workbench interaktif, sesuaikan palet warna dan tipografi brand kamu, lalu masukkan file .md atau spec .tastefile/ hasil kompilasi ke repositori.",
     closingPrimaryCta: "Lihat Semua Template",
-    railFeaturedHeading: "Semua Sistem Desain",
+    railFeaturedHeading: "Sistem Desain Unggulan",
     scrollPrev: "Geser kiri",
     scrollNext: "Geser kanan",
   },
@@ -203,8 +203,34 @@ export const id: Dictionary = {
     bundleQuickCta: "Starter Pack .zip",
     packPreviewTitle: "Pratinjau File Sebelum Install",
     packPreviewSubtitle:
-      "Daftar file yang ditulis oleh CLI installer dan Starter Pack ZIP:",
+      "File yang dibundel di Starter Pack ZIP (CLI tidak menulis TASTEFILE-INSTALL.md dan mengikuti daftar Menulis):",
     packFilesCountLabel: "file",
+    packDescSpecExisting:
+      "Spec visual kanonis terisolasi di .tastefile/ untuk repo existing",
+    packDescSpecGreenfield:
+      "Spesifikasi visual DESIGN.md kanonis dan kontrak verifikasi",
+    packDescClaude:
+      "Wrapper aturan UI Claude Code ringkas yang menunjuk ke spec kanonis",
+    packDescCursor:
+      "Aturan UI Cursor terlingkup yang menunjuk ke spec kanonis",
+    packDescAgents:
+      "Kontrak UI multi-agent ringkas (Codex, Antigravity, OpenCode)",
+    packDescGemini:
+      "Wrapper aturan UI Gemini CLI ringkas yang menunjuk ke spec kanonis",
+    packDescPrompt:
+      "Master prompt build dengan token aktif dan aturan stack",
+    packDescTokenTailwindV4:
+      "Tailwind CSS v4 @theme inline dan variabel CSS terang/gelap",
+    packDescTokenShadcn:
+      "Bridge globals.css shadcn/ui :root + .dark siap tempel dan @theme inline",
+    packDescTokenCssVars:
+      "Variabel CSS murni :root dan mode kebalikannya",
+    packDescTokenTailwindV3:
+      "Modul konfigurasi ESM theme.extend untuk Tailwind CSS v3",
+    packDescTokenJson:
+      "Token desain W3C DTCG JSON untuk mode terang dan gelap",
+    packDescInstall:
+      "Checklist instalasi cepat untuk starter pack ini",
     screenComposerTitle: "Terapkan ke Layar Saya",
     screenComposerHint:
       "Jelaskan layar yang sedang kamu bangun untuk menyusun prompt agent yang ringkas dan akurat.",

@@ -41,7 +41,13 @@ export function HeroPlayground({ designs, locale, dict }: HeroPlaygroundProps) {
   if (!active) return null;
 
   const { colors, typography, geometry } = active.tokens;
-  const isSerifDisplay = typography.displayFont.toLowerCase().includes("serif");
+  const normalizedDisplayFont = typography.displayFont
+    .toLowerCase()
+    .replace(/\bsans-serif\b/g, "");
+  const isSerifDisplay =
+    /\bserif\b|garamond|playfair|newsreader|fraunces|lora|merriweather|instrument\s+serif|source\s+serif|georgia/.test(
+      normalizedDisplayFont
+    );
   const ratio = contrastRatio(colors.ink, colors.bg);
   const accentInk = pickReadableInk(colors.accent);
   const [r, g, b] = hexToRgb(colors.accent);

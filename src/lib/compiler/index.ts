@@ -1770,7 +1770,7 @@ export function compileScreenPrompt(
 
   const effectiveGoal =
     sanitizedGoal ||
-    `Build a production UI screen for ${resolved.brandName} using the ${design.meta.title} visual system.`;
+    `Build a production UI screen for ${stripEmDashes(resolved.brandName)} using the ${stripEmDashes(design.meta.title)} visual system.`;
 
   const interpolatedDesignMd = interpolateTemplate(
     design.designMd,

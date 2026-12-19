@@ -73,7 +73,7 @@ export const en = {
     closingBody:
       "Open any system in the live workbench, dial in your brand palette and typography, and drop the compiled .md file or .tastefile/ spec straight into your repository.",
     closingPrimaryCta: "Browse All Templates",
-    railFeaturedHeading: "All Design Systems",
+    railFeaturedHeading: "Featured Design Systems",
     scrollPrev: "Scroll left",
     scrollNext: "Scroll right",
   },
@@ -201,8 +201,34 @@ export const en = {
     bundleQuickCta: "Starter Pack .zip",
     packPreviewTitle: "Pre-Install File Preview",
     packPreviewSubtitle:
-      "Exact files included in the CLI installer and Starter Pack ZIP:",
+      "Exact files bundled in the Starter Pack ZIP (the CLI omits TASTEFILE-INSTALL.md and follows the Writes line):",
     packFilesCountLabel: "files",
+    packDescSpecExisting:
+      "Canonical visual spec isolated under .tastefile/ for existing repos",
+    packDescSpecGreenfield:
+      "Canonical DESIGN.md visual specification and verification contract",
+    packDescClaude:
+      "Lean Claude Code UI rules wrapper pointing to canonical spec",
+    packDescCursor:
+      "Scoped Cursor UI rule pointing to canonical spec",
+    packDescAgents:
+      "Lean multi-agent UI contract (Codex, Antigravity, OpenCode)",
+    packDescGemini:
+      "Lean Gemini CLI UI rules wrapper pointing to canonical spec",
+    packDescPrompt:
+      "Master build prompt with active tokens and stack rules",
+    packDescTokenTailwindV4:
+      "Tailwind CSS v4 @theme inline and dual light/dark CSS variables",
+    packDescTokenShadcn:
+      "Drop-in shadcn/ui :root + .dark globals.css bridge and @theme inline",
+    packDescTokenCssVars:
+      "Plain CSS :root and opposite-mode custom properties",
+    packDescTokenTailwindV3:
+      "Tailwind CSS v3 ESM theme.extend configuration module",
+    packDescTokenJson:
+      "W3C DTCG JSON design tokens with light and dark modes",
+    packDescInstall:
+      "Quick-start install checklist for this starter pack",
     screenComposerTitle: "Apply to My Screen",
     screenComposerHint:
       "Describe the screen you are building to compile a focused, token-accurate agent prompt.",
@@ -409,6 +435,19 @@ export type Dictionary = {
     packPreviewTitle: string;
     packPreviewSubtitle: string;
     packFilesCountLabel: string;
+    packDescSpecExisting: string;
+    packDescSpecGreenfield: string;
+    packDescClaude: string;
+    packDescCursor: string;
+    packDescAgents: string;
+    packDescGemini: string;
+    packDescPrompt: string;
+    packDescTokenTailwindV4: string;
+    packDescTokenShadcn: string;
+    packDescTokenCssVars: string;
+    packDescTokenTailwindV3: string;
+    packDescTokenJson: string;
+    packDescInstall: string;
     screenComposerTitle: string;
     screenComposerHint: string;
     screenComposerInputLabel: string;

@@ -404,6 +404,65 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
     [packManifest]
   );
 
+  const getLocalizedPackFileDescription = useCallback(
+    (file: StarterPackFile): string => {
+      if (file.path === "TASTEFILE-INSTALL.md") {
+        return dict.detail.packDescInstall;
+      }
+      if (
+        file.path === "DESIGN.md" ||
+        file.path === `.tastefile/${design.meta.slug}-DESIGN.md`
+      ) {
+        return adoptionMode === "existing"
+          ? dict.detail.packDescSpecExisting
+          : dict.detail.packDescSpecGreenfield;
+      }
+      if (file.path === "CLAUDE.md") return dict.detail.packDescClaude;
+      if (file.path === ".cursor/rules/tastefile-design.mdc") {
+        return dict.detail.packDescCursor;
+      }
+      if (file.path === "AGENTS.md") return dict.detail.packDescAgents;
+      if (file.path === "GEMINI.md") return dict.detail.packDescGemini;
+      if (file.path === `${design.meta.slug}-prompt.md`) {
+        return dict.detail.packDescPrompt;
+      }
+      if (tokenFilename && file.path === tokenFilename) {
+        switch (resolvedTokenFormat) {
+          case "tailwind-v4":
+            return dict.detail.packDescTokenTailwindV4;
+          case "shadcn-css":
+            return dict.detail.packDescTokenShadcn;
+          case "css-vars":
+            return dict.detail.packDescTokenCssVars;
+          case "tailwind-v3":
+            return dict.detail.packDescTokenTailwindV3;
+          case "json":
+            return dict.detail.packDescTokenJson;
+        }
+      }
+      return file.description;
+    },
+    [
+      adoptionMode,
+      design.meta.slug,
+      dict.detail.packDescAgents,
+      dict.detail.packDescClaude,
+      dict.detail.packDescCursor,
+      dict.detail.packDescGemini,
+      dict.detail.packDescInstall,
+      dict.detail.packDescPrompt,
+      dict.detail.packDescSpecExisting,
+      dict.detail.packDescSpecGreenfield,
+      dict.detail.packDescTokenCssVars,
+      dict.detail.packDescTokenJson,
+      dict.detail.packDescTokenShadcn,
+      dict.detail.packDescTokenTailwindV3,
+      dict.detail.packDescTokenTailwindV4,
+      resolvedTokenFormat,
+      tokenFilename,
+    ]
+  );
+
   const compiledScreenPrompt = useMemo(
     () => compileScreenPrompt(design, remix, screenGoal, stack, adoptionMode),
     [adoptionMode, design, remix, screenGoal, stack]
@@ -2021,7 +2080,7 @@ export function DesignWorkbench({ design, locale, dict }: DesignWorkbenchProps) 
                           {file.path}
                         </div>
                         <div className="text-[11px] text-[var(--ink-muted)]">
-                          {file.description}
+                          {getLocalizedPackFileDescription(file)}
                         </div>
                       </div>
                       <span className="font-spec shrink-0 text-[11px] text-[var(--ink-muted)] tabular-nums">

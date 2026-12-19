@@ -78,8 +78,12 @@ function InspectArrowIcon() {
 }
 
 function getDisplayFontClass(displayFont: string, tags: Set<string>): string {
-  const lower = displayFont.toLowerCase();
-  if (/serif|garamond|playfair|newsreader|fraunces|lora|merriweather|instrument/.test(lower)) {
+  const normalized = displayFont.toLowerCase().replace(/\bsans-serif\b/g, "");
+  if (
+    /\bserif\b|garamond|playfair|newsreader|fraunces|lora|merriweather|instrument\s+serif|source\s+serif|georgia/.test(
+      normalized
+    )
+  ) {
     return "font-editorial";
   }
   return tags.has("cli") || tags.has("terminal") ? "font-spec" : "font-display";
@@ -460,7 +464,10 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
           <span className="font-spec truncate text-[10px] uppercase tracking-wider text-[#b8c7cc]">
             {categoryLabel}
           </span>
-          <div className="flex shrink-0 items-center gap-1" aria-label="Color tokens">
+          <div
+            className="flex shrink-0 items-center gap-1"
+            aria-label={locale === "id" ? "Token warna" : "Color tokens"}
+          >
             {[
               design.tokens.colors.bg,
               design.tokens.colors.surface,
@@ -521,7 +528,7 @@ export function DesignCard({ design, locale, dict }: DesignCardProps) {
             href={href}
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#f5f7f8] px-3.5 text-[11px] font-semibold text-[#0d1417] transition-colors hover:bg-white active:scale-[0.97] sm:min-h-[36px]"
           >
-            Remix
+            {dict.detail.remixToggle}
           </Link>
         </div>
       </div>
