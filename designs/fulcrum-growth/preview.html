@@ -1853,7 +1853,8 @@
       }
     });
 
-    applyPolarityColors('#f7f8fa');
+    const initialBg = getComputedStyle(document.documentElement).getPropertyValue('--tf-bg').trim() || '#f7f8fa';
+    applyPolarityColors(initialBg);
     renderDotMatrix();
     renderAttribution();
   </script>

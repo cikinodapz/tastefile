@@ -1528,6 +1528,11 @@
       }
     });
 
+    const rootStyles = getComputedStyle(document.documentElement);
+    const initialBg = rootStyles.getPropertyValue('--tf-bg').trim() || '#f7f4ee';
+    const initialAccent = rootStyles.getPropertyValue('--tf-accent').trim() || '#913d22';
+    const initialAccentInk = rootStyles.getPropertyValue('--tf-accent-ink').trim() || '#ffffff';
+    applyAdaptiveTokens(initialBg, initialAccent, initialAccentInk);
     renderLead();
     renderGrid();
     renderMaterials();
