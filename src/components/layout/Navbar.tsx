@@ -127,12 +127,39 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
   const workbenchSlug =
     designs.find((d) => d.featured)?.slug ?? designs[0]?.slug ?? "atelier-mono";
 
-  const renderPopoverCard = (extraClass = "") => (
+  const renderPopoverCard = (isMobile = false) => (
     <div
       role="dialog"
       aria-label={dict.nav.menuLabel}
-      className={`glass-popover animate-tf-pop-in rounded-[20px] p-2.5 text-[var(--ink)] ${extraClass}`}
+      className="glass-popover animate-tf-pop-in rounded-[20px] p-2.5 text-[var(--ink)]"
     >
+      {/* Mobile-only primary navigation links since bottom dock was removed */}
+      {isMobile && (
+        <>
+          <nav aria-label="Mobile menu links" className="space-y-0.5">
+            {navItems.map((item) => {
+              const active = isActive(item.href, item.exact);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setPopoverOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[44px] items-center rounded-[12px] px-3 text-sm transition-colors ${
+                    active
+                      ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-ink)]"
+                      : "font-medium text-[var(--ink)] hover:bg-[var(--glass-tile-hover)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="my-2 h-px bg-[var(--hairline)]" aria-hidden="true" />
+        </>
+      )}
+
       {/* Top highlight row: Live Workbench shortcut */}
       <Link
         href={localeHref(locale, `/templates/${workbenchSlug}`)}
@@ -200,14 +227,16 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
           />
         </div>
 
-        <Link
-          href={localeHref(locale, "/license")}
-          onClick={() => setPopoverOpen(false)}
-          className="flex min-h-[42px] items-center gap-2.5 rounded-[12px] px-3 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
-        >
-          <DocIcon />
-          <span>{dict.nav.license}</span>
-        </Link>
+        {!isMobile && (
+          <Link
+            href={localeHref(locale, "/license")}
+            onClick={() => setPopoverOpen(false)}
+            className="flex min-h-[42px] items-center gap-2.5 rounded-[12px] px-3 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--glass-tile-hover)]"
+          >
+            <DocIcon />
+            <span>{dict.nav.license}</span>
+          </Link>
+        )}
       </div>
 
       <div className="my-2.5 h-px bg-[var(--hairline)]" aria-hidden="true" />
@@ -331,18 +360,18 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
           backdropFilter: "blur(24px) saturate(1.45)",
         }}
       >
-        <div className="flex min-h-[60px] items-center justify-between gap-2 px-4">
+        <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 sm:px-4">
           <Link
             href={homeHref}
-            className="inline-flex min-h-[44px] items-center gap-2 text-[var(--ink)]"
+            className="inline-flex min-h-[44px] min-w-0 shrink items-center gap-2 text-[var(--ink)]"
           >
             <BrandMark size={19} />
-            <span className="font-display text-base font-bold tracking-tight">
+            <span className="font-display truncate text-[15px] font-bold tracking-tight sm:text-base">
               Tastefile
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <LanguageSwitcher
               locale={locale}
               groupLabel={dict.nav.switchLanguage}
@@ -356,7 +385,7 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
                 setCmdOpen(true);
               }}
               aria-label={dict.nav.search}
-              className="glass-tile inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--ink)]"
+              className="glass-tile inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] sm:h-11 sm:w-11"
             >
               <SearchIcon size={16} />
             </button>
@@ -368,7 +397,7 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
               aria-expanded={popoverOpen}
               aria-haspopup="dialog"
               aria-label={popoverOpen ? dict.nav.menuClose : dict.nav.menuOpen}
-              className="glass-tile inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[var(--ink)] sm:w-auto sm:px-3.5"
+              className="glass-tile inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[var(--ink)] sm:h-11 sm:w-auto sm:px-3.5"
             >
               {popoverOpen ? <CloseIcon size={16} /> : <MenuIcon size={16} />}
               <span className="hidden sm:inline">{dict.nav.menuLabel}</span>
@@ -378,49 +407,10 @@ export function Navbar({ locale, dict, designs }: NavbarProps) {
 
         {popoverOpen && (
           <div className="absolute right-3 top-[calc(100%+8px)] z-50 w-[min(320px,calc(100vw-24px))]">
-            {renderPopoverCard()}
+            {renderPopoverCard(true)}
           </div>
         )}
       </header>
-
-      {/* Mobile floating glass bottom dock */}
-      <nav
-        aria-label="Mobile quick dock"
-        className="pointer-events-none fixed inset-x-3 bottom-3 z-40 md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <div className="glass-pill-nav pointer-events-auto mx-auto grid max-w-md grid-cols-4 gap-1 rounded-full p-1.5">
-          {navItems.slice(0, 3).map((item) => {
-            const active = isActive(item.href, item.exact);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-[44px] items-center justify-center rounded-full px-2 text-center text-xs font-medium transition-colors ${
-                  active
-                    ? "bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-ink)]"
-                    : "text-[var(--nav-glass-ink)] hover:text-[var(--ink)]"
-                }`}
-              >
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => {
-              setPopoverOpen(false);
-              setCmdOpen(true);
-            }}
-            aria-label={dict.nav.search}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium text-[var(--nav-glass-ink)] transition-colors hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
-          >
-            <SearchIcon size={14} />
-            <span className="truncate">{dict.nav.search}</span>
-          </button>
-        </div>
-      </nav>
 
       <CommandPalette
         open={cmdOpen}

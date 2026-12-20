@@ -99,7 +99,7 @@ export default async function LocaleLayout({
           }}
         />
       </head>
-      <body className="relative flex min-h-dvh flex-col bg-[var(--bg)] pb-24 text-[var(--ink)] md:pb-0">
+      <body className="relative flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--ink)]">
         {/* Fixed misty deep slate-teal atmospheric layers */}
         <div aria-hidden="true" className="mist-backdrop" />
         <div aria-hidden="true" className="mist-grain" />
